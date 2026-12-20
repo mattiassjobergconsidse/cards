@@ -31,7 +31,41 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - Fonts: no `@fontsource` packages yet; the temporary tokens use system fonts. Phase 8 chooses fonts with the style guide.
 - `e2e.yml` only runs by hand (`workflow_dispatch`) until Phase 13 restores its push/pull-request triggers.
 - No service worker yet (brew's `sw/sw.js` and its Vite plugin come with the app shell port in Phase 7).
-- Built and tested in the cloud workspace (Linux) and copied into the owner's folder; the owner runs `pnpm install` + `pnpm check` on Windows and pushes.
+- Built and tested in the cloud workspace (Linux) and copied into the owner's folder; the owner pushed from Windows.
+
+**Verified**
+- The owner moved the protected files (`.github/workflows/*.yml`, `.npmrc`) from `_setup/` into place, pushed, and the Pages deploy went green; the live site shows the placeholder (checked 2026-12-20). Note for agents: remote tools can't write `.github/workflows/` or `.npmrc` in the owner's folder; hand such files over through `_setup/` with move instructions.
 
 **Next**
 - Phase 1 (Hollywood rules spec) needs the owner's answers to `PLAN.md` §9c; Phase 2 (engine core) can start in parallel.
+
+## 2026-12-20 — Second game chosen: Skitgubbe
+
+- Owner gave the rules of **Skitgubbe** (2–4 players, shedding) as the second game. `PLAN.md`: §1 updated, new **§9d** (rules summarised in our own words, 18 open questions SG-1…SG-18 with proposed defaults, and the engine needs it adds), Phase 14 is now "Skitgubbe", Phase 2 got a checklist item for those needs, `blind` zone visibility added to §5.2.
+- The biggest open point is **SG-1**: the text says the game has two parts but only describes shedding (with table cards, like *Vändtia*); the classic first part (winning cards in tricks) isn't described. Proposed default: one continuous game. The owner should confirm before Phase 14.
+
+## 2026-12-20 — Phase 2 (generic card engine core)
+
+**Done**
+- `packages/engine`: `types.ts`, `rng.ts` (brew, unchanged, with its test), `seats.ts` (brew's, now taking the seat order directly; added `distanceAfter`, `nearestAfter`, `nextActive`), `contexts.ts`, `registry.ts`, `kernel.ts`, `prompts.ts`, `engine.ts`, `view.ts`, `index.ts`. API and design in `docs/ARCHITECTURE.md` §3 and `docs/adr/0002-generic-card-engine.md`.
+- Zones with six visibilities (`hidden`, `owner`, `blind`, `public`, `top`, `secret`); card IDs are hidden together with faces; card-move events carry `seenBy` and are redacted by `eventsFor`.
+- Step kinds `auto`, `simultaneous`, `sequential`, `lockstep` (ported) and the new `turns`; reactions (claims out of turn) closed by the players or a host `closeReaction` timeout; prompts `chooseOne`, `chooseNumber`, `confirm`, `chooseCards`, `chooseZone`; `arrange` for hand sorting; finishing players and rankings with ties; game extensions (insert/replace/wrap steps).
+- `src/__tests__/miniCards.ts`: a made-up test game covering every feature Hollywood and Skitgubbe need; `__tests__/play.ts` plays random legal games.
+- Tests: 81 in total (engine 76): unit tests per module plus `properties.test.ts` (40 random games per run: invariants after every move, privacy of every view and event, exact replay). Mutation-checked with three planted bugs, each caught. Coverage 97.6 % statements, 93 % branches, 100 % functions.
+
+**Deviations / notes**
+- **"Reaction", not "reaction window", in code:** the purity check bans the word `window` anywhere in engine source (comments too; a brew lesson), so the concept is `reaction` / `openReaction` / `closeReaction` / `REACTION_OPEN`. `PLAN.md` updated (`closeWindow` → `closeReaction`, `arrangeHand` → `arrange`).
+- Event audience field is `only` (not `to`, which card moves use for the destination zone).
+- A new step kind `turns` was added (not in brew) for "your turn" loops; brew's `sequential` remains for each-player-once steps.
+- Step actions are only accepted when the step's `actions()` lists them (with the payload, or without a payload list for free-form payloads). This is stricter than brew and makes `legalActions` the single source of truth.
+- The property test found a real hole in the test game (a player could give away their last card and be left with no move); fixed in `miniCards`, not the engine.
+
+**Tips for the next agent**
+- Phase 3 (`cardlib`) can start now; Phase 1 (Hollywood rules) needs the owner's answers to §9c.
+- A new game: copy the shape of `miniCards` (zones in `setup`, gather + shuffle in `roundStart`, a `turns` step with a `phase` in step data) and play it with `__tests__/play.ts`-style random games before writing UI.
+
+## 2026-12-20 — Open questions checked against outside sources
+
+- **Hollywood (§9c):** the owner's text is word for word a 2013 one-page sheet from a Swedish veterans' club, so it can't answer more than it says. Longer Swedish write-ups and the contract-rummy family confirm: the first card is turned **face up** (HW-2), every turn **ends with a discard** (HW-3), a joker count of 4–6 by player count (HW-1), laying off in the same turn (HW-8), an empty stock is refilled from the discard pile keeping its top (HW-23), no round-the-corner runs (HW-18). Buying out of turn with a penalty card and nearest-in-rotation priority matches the contract-rummy "May I?" rule (HW-10). The rest have no source and keep their proposed defaults.
+- **Skitgubbe (§9d):** the rules described are **Vändtia** ("Spansk Skitgubbe"), not classic two-phase Skitgubbe, which **resolves SG-1** (one continuous game, no trick phase). Defaults changed to match the sources: swapping hand ↔ face-up cards before play allowed (SG-3); after a 2 the next player plays anything (SG-6); taking the pile voluntarily allowed (SG-11). New options from the sources: 7 "glass" (SG-19), no going out on 2/10 (SG-20), how face-down cards are turned (SG-21), lowest card starts (SG-22); naming question SG-0.
+- The owner still confirms both tables in Phase 1 / Phase 14.

@@ -100,7 +100,11 @@ importers:
         specifier: workspace:*
         version: link:../engine
 
-  packages/engine: {}
+  packages/engine:
+    dependencies:
+      immer:
+        specifier: 11.2.15
+        version: 11.2.15
 
   packages/games:
     dependencies:
@@ -831,6 +835,9 @@ packages:
 
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
+
+  immer@11.2.15:
+    resolution: {integrity: sha512-KbRz5Jw/RH4d3OYZrRLqoSLS6E7/8HP2MN31oxO9ZnLaWgEEHIyR7cByB+JbfTCrir4m3CYsP079x5FVYMN7ug==}
 
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
@@ -1572,6 +1579,8 @@ snapshots:
     optional: true
 
   graceful-fs@4.2.12: {}
+
+  immer@11.2.15: {}
 
   jiti@2.7.0: {}
 

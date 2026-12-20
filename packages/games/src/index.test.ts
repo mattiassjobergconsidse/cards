@@ -3,6 +3,6 @@ import { GAMES_ENGINE_API } from "./index";
 
 describe("@cards/games", () => {
   it("is wired into the workspace", () => {
-    expect(GAMES_ENGINE_API).toBe(0);
+    expect(GAMES_ENGINE_API).toBe(1);
   });
 });

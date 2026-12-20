@@ -1,12 +1,12 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phase 0 done (workspace, tooling, checks, CI/CD, placeholder site). The packages exist as empty, wired-up skeletons; the engine arrives in Phase 2.
+> **Status:** Phase 2 done: the game-agnostic engine (§3). Phase 0 done (workspace, tooling, checks, CI/CD, placeholder site live on Pages). The other packages are still skeletons.
 
 ## 1. Big picture
 
 - **Cards** (Swedish: **Kort**) is a static web app on GitHub Pages (`https://mattiassjobergconsidse.github.io/cards/`). There is no backend.
-- It is a **general card-game engine** with one module per game; the first game is **Hollywood** (Swedish contract rummy, 4–6 players).
+- It is a **general card-game engine** with one module per game; the first game is **Hollywood** (Swedish contract rummy, 4–6 players), the second **Skitgubbe** (shedding, 2–4 players).
 - **Player one's browser tab is the host.** It runs the authoritative engine and also player one's own UI. Other players scan a QR code and connect **peer-to-peer over WebRTC** (Trystero signalling; TURN fallback).
 - The host sends each player a redacted view (their own hand, everyone's card counts, the table). Players send back intents (actions).
 - The whole approach is inherited from the sister project **brew** ("Brygd"), where it runs in production: `docs/adr/0001-reuse-brew-architecture.md`, and brew's `docs/adr/0001-browser-host-p2p.md`.
@@ -26,7 +26,7 @@
 
 | Package | Role | Status |
 |---|---|---|
-| `@cards/engine` | Pure, deterministic, game-agnostic engine: cards, zones with visibility, seats/turns/rounds, step pipeline, reaction windows, prompts, events, `viewFor`/`eventsFor`, `replay` (`PLAN.md` §5) | skeleton (Phase 2) |
+| `@cards/engine` | Pure, deterministic, game-agnostic engine: cards, zones with visibility, seats/turns/rounds, step pipeline, reactions, prompts, events, `viewFor`/`eventsFor`, `replay` (`PLAN.md` §5) | done (Phase 2, §3) |
 | `@cards/cardlib` | Helpers shared by games: standard decks with jokers, card values, set/run validation with jokers, contract solver (`PLAN.md` §5.5) | skeleton (Phase 3) |
 | `@cards/games` | Game modules: data tables, steps, actions, house rules, view hooks. Hollywood first | skeleton (Phase 4) |
 | `@cards/bots` | Bot framework, per-game bots, simulation, invariants, fuzzing, golden replays (ported from brew) | skeleton (Phase 5) |
@@ -39,13 +39,67 @@ The dependency rule is in `AGENTS.md` §4 and is enforced by `scripts/check-boun
 
 Internal packages export TypeScript source directly; Vite and Vitest compile it. `tsc -b` type-checks via project references (declarations go to the gitignored `dist-types/`).
 
-## 3. Engine (design; built in Phase 2)
+## 3. Engine (`@cards/engine`, Phase 2; ADR 0002)
 
-See `PLAN.md` §5 for the full design. In short:
-- `(state, action) → (state', events)`, plain-JSON state, seeded xoshiro128** RNG in state, `replay(setup, seed, log)` reproduces a game exactly.
-- **Cards** are immutable records (`cards[id]`); **zones** (`stock`, `discard`, `hand:p1`, `meld:7`, …) hold ordered card IDs and declare a **visibility** (`hidden`, `owner`, `public`, `top`, `secret`). Views are built from these rules, so a new zone is hidden unless declared otherwise.
-- A **game module** supplies setup, steps, actions, round/game end, house rules and a view hook. The engine contains no game rules.
-- Brew's step kinds (`auto`, `simultaneous`, `sequential`, `lockstep`) plus **reaction windows** (others may claim during someone's turn). Timeouts are `@host` **system actions** in the log; the engine never reads a clock.
+### 3.1 Public API
+
+```ts
+const registry = buildRegistry([hollywood, skitgubbe], extensions?); // validates modules once
+const state = createGame(setup, registry, seed);   // setup = { game, players, dealer?, options: { houseRules?, settings? } }
+const r = applyAction(state, action, registry);    // { ok, state, events } | { ok: false, error } — never throws on bad input
+legalActions(state, playerId | "@host", registry); // what a player (or the host) may do now
+viewFor(state, playerId | "spectator", registry);  // redacted PlayerView
+eventsFor(events, playerId | "spectator");         // redacted events
+replay(setup, seed, log, registry);
+cardProblems(state);                               // card conservation check (tests, simulation)
+```
+
+- `ENGINE_API_VERSION = 1`. States are frozen (Immer); a rejected action changes nothing.
+- **Actions:** `step` (a named step action with a JSON payload), `commit` (lockstep), `answerPrompt`, `react` (answer a reaction), `arrange` (reorder your own hand; always allowed), and the host-only `closeReaction` (`player: "@host"`, a timeout).
+- A step action is accepted only if the step's `actions()` lists it for that player, with that payload (or without a payload list, for free-form payloads the step validates itself).
+- Errors are `RuleViolation(code)`: `MALFORMED_ACTION`, `UNKNOWN_PLAYER`, `GAME_FINISHED`, `NOT_YOUR_TURN`, `ACTION_NOT_ALLOWED`, `INVALID_PAYLOAD`, `PROMPT_PENDING`, `NO_SUCH_PROMPT`, `INVALID_ANSWER`, `REACTION_OPEN`, `NO_SUCH_REACTION`, `HOST_ONLY`, or a game's own code.
+
+### 3.2 State (`types.ts`, plain JSON)
+
+- **Game:** `seed`, `rng`, `game`, `options` (`houseRules` with defaults filled in, `settings`), `status`, `round`/`rounds` (null = the game decides), `seatOrder`, `dealer` (passes left each round), `turn`, `step`, `reaction`, `results` (per-round points), `ranking` (places, ties allowed), `data` (game-owned, never shown).
+- **Cards:** `cards` (ID → `{ face }`, immutable; IDs `c1…` in creation order), `zones` (ID → `{ owner, visibility, cards (bottom first), data }`), `where` (card → zone).
+- **Players:** `name`, `score`, `finished` (place, or null), `prompts` (queue), `data` (never shown).
+
+### 3.3 Visibility (`kernel.ts` `seenAt`, `view.ts`)
+
+| Visibility | Faces seen by | Count shown | Example |
+|---|---|---|---|
+| `hidden` | nobody | yes | stock |
+| `owner` | the owner | yes | hand |
+| `blind` | nobody (not even the owner) | yes | Skitgubbe's face-down table cards |
+| `public` | everyone | yes | melds, Skitgubbe's play pile |
+| `top` | everyone, top card only | yes | Hollywood's discard pile |
+| `secret` | nobody | no | burned cards |
+
+Views list each zone's cards bottom first, with `null` for cards the viewer can't see; **card IDs are hidden together with faces**. Card moves emit `cardsMoved { from, to, cards, faces, seenBy }`, where `seenBy` is everyone who could see the card before or after the move; `eventsFor` keeps IDs and faces only for those viewers (others get `{ from, to, count }`). Events with `only: [players]` go only to those players (prompts, "arranged"). Step data, game data, player data and lockstep commits never appear in views; reaction answers only after the reaction closes.
+
+### 3.4 Rounds, steps, turns, reactions (`engine.ts`)
+
+- Each round: `roundStart` hook → the pipeline's steps in `order` (those whose `appliesTo` is true) → `roundEnd` hook → game over if `round = rounds` or `isGameOver()`; then `ranking()`. Otherwise the deal passes left.
+- `involved` players of a step = active (unfinished) players, in order from the dealer's left, filtered by `involves`.
+- **Step kinds:** `auto` (done after `enter`), `simultaneous`, `sequential` (each once, in turn order, `onTurn`), `lockstep` (hidden commits resolved together in `onCommits`), and **`turns`**: an open-ended turn loop. The turn starts left of the dealer (unless `enter` sets it); the game calls `endTurn()` (next active player) and `completeStep()`.
+- A step completes when its players are done (or, for `turns`, when completed) **and** no prompt or reaction is open.
+- **Reactions:** `openReaction({ topic, from, invited, options, data })`. While open, only invited players may `react` (step actions get `REACTION_OPEN`). It closes when all have answered or the host sends `closeReaction` (unanswered = the first option, the "pass"); then the step's `onReactionClosed(ctx, reaction, answers)` runs. `nearestAfter(from, claimants)` picks the nearest in turn order.
+- **Prompts:** `chooseOne`, `chooseNumber`, `confirm`, `chooseCards`, `chooseZone`; queued per player, answers validated (`prompts.ts`) and routed to the raising step's `onPrompt`. A player with an open prompt can't take step actions.
+- `settle()` loops (reactions → `sync` → lockstep ticks → sequential turns → step completion) until the game waits for input; more than 10,000 transitions throws (a step that never completes).
+
+### 3.5 Game modules and the kernel (`registry.ts`, `contexts.ts`, `kernel.ts`)
+
+- `GameModule`: `id`, `players {min,max}`, `rounds`, `houseRules` (key, allowed values, default, source), `setup`, `steps`, `roundStart?`, `roundEnd?`, `isGameOver?`, `ranking`, `view?` (public extras).
+- `GameExtension` (a variant): insert, replace or wrap steps of one game; the registry checks unique step IDs and orders.
+- Modules change state only through a `StepContext` (the kernel): zones (`createZone`, `removeZone`, `createCards`, `moveCards`, `moveTop`, `moveAll`, `shuffle`, `deal`, `setVisibility`, `setZoneData`), turns and players (`setTurn`, `endTurn`, `addScore`, `finishPlayer`, `recordRound`), flow (`done`, `completeStep`, `openReaction`, `prompt`), data and `emit`. Reading goes through `ReadContext` (also used, read-only, for legal actions and views).
+- Seats (`seats.ts`): `leftOf`, `rightOf`, `turnOrder`, `distanceAfter`, `nearestAfter`, `nextActive`.
+
+### 3.6 Testing
+
+- `src/__tests__/miniCards.ts`: a **made-up** game covering every visibility, every step kind, a claim reaction with a penalty house rule, both prompt kinds the real games need, blind cards revealed by playing them, burning a pile and playing again, refilling the stock from the discard, and players finishing one by one. `__tests__/play.ts` plays random legal games.
+- `properties.test.ts` (fast-check, 40 random games per run): after every move, JSON round trip, card conservation, non-decreasing scores, no stuck reactions, somebody can always act, distinct finishing places; **no view or event ever gives a viewer a card ID it may not see**; the whole game replays exactly. Mutation-checked: making hands public, a stale `where` and unredacted events each fail the suite.
+- Coverage (Phase 2): 97.6 % statements, 93 % branches, 100 % functions.
 
 ## 4. Network (design; ported in Phase 6)
 
@@ -69,7 +123,7 @@ Brew's protocol and runtimes (`PLAN.md` §6): star topology over a `Transport`; 
 | Package boundaries | `scripts/check-boundaries.mjs` | `pnpm check:boundaries` |
 | Repo hygiene (no `docs/images/`, no `.env`) | `scripts/check-repo.mjs` | `pnpm check:repo` |
 | Unit tests | Vitest (root `vitest.config.ts`: `packages` and `web` projects) | `pnpm test` |
-| Coverage | `@vitest/coverage-v8`: ≥ 90 % overall; cardlib and games 100 % functions | `pnpm test:coverage` (part of `pnpm check`) |
+| Coverage | `@vitest/coverage-v8`: ≥ 90 % lines/statements/functions, ≥ 85 % branches overall; cardlib and games 100 % functions | `pnpm test:coverage` (part of `pnpm check`) |
 | E2E | Playwright against `vite preview` (Pixel 7, iPhone 14 in Chromium, desktop) | `pnpm e2e` |
 
 **CI:** `.github/workflows/ci.yml` runs `check` and `build` on pull requests and non-main branches. `deploy.yml` runs `check` and `build` on `main` (with the `TURN_*` secrets as `VITE_TURN_*`), then deploys `apps/web/dist` to GitHub Pages. `e2e.yml` runs only by hand until Phase 13 turns it on for every push.
@@ -90,5 +144,6 @@ Same versions as brew. Exact versions are pinned in the `package.json` files (`.
 | Biome | 2.6.11 |
 | Vitest (+ @vitest/coverage-v8) | 5.1.2 |
 | fast-check | 5.0.1 |
+| Immer (engine) | 11.2.15 |
 | tsx | 4.23.16 |
 | Playwright | 1.66.1 |

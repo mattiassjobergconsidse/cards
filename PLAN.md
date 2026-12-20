@@ -22,6 +22,7 @@
 9. Agent session protocol
 9b. What we take from brew
 9c. Hollywood: rules analysis and open questions
+9d. Skitgubbe (second game): rules analysis and open questions
 10. Phases (the work list)
 11. Human-input checklist
 12. Plan change requests (agents append here)
@@ -34,7 +35,7 @@
 - **The difference from brew is the engine.** Brew's engine is built around chips, bags and cauldrons. Here the engine is **game-agnostic**: it knows about *cards*, *zones* (stock, discard pile, hands, table melds, tricks…), *seats*, *turns*, *rounds*, *prompts* and *visibility*. Each card game is a **game module** that plugs into it.
 - **The lobby picks the game.** A game module declares its player count (Hollywood: 4–6), its options and house rules; the lobby shows them and validates the seat count.
 - **The first game is Hollywood** (Swedish contract rummy, 6 rounds with a different contract each round, buying the discard with a penalty card, jokers, penalty points). Its rules are written up in our own words in Phase 1, with every ambiguity turned into a configurable house rule (the brew method).
-- **A second, different game is planned (Phase 14)** purely to prove the engine is general (e.g. a trick-taking game). Until then, every engine API is designed against Hollywood *and* a small made-up test game, so Hollywood-specific ideas don't leak into the engine.
+- **The second game is Skitgubbe** (owner, 2026-12-20; Phase 14), a shedding game for 2–4 players that is structurally unlike Hollywood: no melds, no jokers, a single 52-card deck, face-down table cards nobody may look at, a play pile that is burned by tens or four of a kind, and players who leave the game as they finish. From Phase 2 on, every engine API is designed against **Hollywood, Skitgubbe and a small made-up test game**, so no game's ideas leak into the engine. Its rules analysis is §9d.
 - **Everything that isn't game rules is ported from brew:** monorepo, tooling, CI/CD, purity and boundary checks, seeded RNG, step pipeline and prompts, transports, host/client runtimes, reconnection, IndexedDB persistence, host migration, lobby, join codes/QR, TV mode, PWA, i18n (sv/en), settings, sound, bots framework, simulation, golden replays, e2e harness.
 
 ---
@@ -124,13 +125,13 @@ Known risks and mitigations are inherited from brew PLAN §2 and already impleme
 1. **Pure and deterministic.** `(state, action) → (state', events)`. No I/O, no clocks, no `Math.random`.
 2. **State is plain JSON.** Persistable, sendable, diffable, replayable.
 3. **Seeded RNG in state** (port brew `rng.ts`, xoshiro128**). Every shuffle advances it. `replay(setup, seed, log)` reproduces the state exactly (tested).
-4. **The engine knows no game.** It provides cards, zones, seats, rounds, steps, prompts, events and views. A **game module** supplies rules. If a game needs something new, add a *generic* primitive to the engine kernel (with a test against the made-up test game), never a game-specific branch.
+4. **The engine knows no game.** It provides cards, zones, seats, rounds, steps, prompts, events and views. Every primitive is checked against both planned games (Hollywood §9c, Skitgubbe §9d). A **game module** supplies rules. If a game needs something new, add a *generic* primitive to the engine kernel (with a test against the made-up test game), never a game-specific branch.
 5. **Cards are records, zones hold IDs.** `cards: Record<CardId, CardRecord>`; zones are ordered `CardId[]`. Every card is in exactly one zone (invariant). Card records are immutable once created.
 6. **Visibility is declared, not coded.** Each zone has a visibility rule (§5.3). `viewFor` builds views from these rules plus a game's `view` hook (whitelist), so a new zone is hidden unless declared otherwise.
 7. **Choices are prompts, not callbacks** (port brew `prompts.ts`), extended with card-selection kinds.
 8. **Domain events drive the UI** (`cardsDealt`, `cardDrawn`, `cardDiscarded`, `discardClaimed`, `meldLaid`, `cardLaidOff`, `roundEnded`, …). Events that reveal hidden cards are redacted per viewer (`eventsFor`).
 9. **Seat order is first-class** (port brew `seats.ts`): `leftOf`, `rightOf`, turn-order iterator, distance in turn order (Hollywood's "nearest in turn order wins"), rotating dealer/start player.
-10. **Simultaneity and reactions are first-class.** Besides brew's `auto`/`simultaneous`/`sequential`/`lockstep` step kinds, a **reaction window**: during one player's turn, a set of other players may each answer (claim / pass); it closes when all answered or when the host sends a `closeWindow` system action (timeout).
+10. **Simultaneity and reactions are first-class.** Besides brew's `auto`/`simultaneous`/`sequential`/`lockstep` step kinds, a **reaction** (a "reaction window"; called *reaction* in code because the purity check bans the word for the browser global): during one player's turn, a set of other players may each answer (claim / pass); it closes when all answered or when the host sends a `closeReaction` system action (timeout).
 
 ### 5.2 Core types (final shapes decided in Phase 2)
 
@@ -151,6 +152,7 @@ interface Zone {
 type Visibility =
   | { kind: "hidden" }                        // nobody sees faces; count is public (stock)
   | { kind: "owner" }                         // owner sees faces; others see count (hand)
+  | { kind: "blind" }                         // has an owner, but nobody sees faces, not even the owner (Skitgubbe's face-down table cards)
   | { kind: "public" }                        // everyone sees all faces (melds)
   | { kind: "top" }                           // everyone sees the top card + count (discard pile)
   | { kind: "secret" };                       // not even the count is public
@@ -203,9 +205,9 @@ interface GameModule {
 ```
 
 - **Actions are game-defined** (`draw`, `takeDiscard`, `claim`, `pass`, `meld`, `layOff`, `discard`, `goOut`, `sortHand`…). The engine checks shape (as brew Phase 6: JSON-only, own-key player lookup, `MALFORMED_ACTION`), routes to the module, and rejects with `RuleViolation(code)` errors.
-- **System actions** (`player: "@host"`): `closeWindow` (claim timeout) and future timer-driven actions. Only the host runtime may send them; they are logged and replayed like any action. The engine never reads a clock.
+- **System actions** (`player: "@host"`): `closeReaction` (claim timeout) and future timer-driven actions. Only the host runtime may send them; they are logged and replayed like any action. The engine never reads a clock.
 - **Kernel mutators** (the only code that changes state; each emits its event): `createDeck(spec)`, `createZone`, `moveCards(ids, from, to, {position})`, `shuffle(zone)`, `deal(n, from, toZones)`, `refillStockFromDiscard({keepTop})`, `setZoneData`, `addScore`, `setTurn`, `nextTurn`, `openWindow(players, prompt)`, `raisePrompt`, `emit`.
-- **Hand order is player-owned UI state, not rules.** Sorting/rearranging the hand is a free, always-legal `arrangeHand` action that only reorders the player's own zone (persisted so reloads keep the order; never affects play).
+- **Hand order is player-owned UI state, not rules.** Sorting/rearranging the hand is a free, always-legal `arrange` action that only reorders the player's own zone (persisted so reloads keep the order; never affects play).
 
 ### 5.5 `@cards/cardlib` (pure helpers, reusable by every game)
 
@@ -240,7 +242,7 @@ interface GameModule {
 1. **Join URL and code:** unchanged scheme (`#/join?r=<roomId>&k=<roomSecret>`, 16-character join code). Trystero app ID = this site's address, so brew and cards rooms never meet.
 2. **Lobby settings become game-generic:** `{ game: GameId, options: <module schema>, houseRules: Partial<…>, startPlayer }`. The protocol validates `options`/`houseRules` with the selected module's schema (the module registry is injected into the protocol helpers by the app; `protocol` depends only on `engine` types). Start needs `players.min ≤ seated ≤ players.max`, all ready.
 3. **Actions:** `intent` carries a game action `{ type, player, payload }`; the shape is checked by Zod, the rest by the engine (as brew).
-4. **Reaction windows:** the host runtime watches the state; when a window opens it starts a timer (lobby setting `claimSeconds`, default from the module, e.g. 8 s; "wait for everyone" possible). On expiry it enqueues `{ type: "closeWindow", player: "@host" }`. Computer players answer immediately. Clients show a countdown from a `deadline` the host puts in the **message**, not the state (the state has no clock).
+4. **Reaction windows:** the host runtime watches the state; when a window opens it starts a timer (lobby setting `claimSeconds`, default from the module, e.g. 8 s; "wait for everyone" possible). On expiry it enqueues `{ type: "closeReaction", player: "@host", reaction }`. Computer players answer immediately. Clients show a countdown from a `deadline` the host puts in the **message**, not the state (the state has no clock).
 5. **Everything else as brew:** full redacted view per change (`state` message with view, events, legal actions), seq/ack with resends, reconnect by token, version reject, `watch` for TV mode, backups to the successor and `takeover` for host migration, `PROTOCOL_VERSION` + build ID.
 
 ---
@@ -351,14 +353,14 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 
 | OQ | Question | Proposed default | House-rule key |
 |---|---|---|---|
-| HW-1 | Number of jokers: fixed, or tied to the player count? | Same as the number of players (4/5/6); selectable 4–6 | `jokers` |
-| HW-2 | The text says the first discard is placed "baksidan nedåt" (face down). Assume a typo for face **up**, since it is "the visible card"? | Face up | — (fix in spec) |
-| HW-3 | Does a turn end with a **discard** (classic rummy)? The text doesn't say. | Yes: draw → optionally meld/lay off → discard one card | — |
+| HW-1 | Number of jokers: fixed, or tied to the player count? | Same as the number of players (4/5/6); selectable 4–6 ✔ *sources: 4–6 "depending on the player count"* | `jokers` |
+| HW-2 | The text says the first discard is placed "baksidan nedåt" (face down). Assume a typo for face **up**, since it is "the visible card"? | Face up ✔ *verified: the original sheet has the same wording; other Swedish write-ups turn it face up* | — (fix in spec) |
+| HW-3 | Does a turn end with a **discard** (classic rummy)? The text doesn't say. | Yes: draw → optionally meld/lay off → discard one card ✔ *verified (three Swedish write-ups)* | — |
 | HW-4 | Rounds 1–5: may you go out by **discarding** your last card, or must the last card be melded/laid off? | Either is fine | `goOutByDiscard` |
 | HW-5 | Round 6 "the last card must be taken from the piles": you lay down all 11 cards (10 + the drawn one) with **no discard**? | Yes: draw, then meld the whole hand, no discard. Hand must be ≥ 10 cards and every card used | `round6NoDiscard` |
 | HW-6 | May the contract melds be **larger** than required at the first meld (e.g. four of a kind, a run of 5)? | Yes (required in round 6 anyway) | `contractMeldsMayBeLonger` |
 | HW-7 | May you lay down **extra melds** beyond the contract at the first meld? | No; extra cards go only by laying off | `extraMeldsAtFirstMeld` |
-| HW-8 | May you **lay off in the same turn** as you lay down your contract? | Yes | `layOffSameTurn` |
+| HW-8 | May you **lay off in the same turn** as you lay down your contract? | Yes ✔ *one source says so explicitly* | `layOffSameTurn` |
 | HW-9 | After laying down, may you later lay down **new** melds, or only extend existing ones? | Only extend | `newMeldsAfterContract` |
 | HW-10 | Is the claim order "nearest **after** the player in turn"? And does the player in turn draw the stock card **before** the buyer takes the penalty card? | Yes; turn player first takes the top stock card, then the buyer takes the discard + the next stock card | — |
 | HW-11 | Limit on buys per player per round? | Unlimited | `maxBuysPerRound` (0 = unlimited) |
@@ -373,7 +375,7 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 | HW-20 | Is a joker's meaning in a run fixed when laid (e.g. stands for 5♥), and may a meld lay off "through" the joker? | Fixed when laid; the player chooses its meaning if ambiguous | — |
 | HW-21 | Minimum number of natural cards per meld? The joker rules alone allow a run like joker–7♥–joker (one natural card, jokers not adjacent). | At least 2 natural cards in every meld | `minNaturalCards` |
 | HW-22 | Penalty for a joker on the table if the round ends? (Only hand cards score.) | Only hand cards score | — |
-| HW-23 | Stock runs out: reshuffle the discard pile (except its top card) into a new stock? If that is also empty? | Reshuffle, keep the top; if impossible, the round ends and everyone scores their hand | `stockEmpty` |
+| HW-23 | Stock runs out: reshuffle the discard pile (except its top card) into a new stock? If that is also empty? | Reshuffle, keep the top ✔ *verified*; if impossible, the round ends and everyone scores their hand | `stockEmpty` |
 | HW-24 | Dealer and start player: who deals round 1, and does it rotate? Who starts? | Random first dealer; the player left of the dealer starts; the dealer passes left each round | `startPlayer` (lobby) |
 | HW-25 | Is the discard pile below the top card visible (spread), or only the top? | Only the top (+ count) | `discardVisible` |
 | HW-26 | Round 3 and 5 "different suit": in round 2 and 6 there is one run, any suit — confirm. | Confirmed as written | — |
@@ -381,7 +383,102 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 | HW-28 | Variant: does going out in round 6 give a bonus or does the winner of each round get a reward (some families play −points)? | No bonus | `goOutBonus` |
 | HW-29 | Claim window timing in the app (not a table rule): how long may others think? | 8 s, and closes early when all have answered; host can choose "wait for everyone" | lobby `claimSeconds` |
 
-**Verification:** Phase 1 also compares with published Swedish descriptions of Hollywood/"Kontrakt" rummy, notes differences (without copying text), and the owner confirms the final table.
+**Verification:** done 2026-12-20, see below. Phase 1 turns this into `OPEN_QUESTIONS.md`, and the owner confirms the final table.
+
+### Verification against outside sources (researched 2026-12-20)
+
+**Origin of the owner's text:** it is word for word a one-page sheet, "Kortspelet Hollywood, kortfattade regler" (Björn Sölving, 2013-06-01), published by a Swedish veterans' club and copied on other Swedish sites. That sheet has no more detail than the owner's text, so the open questions are genuinely open in the original too. Longer Swedish write-ups of the same game (4–6 players, two decks + 4–6 jokers, 10 cards, 6 contracts, penalties A 15 / 2–9 5 / 10–K 10 / joker 25) were compared. So were the general **contract rummy** family (Contract rummy, Liverpool, "May I?"), which shares the buying mechanism.
+
+| OQ | What the sources say | Effect |
+|---|---|---|
+| HW-1 | 4–6 jokers "depending on the number of players" | default confirmed |
+| HW-2 | Other write-ups turn the first card face up to start the discard pile | **resolved: face up** |
+| HW-3 | Every turn: draw (stock or discard), lay out if possible, **end by discarding** | **resolved** |
+| HW-4 | Not stated for Hollywood; in rummy generally you may go out by melding, laying off or discarding the last card | default kept (option) |
+| HW-5 | The sheet: in round 6 the goal must use the whole hand and the last card must come from the piles; another write-up: in round 6 the whole combination must be in hand before anything is laid out | default confirmed (no discard in round 6) |
+| HW-6/7/9 | One write-up: nothing may be laid out until the whole contract can be; afterwards you extend your own and others' melds | defaults kept |
+| HW-8 | One write-up: after laying out the goal you may keep building on melds for the rest of the turn | default confirmed |
+| HW-10 | Contract-rummy family: if the player in turn declines the discard, the others in rotation order may claim it, taking a penalty card from the stock; the nearest to the player in turn has priority; the chance to buy ends when the player in turn draws from the stock | default kept; ordering detail (who takes the top stock card first) remains our choice |
+| HW-11 | Some contract-rummy variants limit buys (e.g. 3 per round) or allow them only in later rounds; nothing for Hollywood | default kept (unlimited), option |
+| HW-15/16 | The sheet: two jokers may not be in the same set or next to each other in a run | as written |
+| HW-18 | The sheet: ace is 1 or 14; "round the corner" runs (K-A-2) are unusual in rummy | default confirmed (no wrap) |
+| HW-19 | Contract rummy often allows swapping a joker in a run for the real card once you have melded; no Hollywood source mentions it | default kept (no), option |
+| HW-23 | Shuffle the discard pile except its top card into a new stock and play on | **resolved** |
+| HW-24 | One write-up: everyone draws a card, highest deals first; rotation not stated | random first dealer (equivalent); dealer passes left |
+| HW-27 | Not stated anywhere | default kept |
+| Other | Some sites use "Hollywood" for other games: *Hollywood Gin* (2 players, gin rummy), a no-joker variant where the ace scores 20 and you may not take from the discard pile after melding, and a 12-card contract variant. None is the owner's game; their rules are **not** used. | — |
+
+
+---
+
+## 9d. Skitgubbe (second game): rules analysis and open questions
+
+The owner's text (2026-12-20), summarised in our own words with provisional IDs.
+
+> **Important finding (2026-12-20):** the game described is the one usually called **Vändtia** ("turn ten"), also known as **Spansk Skitgubbe** or simply Skitgubbe in southern Sweden. It is a different game from *classic* Skitgubbe (also called Mas), which has a trick-taking first phase. Vändtia is the probable ancestor of the international game *Shithead/Palace*. This plan keeps the owner's name, Skitgubbe; the app could show "Skitgubbe (Vändtia)" (SG-0). Phase 14 writes the final `docs/rules/skitgubbe/RULES_SPEC.md`; until then this section is the reference for designing the engine.
+
+### Rules as given
+
+- **R-SG-SETUP-1** 2–4 players (3 is ideal). One 52-card deck, no jokers. Suits don't matter.
+- **R-SG-SETUP-2** Each player gets 9 cards: 3 face down on the table, 3 face up on top of those, 3 in hand. The rest is the face-down **stock**; its top card is turned face up beside it to start the **pile**.
+- **R-SG-RANK** Order from low to high: 2, 3, 4, 5, 6, 7, 8, 9, J, Q, K, A. 10 is special (below).
+- **R-SG-PLAY** Play starts with the player after the dealer and goes round. On your turn you play one or more cards **of the same rank** onto the pile; they must be **equal to or higher than** the top card.
+- **R-SG-DRAW** After playing, draw from the stock until you hold 3 cards. If you already hold 3 or more, don't draw. When the stock is empty, nobody draws.
+- **R-SG-TEN** A 10 may be played on anything and **burns** the pile (the pile is removed from the game). The player then plays again onto the empty space: any card(s).
+- **R-SG-TWO** A 2 may be played on anything and "lowers" the pile: the player then plays a further card that only has to beat 2.
+- **R-SG-FOUR** Four cards of the same rank in a row on the pile (whoever played them, or four at once) burn the pile; the player then plays again onto the empty space.
+- **R-SG-CHANCE** If you can't play, you may **gamble**: turn up the top stock card. If it can be played, it goes on the pile and the turn passes; if not, you take the whole pile into your hand. Instead of gambling you may take the pile straight away.
+- **R-SG-END** Players drop out when they have no cards left. The last player still holding cards is the **skitgubbe** (the loser).
+- **R-SG-PHASES** The text describes the game in two parts: first you collect cards for the second part, then you try to get rid of all your cards as fast as possible (see SG-1).
+
+### Open questions (each becomes a house rule with the proposed default, unless the owner decides otherwise)
+
+| OQ | Question | Proposed default | House-rule key |
+|---|---|---|---|
+| SG-0 | **Name in the app.** The rules are Vändtia's (see the finding above). Call it "Skitgubbe", "Vändtia" or "Skitgubbe (Vändtia)"? | "Skitgubbe" (the owner's name), with "also called Vändtia" in the rules screen | — |
+| SG-1 | **The two parts.** Classic Skitgubbe has a first part where cards are won in tricks, and a second part where you shed them. The rules given describe only shedding (with table cards, like the game often called *Vändtia*). Is part one simply "while there are cards in the stock", and part two "after the stock is empty"? | Yes: one continuous game; part 1 = drawing up to 3 while the stock lasts, part 2 = no more drawing ✔ *resolved: this is Vändtia, which has no trick phase; the "two parts" sentence comes from classic Skitgubbe* | — (spec) |
+| SG-2 | **When are the table cards played?** The text deals them but never says. | When your hand is empty and the stock is empty, play from your 3 face-up cards; when those are gone, play the face-down ones **blind**, one at a time (turn it over: if it can't be played, take the pile plus that card) | `tableCards` |
+| SG-3 | Before the first turn, may players swap cards between hand and face-up table cards? | **Yes** (changed: all Vändtia sources allow it); "no" as a house rule | `swapBeforeStart` |
+| SG-4 | Dealer and first player: random first dealer, the player after the dealer starts; dealer rotates between games? | Yes | lobby `startPlayer` |
+| SG-5 | The first turned card is a 10 or a 2 (or part of a later four of a kind)? | It is just the starting card: no burn, no "play again"; the first player plays on it normally (a 10 counts as rank 10 for beating, 2 as lowest) | `firstCardEffects` |
+| SG-6 | After a **2**, must the same player play again, or may they stop (leaving the 2 for the next player)? And if they can't play anything above 2 (hand empty)? | **Changed:** the turn passes and the next player may play anything on the 2 (all sources); "the same player plays again" (one reading of the owner's text) as a house rule | `twoPlayAgain` |
+| SG-7 | After a **burn** (10 or four of a kind), must the same player play again? If they have no cards left? | Must play if they have any card (hand, then table cards); if they have none, they have finished and the next player starts on the empty space | — |
+| SG-8 | Ranks of 10 and 2 when something is played **on** them: what beats a 10 that was the starting card, and what may follow a 2? | A 2 on top means anything may follow; a 10 never stays on top except as the starting card (then it ranks between 9 and J) | — |
+| SG-9 | Four of a kind: do 2s and 10s count? Does a burn by four 2s also let the player play again? | Any rank counts; every burn lets the player play again | — |
+| SG-10 | **Gamble**: if the turned stock card is a 10, a 2 or completes four of a kind, do its effects apply (burn, play again)? | Yes, the effects apply; "the turn passes" only when no play-again effect applies | — |
+| SG-11 | May you **take the pile** voluntarily even if you could play? | **Changed: yes** (sources: you pick up if you "can't or won't" play; the owner's text also says you may choose to take it directly) | `voluntaryPickUp` |
+| SG-12 | After taking the pile, does the turn pass to the next player? | Yes | — |
+| SG-13 | Gambling when the **stock is empty**? | Not possible: you must take the pile | — |
+| SG-14 | Playing several equal cards **from hand and from the face-up table cards together** (e.g. the last hand card plus two face-up cards of the same rank)? | Not allowed; table cards only once the hand (and stock) is empty | `mixHandAndTable` |
+| SG-15 | Must you play if you can? | Yes (or take the pile only if you can't) | — |
+| SG-16 | Is the whole pile visible to everyone, or only the top card? | Everyone can look through the pile (it was played face up); the burned cards are out of play, count only | `pileVisible` |
+| SG-17 | Ranking when several players finish: finish order 1st, 2nd, …; only the last is the skitgubbe. Keep a running tally of skitgubbe "losses" over several games in one session? | Finish order per game; a session tally shown in the lobby | — |
+| SG-18 | When a burn happens with an **empty stock and an empty hand**, may the player continue from face-up table cards in the same turn? | Yes | — |
+| SG-19 | *(new, from sources)* **7 as a special card** ("glass": the next player must beat the card below the 7). Several sources have it; the owner's text doesn't. | Off; on as a house rule | `sevenSpecial` |
+| SG-20 | *(new, from sources)* **No going out on a 2 or a 10** (some sources also forbid an ace). The owner's text doesn't have it. | Off; options "2 and 10" / "2, 10 and ace" | `goOutRestriction` |
+| SG-21 | *(new, from sources)* **Face-down cards:** sources differ: (a) when a face-up table card is played, the face-down card under it is turned up (pagat); (b) once the face-up cards are gone, turn a face-down card over and play it if you can (other sources) | (b), as SG-2 | `downCards` |
+| SG-22 | *(new, from sources)* **Who starts:** sources: the player with the lowest card (normally a 3) leads onto an empty pile. The owner's text: the player after the dealer plays onto a card turned up from the stock | Owner's text; "lowest card starts" as a house rule | `firstPlay` |
+
+
+
+### Verification against outside sources (researched 2026-12-20)
+
+Sources: pagat.com (Vändtia, and Swedish and English classic Skitgubbe), the English Wikipedia article on Vändtia, which compares five Swedish rule sites, and Wikipedia on classic Skitgubbe and Shithead.
+
+| OQ | What the sources say | Effect |
+|---|---|---|
+| SG-0/1 | Classic Skitgubbe is a two-phase game (cards won in tricks first, then shed). The described game, with 3 face-down + 3 face-up table cards and tens burning the pile, is **Vändtia** ("Spansk Skitgubbe"), a different, unrelated game | **resolved: one continuous game** |
+| SG-2/21 | When stock and hand are empty, play from the face-up table cards; then turn over face-down cards (sources differ on exactly how, SG-21) | default kept |
+| SG-3 | Swapping between hand and face-up table cards before play is allowed in all sources (some allow only hand ↔ face-up swaps; some let you stack equal cards on the table and redraw) | **default changed to yes** |
+| SG-6 | A 2 may be played on anything, the pile stays, and the next player may play any card or set on it | **default changed** |
+| SG-7/9 | A 10, or four equal cards in a row, removes the pile and the same player leads again | confirmed |
+| SG-10/13 | If you can't play, sources differ: pick up straight away; draw one card from the stock first (the owner's "chansa"); or draw up to two. Once the stock is empty you must pick up | owner's version as default; others possible options |
+| SG-11/12 | You pick up the pile if you can't **or won't** play; the next player then leads on an empty pile | **default changed (voluntary pick-up allowed)**; turn passes |
+| SG-14 | Table cards only once the hand is empty | confirmed |
+| SG-19/20 | Some sources make 7 special ("glass") and forbid going out on a 2 or 10 (or ace) | new options, off by default |
+| SG-22 | Sources: the lowest card (normally a 3) starts the pile | new option |
+
+**Engine needs this game adds** (checked in Phase 2 against the mini test game): a *blind* zone visibility; reveal-on-play; playing several cards in one action; the same player acting again within a turn; moving a whole zone (take/burn the pile); players finishing and leaving the turn order; ranking by finish order; a game that is one long round with no fixed round count.
 
 ---
 
@@ -390,7 +487,7 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 > **Build order:** numbers in order, except that Phases 1 and 2 can run in parallel, Phase 3 needs only 2, and Phase 6 can start as soon as 2 is done (against the mini test game). The owner may reorder here, as in brew.
 
 ### Phase 0 — Bootstrap from brew: tooling, CI/CD, deploy skeleton
-**Status:** 🟡 Built 2026-12-20 (`pnpm check`, `pnpm build` and the e2e smoke tests green in the cloud workspace); the owner runs `pnpm install` + `pnpm check` on Windows and pushes, then checks the Pages deploy · **Depends on:** — · Repo exists (`mattiassjobergconsidse/cards`, see §4 note) · Title: Cards / Kort · GitHub repo, Pages (GitHub Actions) and TURN secrets set up by the owner 2026-12-20
+**Status:** ✅ Done 2026-12-20 (checks green; deployed, live at https://mattiassjobergconsidse.github.io/cards/) · **Depends on:** — · Repo exists (`mattiassjobergconsidse/cards`, see §4 note) · Title: Cards / Kort · GitHub repo, Pages (GitHub Actions) and TURN secrets set up by the owner 2026-12-20
 
 - [x] One repo at the project root (owner removed the nested `cards/cards/.git`, 2026-12-20)
 - [x] Branch `main`, first push done (2026-12-20); `core.autocrlf false` set in the repo
@@ -404,7 +501,7 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 - [x] Port `.github/workflows/` (`ci.yml`, `deploy.yml`, `e2e.yml` disabled until Phase 13); TURN secrets `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` (same Metered account as brew is fine)
 - [x] Create `AGENTS.md` (brew's, adapted: package names, "how to add a game module", card-specific rules of thumb), `docs/ARCHITECTURE.md` (§§2–6 + 9b of this plan), `docs/PROGRESS.md`, `docs/adr/0001-reuse-brew-architecture.md`
 - [x] Record pinned versions in ARCHITECTURE.md
-- [ ] 🧑 Owner: `pnpm install` + `pnpm check` green on Windows; push; the **Deploy to GitHub Pages** workflow is green and the site shows the placeholder
+- [x] 🧑 Owner: pushed from Windows; the **Deploy to GitHub Pages** workflow is green and the site shows the placeholder (2026-12-20)
 
 **Acceptance:** `pnpm check` and `pnpm build` green locally (Windows) and in CI; the Pages URL shows the placeholder; a push to `main` redeploys.
 
@@ -425,19 +522,20 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 ---
 
 ### Phase 2 — Generic card engine core
-**Status:** ⬜ · **Depends on:** 0 · *Read first:* brew `ARCHITECTURE.md` §4, `engine/src/*`
+**Status:** ✅ Done 2026-12-20 (80 tests, coverage 97.6 % statements / 100 % functions; ADR 0002) · **Depends on:** 0 · *Read first:* brew `ARCHITECTURE.md` §4, `engine/src/*`
 
-- [ ] Port `rng.ts`, `seats.ts` with tests unchanged; add `distanceAfter(seating, from, to)` (turn-order distance) and dealer rotation
-- [ ] Types per §5.2: `CardRecord`, `Zone`, `Visibility`, `GameState`, `PlayerState`, `StepState` (+ reaction window), `Prompt`, `Action`, `ActionDescriptor`, `GameEvent`, `EngineError`, `PlayerView`
-- [ ] `GameModule` interface and `buildRegistry` (validation: duplicate game IDs, step orders, house-rule metadata, player ranges)
-- [ ] Kernel + contexts with the mutators of §5.4; each emits its event; no other code mutates state
-- [ ] Step pipeline ported from brew (`auto`, `simultaneous`, `sequential`, `lockstep`, `sync`, insert/replace/wrap patches), plus **turn loop** helpers (current turn, next turn, turn phases) and **reaction windows** (open for a player set, collect answers, close on all-answered or `closeWindow` system action, resolve by turn-order distance)
-- [ ] Prompts ported, new kinds: `chooseCards(zone, min, max, filter)`, `chooseZone(candidates)`, `chooseOne`, `confirm`
-- [ ] `createGame`, `applyAction` (shape checks + `MALFORMED_ACTION`/`UNKNOWN_PLAYER`/`NOT_YOUR_TURN`/…), `legalActions`, `viewFor` (visibility-driven), `eventsFor`, `replay`; system-actor rules (`@host` only for system actions)
-- [ ] `arrangeHand` as a generic always-legal action on owner-visible zones
-- [ ] **miniCards** test game (made up, not a real game) exercising: deal, hidden stock, top-visible discard, public table zones, a reaction window with a timeout, a simultaneous step, a prompt raised and resolved, a round loop and game end
-- [ ] Property tests: JSON round-trip, replay determinism, RNG isolation, card conservation, visibility (no viewer ever sees a card it shouldn't — checked by walking every view)
-- [ ] ADR `0002-generic-card-engine.md` (zones + visibility + game modules, and what stayed from brew)
+- [x] Port `rng.ts`, `seats.ts` with tests unchanged; add `distanceAfter(seating, from, to)` (turn-order distance) and dealer rotation
+- [x] Types per §5.2: `CardRecord`, `Zone`, `Visibility`, `GameState`, `PlayerState`, `StepState` (+ reaction window), `Prompt`, `Action`, `ActionDescriptor`, `GameEvent`, `EngineError`, `PlayerView`
+- [x] `GameModule` interface and `buildRegistry` (validation: duplicate game IDs, step orders, house-rule metadata, player ranges)
+- [x] Kernel + contexts with the mutators of §5.4; each emits its event; no other code mutates state
+- [x] Step pipeline ported from brew (`auto`, `simultaneous`, `sequential`, `lockstep`, `sync`, insert/replace/wrap patches), plus **turn loop** helpers (current turn, next turn, turn phases) and **reaction windows** (open for a player set, collect answers, close on all-answered or `closeReaction` system action, resolve by turn-order distance)
+- [x] Prompts ported, new kinds: `chooseCards(cards, min, max)`, `chooseZone(zones)`, plus `chooseOne`, `chooseNumber`, `confirm`
+- [x] `createGame`, `applyAction` (shape checks + `MALFORMED_ACTION`/`UNKNOWN_PLAYER`/`NOT_YOUR_TURN`/…), `legalActions`, `viewFor` (visibility-driven), `eventsFor`, `replay`; system-actor rules (`@host` only for system actions)
+- [x] `arrange` (hand sorting) as a generic always-legal action on owner-visible zones
+- [x] **miniCards** test game (made up, not a real game) exercising: deal, hidden stock, top-visible discard, public table zones, a reaction window with a timeout, a simultaneous step, a prompt raised and resolved, a round loop and game end
+- [x] Skitgubbe needs covered generically (also in miniCards): a **blind** zone (owned, nobody sees its faces) whose card is revealed when played; playing several cards at once (`moveCards` takes any number; free-form step payloads); the same player acting again in one turn; moving a whole zone (pick up the pile, burn the pile); players **finishing** and leaving the turn order; a ranking by finish order
+- [x] Property tests: JSON round-trip, replay determinism, RNG isolation, card conservation, visibility (no viewer ever sees a card it shouldn't — checked by walking every view)
+- [x] ADR `0002-generic-card-engine.md` (zones + visibility + game modules, and what stayed from brew)
 
 **Acceptance:** engine API documented in ARCHITECTURE.md; ≥ 90 % coverage; the mini game plays to the end in tests; no game rules in `packages/engine`.
 
@@ -493,7 +591,7 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 
 - [ ] Port protocol: messages, room codes/join code, lobby types; make `LobbySettings` game-generic (§6.2); validate module options/house rules with injected schemas; `PROTOCOL_VERSION` 1
 - [ ] Port transports (loopback, BroadcastChannel, Trystero + strategies, combine), timers, store (IndexedDB db name changed), migration
-- [ ] Port `HostRuntime`/`ClientRuntime`; inject the game registry; seat range from the module; **reaction-window timer** emitting `closeWindow` system actions; `deadline` in `state` messages
+- [ ] Port `HostRuntime`/`ClientRuntime`; inject the game registry; seat range from the module; **reaction timer** emitting `closeReaction` system actions; `deadline` in `state` messages
 - [ ] Port integration tests; add: a full Hollywood bot game over loopback with 6 devices incl. contested buys and window timeouts, disconnect/rejoin mid-window, host restart mid-window, host migration mid-game; spectator never receives a hand (raw-message capture as in brew)
 
 **Acceptance:** an integration test plays a full Hollywood game through the runtimes with disconnects and a host takeover injected.
@@ -536,7 +634,7 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 - [ ] Meld builder: select cards, solver suggestions, contract checklist, confirm; joker meaning chooser when ambiguous
 - [ ] Lay off: tap/drag a card onto a meld; legal targets highlighted, others dimmed
 - [ ] Discard; going out (incl. round 6 whole-hand meld)
-- [ ] Hand sorting buttons (suit / rank) + drag reorder (`arrangeHand`)
+- [ ] Hand sorting buttons (suit / rank) + drag reorder (`arrange`)
 - [ ] Event-driven animations (deal, draw, buy, meld, lay off, discard); waiting state for other players' turns
 - [ ] Prompt sheet for any remaining prompt kinds
 
@@ -602,10 +700,11 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 
 ---
 
-### Phase 14 — Second game: prove the engine is general
-**Status:** ⬜ · **Depends on:** 5, 10 · **🧑 Needs:** the owner picks the game and provides its rules (suggestion: a trick-taking game such as *Whist*/*Plump*, or a shedding game such as *Vändåtta* — something structurally unlike rummy)
+### Phase 14 — Second game: Skitgubbe / Vändtia (proves the engine is general)
+**Status:** ⬜ · **Depends on:** 5, 10 · Game chosen by the owner 2026-12-20 (rules in §9d) · **🧑 Needs:** the owner answers the Skitgubbe open questions (§9d)
 
-- [ ] Rules spec + open questions for the chosen game (Phase 1 method)
+- [ ] `docs/rules/skitgubbe/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9d (Phase 1 method); 🧑 owner answers; data and house rules encoded with spec-sync tests
+- [ ] Ranking for games where players finish one by one (finish order; the last player is the loser), alongside Hollywood's points
 - [ ] List every engine change it needs; each must be generic (no game names in `packages/engine`); golden replays of Hollywood must still match
 - [ ] Game module, bots, table UI, simulation run
 - [ ] ADR: final game-module API
@@ -635,7 +734,7 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 | Phase 8 | Approve the style board (felt, card faces, back, joker) | ⬜ |
 | Phase 11 | Sign off after a real play session | ⬜ |
 | Phase 12 | Run the real-device test script with 4–6 phones | ⬜ |
-| Phase 14 | Choose the second game and provide its rules | ⬜ |
+| Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | 🟡 |
 
 *Agents: when blocked, add a dated line here describing exactly what you need.*
 

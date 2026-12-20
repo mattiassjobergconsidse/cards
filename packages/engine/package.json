@@ -6,5 +6,8 @@
   "description": "Pure, deterministic card-game engine: state, zones, steps, prompts, RNG, views (PLAN.md §5). Phase 2 fills it in.",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "immer": "11.2.15"
   }
 }

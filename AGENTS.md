@@ -107,6 +107,10 @@ Also, by design (code review, not a script):
 - **Randomness** only through `ctx.rng`. Shuffles are the only random events in most card games; they must be replayable.
 - **Hidden information:** every new zone or event must be classified (who may see it). `viewFor`/`eventsFor` are whitelists; add a test that the hidden part never reaches another player or a spectator.
 - **Hot paths:** reading through Immer drafts is slow; read immutable card records from the un-drafted state and build new arrays once rather than splicing drafts many times.
+- **Reactions, not "windows":** claims out of turn are *reactions* in code (`openReaction`, `closeReaction`, `onReactionClosed`); the word "window" is banned by the purity check.
+- **List every step action in `actions()`.** The engine rejects step actions that `actions()` doesn't list for that player (with that payload, unless the descriptor has no `payloads`, meaning free-form). Legal actions are the only source of truth for UIs and bots.
+- **Card IDs are secret too.** Never put a card ID into game data that views show (zone data, `view()` extras, events without `only`) unless every viewer can see that card.
+- **Test a game with random play first:** `packages/engine/src/__tests__/play.ts` (`playRandom`, `allMoves`) and the checks in `properties.test.ts` find stuck states and leaks quickly; the test game `miniCards` shows every engine feature in use.
 - **After any rule change, run a simulation** (from Phase 5: `pnpm sim`). A violation prints the game seed, which reproduces it exactly.
 - **New prompts and steps need bot support**, or simulations stall.
 

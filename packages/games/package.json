@@ -1,0 +1,14 @@
+{
+  "name": "@cards/games",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Game modules (PLAN.md §5.4). Hollywood arrives in Phase 4.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@cards/engine": "workspace:*",
+    "@cards/cardlib": "workspace:*"
+  }
+}

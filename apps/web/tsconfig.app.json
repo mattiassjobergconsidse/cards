@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "rootDir": "src",
+    "outDir": "dist-types/app",
+    "tsBuildInfoFile": "dist-types/app/.tsbuildinfo"
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../../packages/engine" },
+    { "path": "../../packages/cardlib" },
+    { "path": "../../packages/games" },
+    { "path": "../../packages/bots" },
+    { "path": "../../packages/protocol" },
+    { "path": "../../packages/net" }
+  ]
+}

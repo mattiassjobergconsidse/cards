@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@import "./theme/tokens.css";
+
+/* Map the design tokens into Tailwind utilities (bg-felt-900, text-cream-100, font-display, ...). */
+@theme inline {
+  --color-felt-950: var(--felt-950);
+  --color-felt-900: var(--felt-900);
+  --color-felt-700: var(--felt-700);
+  --color-felt-500: var(--felt-500);
+  --color-rail-900: var(--rail-900);
+  --color-rail-700: var(--rail-700);
+  --color-card-face: var(--card-face);
+  --color-card-edge: var(--card-edge);
+  --color-card-ink: var(--card-ink);
+  --color-suit-red: var(--suit-red);
+  --color-suit-black: var(--suit-black);
+  --color-cream-100: var(--cream-100);
+  --color-cream-300: var(--cream-300);
+  --color-brass-400: var(--brass-400);
+  --color-brass-700: var(--brass-700);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-ui: var(--font-ui);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    color: var(--cream-100);
+    /* Felt: a soft lamp-lit centre over a darker cloth, with a fine weave. */
+    background-color: var(--felt-900);
+    background-image:
+      repeating-linear-gradient(45deg, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 4px),
+      radial-gradient(ellipse 90% 70% at 50% 30%, var(--felt-700), var(--felt-900) 70%),
+      linear-gradient(var(--felt-950), var(--felt-950));
+    background-attachment: fixed;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  /* A panel resting on the felt, edged like a wooden table rail. */
+  .rail-panel {
+    background: rgb(8 35 25 / 0.72);
+    border: 3px solid var(--rail-700);
+    border-radius: 18px;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 10px 30px rgb(0 0 0 / 0.35);
+  }
+}

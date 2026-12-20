@@ -1,0 +1,33 @@
+/*
+ * Design tokens — the single source of truth for colours and fonts.
+ * TEMPORARY (Phase 0): a felt-table starting point. Phase 8 replaces these with
+ * the values from docs/design/STYLE_GUIDE.md once the owner approves a style board.
+ * Change them here, never inline in components.
+ */
+:root {
+  /* Table */
+  --felt-950: #082319;
+  --felt-900: #0f3b2c;
+  --felt-700: #14523c;
+  --felt-500: #2a7556;
+  --rail-900: #2b1b10;
+  --rail-700: #5a3a22;
+
+  /* Cards */
+  --card-face: #fbf8f1;
+  --card-edge: #d9d1c1;
+  --card-ink: #1d1a17;
+  --suit-red: #c2272d;
+  --suit-black: #1d1a17;
+
+  /* Text and accents */
+  --cream-100: #f7f2e6;
+  --cream-300: #e2d8c2;
+  --brass-400: #e0b85a;
+  --brass-700: #8a6a24;
+
+  /* Typography (system fonts until Phase 8 picks self-hosted ones) */
+  --font-display: "Georgia", "Times New Roman", serif;
+  --font-body: "Georgia", "Times New Roman", serif;
+  --font-ui: "Segoe UI", system-ui, -apple-system, "Roboto", sans-serif;
+}

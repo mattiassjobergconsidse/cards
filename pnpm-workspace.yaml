@@ -1,0 +1,8 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+
+# Packages allowed to run install scripts (pnpm 10 blocks them by default).
+# esbuild (via tsx, for `pnpm sim`) only checks its native binary for this platform.
+onlyBuiltDependencies:
+  - esbuild

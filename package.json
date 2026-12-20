@@ -1,0 +1,34 @@
+{
+  "name": "cards",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @cards/web dev",
+    "build": "pnpm --filter @cards/web build",
+    "preview": "pnpm --filter @cards/web preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc -b",
+    "check:purity": "node scripts/check-engine-purity.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check:repo": "node scripts/check-repo.mjs",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run check:purity && pnpm run check:boundaries && pnpm run check:repo && pnpm run test:coverage",
+    "e2e": "pnpm --filter @cards/web e2e",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "fast-check": "5.0.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

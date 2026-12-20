@@ -1,0 +1,15 @@
+{
+  "name": "@cards/bots",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Computer players, simulation and invariants (PLAN.md Phase 5).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@cards/engine": "workspace:*",
+    "@cards/cardlib": "workspace:*",
+    "@cards/games": "workspace:*"
+  }
+}

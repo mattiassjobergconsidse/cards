@@ -1,0 +1,13 @@
+# Reference photos (e.g. of physical cards or rule sheets): never commit (copyright)
+docs/images/
+
+node_modules/
+dist/
+dist-types/
+coverage/
+playwright-report/
+test-results/
+.env*
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

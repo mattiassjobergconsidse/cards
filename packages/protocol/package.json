@@ -1,0 +1,13 @@
+{
+  "name": "@cards/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Network message schemas, lobby and room codes (PLAN.md §6, Phase 6).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@cards/engine": "workspace:*"
+  }
+}

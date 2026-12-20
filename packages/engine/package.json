@@ -1,0 +1,10 @@
+{
+  "name": "@cards/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure, deterministic card-game engine: state, zones, steps, prompts, RNG, views (PLAN.md §5). Phase 2 fills it in.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

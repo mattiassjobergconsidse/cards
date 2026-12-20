@@ -113,7 +113,7 @@ Known risks and mitigations are inherited from brew PLAN §2 and already impleme
 
 **Dependency rule:** `engine` ← `cardlib` ← `games` ← `bots`; `engine` ← `protocol` ← `net` ← `web`. `web` may import everything. `net` runtime code must not import `games` or `bots` (the app injects the game registry and bot moves, as brew does with `botMove`); `net` tests may. Enforce with brew's `scripts/check-boundaries.mjs`.
 
-> **Repo (2026-12-20):** one repo at the project root, remote `https://github.com/mattiassjobergconsidse/cards.git`. Its branch must be `main` (brew's workflows deploy from `main`); the owner renames `master` → `main` before the first commit. Pages URL will be `https://mattiassjobergconsidse.github.io/cards/`.
+> **Repo (2026-12-20):** one repo at the project root, remote `https://github.com/mattiassjobergconsidse/cards.git`. Branch `main` (brew's workflows deploy from `main`); first commit pushed 2026-12-20 (`PLAN.md`, `.gitattributes`, `.editorconfig`). Pages source = GitHub Actions and TURN secrets set by the owner 2026-12-20. Pages URL will be `https://mattiassjobergconsidse.github.io/cards/`.
 
 ---
 
@@ -390,20 +390,21 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 > **Build order:** numbers in order, except that Phases 1 and 2 can run in parallel, Phase 3 needs only 2, and Phase 6 can start as soon as 2 is done (against the mini test game). The owner may reorder here, as in brew.
 
 ### Phase 0 — Bootstrap from brew: tooling, CI/CD, deploy skeleton
-**Status:** ⬜ · **Depends on:** — · Repo exists (`mattiassjobergconsidse/cards`, see §4 note) · Title: Cards / Kort · **🧑 Needs:** Pages source set to GitHub Actions
+**Status:** 🟡 Built 2026-12-20 (`pnpm check`, `pnpm build` and the e2e smoke tests green in the cloud workspace); the owner runs `pnpm install` + `pnpm check` on Windows and pushes, then checks the Pages deploy · **Depends on:** — · Repo exists (`mattiassjobergconsidse/cards`, see §4 note) · Title: Cards / Kort · GitHub repo, Pages (GitHub Actions) and TURN secrets set up by the owner 2026-12-20
 
 - [x] One repo at the project root (owner removed the nested `cards/cards/.git`, 2026-12-20)
-- [ ] Branch is `main`, not `master` (`git branch -m master main` if needed); the first push uses `git push -u origin main`
-- [ ] Copy brew's root config (§9b row 1); `.gitattributes` LF, `core.autocrlf false`
-- [ ] pnpm workspace with `packages/{engine,cardlib,games,bots,protocol,net}` and `apps/web` (empty but buildable), project references per package
-- [ ] Port `scripts/` checks: purity (engine, cardlib, games, bots/src), boundaries per §4, repo hygiene (no `docs/images/`, no secrets)
-- [ ] Vitest config with one trivial test per package; coverage thresholds as brew (engine ≥ 90 %, games 100 % functions)
-- [ ] Vite + React + Tailwind in `apps/web`, `base` = the Pages sub-path; hash routes `#/`, `#/host`, `#/join`, `#/game`, `#/table`, `#/gallery`, `#/rules`
-- [ ] Placeholder home page on a felt background (temporary tokens), as a smoke test
-- [ ] Root scripts as brew: `dev`, `build`, `test`, `lint`, `typecheck`, `check`, `e2e`, `sim`, `perf`, `golden`
-- [ ] Port `.github/workflows/` (`ci.yml`, `deploy.yml`, `e2e.yml` disabled until Phase 13); TURN secrets `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` (same Metered account as brew is fine)
-- [ ] Create `AGENTS.md` (brew's, adapted: package names, "how to add a game module", card-specific rules of thumb), `docs/ARCHITECTURE.md` (§§2–6 + 9b of this plan), `docs/PROGRESS.md`, `docs/adr/0001-reuse-brew-architecture.md`
-- [ ] Record pinned versions in ARCHITECTURE.md
+- [x] Branch `main`, first push done (2026-12-20); `core.autocrlf false` set in the repo
+- [x] Copy brew's root config (§9b row 1)
+- [x] pnpm workspace with `packages/{engine,cardlib,games,bots,protocol,net}` and `apps/web` (empty but buildable), project references per package
+- [x] Port `scripts/` checks: purity (engine, cardlib, games, bots/src), boundaries per §4, repo hygiene (no `docs/images/`, no secrets)
+- [x] Vitest config with one trivial test per package; coverage thresholds as brew (engine ≥ 90 %, games 100 % functions)
+- [x] Vite + React + Tailwind in `apps/web`, `base` = the Pages sub-path; hash routes `#/`, `#/host`, `#/join`, `#/game`, `#/table`, `#/gallery`, `#/rules`
+- [x] Placeholder home page on a felt background (temporary tokens), as a smoke test
+- [x] Root scripts as brew: `dev`, `build`, `test`, `lint`, `typecheck`, `check`, `e2e` — `sim`, `perf`, `golden` come with their code in Phase 5
+- [x] Port `.github/workflows/` (`ci.yml`, `deploy.yml`, `e2e.yml` disabled until Phase 13); TURN secrets `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` (same Metered account as brew is fine)
+- [x] Create `AGENTS.md` (brew's, adapted: package names, "how to add a game module", card-specific rules of thumb), `docs/ARCHITECTURE.md` (§§2–6 + 9b of this plan), `docs/PROGRESS.md`, `docs/adr/0001-reuse-brew-architecture.md`
+- [x] Record pinned versions in ARCHITECTURE.md
+- [ ] 🧑 Owner: `pnpm install` + `pnpm check` green on Windows; push; the **Deploy to GitHub Pages** workflow is green and the site shows the placeholder
 
 **Acceptance:** `pnpm check` and `pnpm build` green locally (Windows) and in CI; the Pages URL shows the placeholder; a push to `main` redeploys.
 
@@ -628,8 +629,8 @@ This is the input for Phase 1. Rule IDs below are provisional; Phase 1 writes th
 
 | When | What | Status |
 |---|---|---|
-| Phase 0 | Create the GitHub repo (✅ 2026-12-20, `mattiassjobergconsidse/cards`, nested repo removed); set Pages source to GitHub Actions; title: **Cards** (en) / **Kort** (sv) ✅ | 🟡 |
-| Phase 0 | Add TURN secrets to the new repo (brew's Metered credentials can be reused) | ⬜ |
+| Phase 0 | Create the GitHub repo (✅ 2026-12-20, `mattiassjobergconsidse/cards`, nested repo removed); set Pages source to GitHub Actions; title: **Cards** (en) / **Kort** (sv); Pages source = GitHub Actions ✅ 2026-12-20 | ✅ |
+| Phase 0 | Add TURN secrets to the new repo (brew's Metered credentials can be reused) | ✅ 2026-12-20 (owner) |
 | Phase 1 | Answer `docs/rules/hollywood/OPEN_QUESTIONS.md` (or accept defaults) | ⬜ |
 | Phase 8 | Approve the style board (felt, card faces, back, joker) | ⬜ |
 | Phase 11 | Sign off after a real play session | ⬜ |

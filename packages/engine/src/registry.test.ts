@@ -20,6 +20,7 @@ describe("buildRegistry", () => {
       "bid",
       "announce",
       "ready",
+      "swap",
       "play",
       "score",
     ]);

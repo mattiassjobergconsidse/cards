@@ -38,8 +38,15 @@ export interface StepDef {
   onPrompt?(ctx: StepContext, player: PlayerId, prompt: Prompt, answer: PromptAnswer): void;
   /** Sequential steps: called when it becomes `player`'s turn. */
   onTurn?(ctx: StepContext, player: PlayerId): void;
-  /** Lockstep: the allowed commits. */
+  /** Lockstep: the allowed commits (listed). */
   commitOptions?(ctx: ReadContext, player: PlayerId): readonly Json[];
+  /**
+   * Lockstep with free-form commits (e.g. "pass these 3 cards"): throw a
+   * `RuleViolation` if `payload` isn't allowed. Used when `commitOptions` is absent.
+   */
+  validateCommit?(ctx: ReadContext, player: PlayerId, payload: Json): void;
+  /** Lockstep, free-form: optional hint for UIs and bots (e.g. the choosable cards). */
+  commitHint?(ctx: ReadContext, player: PlayerId): Json;
   /** Lockstep: every waiting player has committed. */
   onCommits?(ctx: StepContext, commits: Readonly<Record<PlayerId, Json>>): void;
   /** A reaction opened by this step closed; unanswered players count as the first option. */

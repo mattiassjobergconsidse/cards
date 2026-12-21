@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { distanceAfter, leftOf, nearestAfter, nextActive, rightOf, turnOrder } from "./seats";
+import {
+  distanceAfter,
+  leftOf,
+  nearestAfter,
+  nextActive,
+  nextInDirection,
+  rightOf,
+  turnOrder,
+} from "./seats";
 
 const seats = ["a", "b", "c", "d"];
 
@@ -43,5 +51,17 @@ describe("seats", () => {
   it("rejects unknown players", () => {
     expect(() => leftOf(seats, "z")).toThrow(RangeError);
     expect(() => turnOrder(seats, "z")).toThrow(RangeError);
+  });
+});
+
+describe("seats: reversed direction", () => {
+  it("turn order, distances and neighbours follow the direction of play", () => {
+    expect(turnOrder(seats, "c", -1)).toEqual(["c", "b", "a", "d"]);
+    expect(nextInDirection(seats, "a", -1)).toBe("d");
+    expect(nextInDirection(seats, "a", 1)).toBe("b");
+    expect(distanceAfter(seats, "b", "a", -1)).toBe(1);
+    expect(distanceAfter(seats, "b", "c", -1)).toBe(3);
+    expect(nearestAfter(seats, "b", ["c", "d"], -1)).toBe("d");
+    expect(nextActive(seats, "a", (p) => p !== "d", -1)).toBe("c");
   });
 });

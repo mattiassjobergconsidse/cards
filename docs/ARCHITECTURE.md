@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phase 2 done: the game-agnostic engine (§3). Phase 0 done (workspace, tooling, checks, CI/CD, placeholder site live on Pages). The other packages are still skeletons.
+> **Status:** Phases 2 and 2b done: the game-agnostic engine (§3), including the additions for Vändåtta, Hjärter and Plump. Phase 0 done (workspace, tooling, checks, CI/CD, placeholder site live on Pages). The other packages are still skeletons.
 
 ## 1. Big picture
 
@@ -55,15 +55,15 @@ cardProblems(state);                               // card conservation check (t
 ```
 
 - `ENGINE_API_VERSION = 1`. States are frozen (Immer); a rejected action changes nothing.
-- **Actions:** `step` (a named step action with a JSON payload), `commit` (lockstep), `answerPrompt`, `react` (answer a reaction), `arrange` (reorder your own hand; always allowed), and the host-only `closeReaction` (`player: "@host"`, a timeout).
+- **Actions:** `step` (a named step action with a JSON payload), `commit` (lockstep; listed via `commitOptions`, or free-form checked by `validateCommit` with an optional `commitHint`), `answerPrompt`, `react` (answer a reaction), `arrange` (reorder your own hand; always allowed), and the host-only `closeReaction` (`player: "@host"`, a timeout).
 - A step action is accepted only if the step's `actions()` lists it for that player, with that payload (or without a payload list, for free-form payloads the step validates itself).
 - Errors are `RuleViolation(code)`: `MALFORMED_ACTION`, `UNKNOWN_PLAYER`, `GAME_FINISHED`, `NOT_YOUR_TURN`, `ACTION_NOT_ALLOWED`, `INVALID_PAYLOAD`, `PROMPT_PENDING`, `NO_SUCH_PROMPT`, `INVALID_ANSWER`, `REACTION_OPEN`, `NO_SUCH_REACTION`, `HOST_ONLY`, or a game's own code.
 
 ### 3.2 State (`types.ts`, plain JSON)
 
-- **Game:** `seed`, `rng`, `game`, `options` (`houseRules` with defaults filled in, `settings`), `status`, `round`/`rounds` (null = the game decides), `seatOrder`, `dealer` (passes left each round), `turn`, `step`, `reaction`, `results` (per-round points), `ranking` (places, ties allowed), `data` (game-owned, never shown).
+- **Game:** `seed`, `rng`, `game`, `options` (`houseRules` with defaults filled in, `settings`), `status`, `round`/`rounds` (null = the game decides), `seatOrder`, `dealer` (always passes left each round), `direction` (1 = play goes left, −1 = right), `turn`, `step`, `reaction`, `results` (per-round points), `ranking` (places, ties allowed), `data` (game-owned, never shown).
 - **Cards:** `cards` (ID → `{ face }`, immutable; IDs `c1…` in creation order), `zones` (ID → `{ owner, visibility, cards (bottom first), data }`), `where` (card → zone).
-- **Players:** `name`, `score`, `finished` (place, or null), `prompts` (queue), `data` (never shown).
+- **Players:** `name`, `score`, `finished` (place in the current deal, from the top, or null), `eliminated` (knocked out of the game, place from the bottom, or null), `prompts` (queue), `data` (never shown). Active = neither finished nor eliminated.
 
 ### 3.3 Visibility (`kernel.ts` `seenAt`, `view.ts`)
 
@@ -74,15 +74,16 @@ cardProblems(state);                               // card conservation check (t
 | `blind` | nobody (not even the owner) | yes | Skitgubbe's face-down table cards |
 | `public` | everyone | yes | melds, Skitgubbe's play pile |
 | `top` | everyone, top card only | yes | Hollywood's discard pile |
+| `others` | everyone except the owner, spectators included | yes | Plump's forehead card |
 | `secret` | nobody | no | burned cards |
 
-Views list each zone's cards bottom first, with `null` for cards the viewer can't see; **card IDs are hidden together with faces**. Card moves emit `cardsMoved { from, to, cards, faces, seenBy }`, where `seenBy` is everyone who could see the card before or after the move; `eventsFor` keeps IDs and faces only for those viewers (others get `{ from, to, count }`). Events with `only: [players]` go only to those players (prompts, "arranged"). Step data, game data, player data and lockstep commits never appear in views; reaction answers only after the reaction closes.
+Views list each zone's cards bottom first, with `null` for cards the viewer can't see; **card IDs are hidden together with faces**. Card moves emit `cardsMoved { from, to, cards, faces, seenBy }`, where `seenBy` is everyone who could see the card before or after the move (`"all"`, or a list of viewers that may include `"spectator"`, which is therefore not allowed as a player ID); `eventsFor` keeps IDs and faces only for those viewers (others get `{ from, to, count }`). Events with `only: [players]` go only to those players (prompts, "arranged"). Step data, game data, player data and lockstep commits never appear in views; reaction answers only after the reaction closes.
 
 ### 3.4 Rounds, steps, turns, reactions (`engine.ts`)
 
 - Each round: `roundStart` hook → the pipeline's steps in `order` (those whose `appliesTo` is true) → `roundEnd` hook → game over if `round = rounds` or `isGameOver()`; then `ranking()`. Otherwise the deal passes left.
-- `involved` players of a step = active (unfinished) players, in order from the dealer's left, filtered by `involves`.
-- **Step kinds:** `auto` (done after `enter`), `simultaneous`, `sequential` (each once, in turn order, `onTurn`), `lockstep` (hidden commits resolved together in `onCommits`), and **`turns`**: an open-ended turn loop. The turn starts left of the dealer (unless `enter` sets it); the game calls `endTurn()` (next active player) and `completeStep()`.
+- `involved` players of a step = active players, in play order starting with the dealer's neighbour in the direction of play, filtered by `involves`.
+- **Step kinds:** `auto` (done after `enter`), `simultaneous`, `sequential` (each once, in turn order, `onTurn`), `lockstep` (hidden commits resolved together in `onCommits`), and **`turns`**: an open-ended turn loop. The turn starts with the dealer's neighbour in the direction of play (unless `enter` sets it); the game calls `endTurn()` (next active player in the direction of play) and `completeStep()`.
 - A step completes when its players are done (or, for `turns`, when completed) **and** no prompt or reaction is open.
 - **Reactions:** `openReaction({ topic, from, invited, options, data })`. While open, only invited players may `react` (step actions get `REACTION_OPEN`). It closes when all have answered or the host sends `closeReaction` (unanswered = the first option, the "pass"); then the step's `onReactionClosed(ctx, reaction, answers)` runs. `nearestAfter(from, claimants)` picks the nearest in turn order.
 - **Prompts:** `chooseOne`, `chooseNumber`, `confirm`, `chooseCards`, `chooseZone`; queued per player, answers validated (`prompts.ts`) and routed to the raising step's `onPrompt`. A player with an open prompt can't take step actions.
@@ -92,14 +93,14 @@ Views list each zone's cards bottom first, with `null` for cards the viewer can'
 
 - `GameModule`: `id`, `players {min,max}`, `rounds`, `houseRules` (key, allowed values, default, source), `setup`, `steps`, `roundStart?`, `roundEnd?`, `isGameOver?`, `ranking`, `view?` (public extras).
 - `GameExtension` (a variant): insert, replace or wrap steps of one game; the registry checks unique step IDs and orders.
-- Modules change state only through a `StepContext` (the kernel): zones (`createZone`, `removeZone`, `createCards`, `moveCards`, `moveTop`, `moveAll`, `shuffle`, `deal`, `setVisibility`, `setZoneData`), turns and players (`setTurn`, `endTurn`, `addScore`, `finishPlayer`, `recordRound`), flow (`done`, `completeStep`, `openReaction`, `prompt`), data and `emit`. Reading goes through `ReadContext` (also used, read-only, for legal actions and views).
-- Seats (`seats.ts`): `leftOf`, `rightOf`, `turnOrder`, `distanceAfter`, `nearestAfter`, `nextActive`.
+- Modules change state only through a `StepContext` (the kernel): zones (`createZone`, `removeZone`, `createCards`, `moveCards`, `moveTop`, `moveAll`, `shuffle`, `deal`, `setVisibility`, `setZoneData`), turns and players (`setTurn`, `endTurn`, `reverseDirection`, `setDirection`, `addScore`, `finishPlayer`, `resetFinished`, `eliminatePlayer`, `recordRound`), flow (`done`, `completeStep`, `openReaction`, `prompt`), data and `emit`. Reading goes through `ReadContext` (also used, read-only, for legal actions and views).
+- Seats (`seats.ts`): `leftOf`, `rightOf` (geometric), and `nextInDirection`, `turnOrder`, `distanceAfter`, `nearestAfter`, `nextActive`, which take the direction of play.
 
 ### 3.6 Testing
 
-- `src/__tests__/miniCards.ts`: a **made-up** game covering every visibility, every step kind, a claim reaction with a penalty house rule, both prompt kinds the real games need, blind cards revealed by playing them, burning a pile and playing again, refilling the stock from the discard, and players finishing one by one. `__tests__/play.ts` plays random legal games.
-- `properties.test.ts` (fast-check, 40 random games per run): after every move, JSON round trip, card conservation, non-decreasing scores, no stuck reactions, somebody can always act, distinct finishing places; **no view or event ever gives a viewer a card ID it may not see**; the whole game replays exactly. Mutation-checked: making hands public, a stale `where` and unredacted events each fail the suite.
-- Coverage (Phase 2): 97.6 % statements, 93 % branches, 100 % functions.
+- `src/__tests__/miniCards.ts`: a **made-up** game covering every visibility, every step kind, a claim reaction with a penalty house rule, both prompt kinds the real games need, blind cards revealed by playing them, burning a pile and playing again, refilling the stock from the discard, players finishing one by one, and (Phase 2b) forehead cards (`others`), a card that reverses the direction, a knockout after round 1 and a hidden free-form "swap" commit. `__tests__/play.ts` plays random legal games.
+- `properties.test.ts` (fast-check, 40 random games per run): after every move, JSON round trip, card conservation, non-decreasing scores, no stuck reactions, somebody can always act, distinct finishing and elimination places, eliminated players never act again, a valid direction; **no view or event ever gives a viewer a card ID it may not see**; the whole game replays exactly. A coverage test checks that random games really reach reactions, timeouts, reversals, knockouts, finishes, burns and commits. Mutation-checked: making hands public, a stale `where`, unredacted events, forehead cards shown to their owner, a direction ignored by `nextActive` and knocked-out players still active each fail the suite.
+- Coverage (Phase 2b): 97.8 % statements, 94.3 % branches, 100 % functions (93 tests in the repo).
 
 ## 4. Network (design; ported in Phase 6)
 

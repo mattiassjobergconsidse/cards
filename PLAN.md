@@ -701,13 +701,13 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 2b — Engine additions for the later games
-**Status:** ⬜ · **Depends on:** 2 · *Read first:* §9h
+**Status:** ✅ Done 2026-12-21 (93 tests in the repo; ADR 0002 amended) · **Depends on:** 2 · *Read first:* §9h
 
-- [ ] Visibility `others` (everyone but the owner sees the faces); views, `seenAt`, events and the privacy property test cover it
-- [ ] `direction` (clockwise / counter-clockwise) in state; `reverseDirection()` with an event; `turnOrder`, `nextActive`, `nearestAfter`, `endTurn` and step `involved` order follow it; dealing and the dealer still pass left
-- [ ] `eliminatePlayer()`: out of the game for good, place counted from the bottom; `finishPlayer` places reset each round (`resetFinished` at round start, for games where finishing is per deal); rankings combine both
-- [ ] Lockstep `validateCommit(ctx, player, payload)` for free-form hidden commits (descriptor without a `payloads` list), as for step actions
-- [ ] miniCards (or a second test game) exercises all four; property tests still green; ADR 0002 amended
+- [x] Visibility `others` (everyone but the owner sees the faces); views, `seenAt`, events and the privacy property test cover it
+- [x] `direction` (clockwise / counter-clockwise) in state; `reverseDirection()` with an event; `turnOrder`, `nextActive`, `nearestAfter`, `endTurn` and step `involved` order follow it; dealing and the dealer still pass left
+- [x] `eliminatePlayer()`: out of the game for good, place counted from the bottom; `resetFinished()` for games where finishing is per deal (called by the game, e.g. at round start); rankings combine both
+- [x] Lockstep `validateCommit(ctx, player, payload)` for free-form hidden commits (descriptor without a `payloads` list), as for step actions
+- [x] miniCards exercises all four (forehead cards, a 6 reverses play, the worst player of round 1 is knocked out, a hidden one-card swap); property tests still green; ADR 0002 amended
 
 **Acceptance:** `pnpm check` green; no game names in `packages/engine`.
 

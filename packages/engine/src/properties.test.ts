@@ -17,8 +17,8 @@ function visibleTo(state: GameState, viewer: PlayerId | "spectator"): Set<string
   const out = new Set<string>();
   for (const z of Object.values(state.zones)) {
     z.cards.forEach((c, i) => {
-      const seen = seenAt(z, i);
-      if (seen === "all" || (viewer !== "spectator" && seen.includes(viewer))) out.add(c);
+      const seen = seenAt(z, i, state.seatOrder);
+      if (seen === "all" || seen.includes(viewer)) out.add(c);
     });
   }
   return out;
@@ -47,9 +47,21 @@ function checkInvariants(before: GameState, after: GameState): void {
   // While playing, somebody can always act (the game never gets stuck).
   if (after.status === "playing") expect(allMoves(after).length).toBeGreaterThan(0);
   else expect(after.ranking?.flat().sort()).toEqual([...after.seatOrder].sort());
-  // Finished players keep distinct places.
-  const places = after.seatOrder.map((p) => after.players[p]?.finished).filter((x) => x !== null);
-  expect(new Set(places).size).toBe(places.length);
+  // Finished and eliminated players keep distinct places.
+  for (const field of ["finished", "eliminated"] as const) {
+    const places = after.seatOrder.map((p) => after.players[p]?.[field]).filter((x) => x !== null);
+    expect(new Set(places).size).toBe(places.length);
+  }
+  // Eliminated players stay eliminated and never take part again.
+  for (const p of after.seatOrder) {
+    if (before.players[p]?.eliminated !== null)
+      expect(after.players[p]?.eliminated).toBe(before.players[p]?.eliminated);
+    if (after.players[p]?.eliminated !== null) {
+      expect(after.step?.involved ?? []).not.toContain(p);
+      expect(after.turn).not.toBe(p);
+    }
+  }
+  expect([1, -1]).toContain(after.direction);
 }
 
 function checkPrivacy(
@@ -98,6 +110,26 @@ describe("random miniCards games", () => {
       ),
       { numRuns: 40 },
     );
+  });
+
+  it("exercise every feature: reactions, reversals, eliminations, burns, finishes", () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 30; i++) {
+      const { events } = playRandom(newGame(4, `cover:${i}`), `cover-moves:${i}`);
+      for (const e of events.flat()) seen.add(e.type);
+    }
+    for (const type of [
+      "reactionClosed",
+      "reactionTimedOut",
+      "directionChanged",
+      "playerEliminated",
+      "playerFinished",
+      "burned",
+      "claimed",
+      "gaveAway",
+      "committed",
+    ])
+      expect(seen, type).toContain(type);
   });
 
   it("randomness comes only from the seeded state", () => {

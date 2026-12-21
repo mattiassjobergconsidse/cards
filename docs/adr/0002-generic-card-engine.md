@@ -18,6 +18,15 @@ Brew's engine is built around one game's components (chips, bags, cauldrons, a s
 7. **Finishing players and rankings:** `finishPlayer` records a place and removes the player from turns and future steps; `ranking` returns places with ties. Hollywood ranks by points, Skitgubbe by finish order.
 8. **Hand order is free:** `arrange` reorders a player's own hand at any time and never affects play.
 
+## Amendment (2026-12-21, Phase 2b)
+
+Three more games (Vändåtta, Hjärter, Plump; `PLAN.md` §9e–§9h) needed four generic additions, now in the engine:
+
+- **`others` visibility:** everyone except the owner (spectators included) sees the faces: Plump's "forehead" card. `seenBy` lists may therefore contain `"spectator"`, which is reserved and can't be a player ID.
+- **Direction of play** (`direction`, `reverseDirection`, `setDirection`): turn order, `endTurn`, `nextActive`, `nearestAfter` and step `involved` order follow it; the deal itself still passes left. For Vändåtta's jokers.
+- **Knockouts** (`eliminatePlayer`, places counted from the bottom; `resetFinished` for games where finishing is per deal): knocked-out players are never active again. For Vändåtta's 100-point limit.
+- **Free-form lockstep commits** (`validateCommit` + optional `commitHint` instead of listing `commitOptions`): hidden simultaneous choices such as passing 3 cards in Hjärter or secret bids in Plump.
+
 ## Consequences
 
 - Hollywood's claim (nearest in turn order, `nearestAfter`) and Skitgubbe's blind cards, pile burns and play-again map onto these primitives without engine changes; Phases 4 and 14 will confirm.

@@ -14,6 +14,10 @@
  *   the pile with an 8 and playing again, moving whole zones;
  * - two rounds: round 1 ends when someone empties their hand; in round 2
  *   players finish one by one until one is left;
+ * - Phase 2b: a "forehead" card per player that everyone but its owner sees
+ *   (`others`), a 6 reverses the direction of play, the worst player of
+ *   round 1 is knocked out (`eliminatePlayer`), and a hidden "swap" step
+ *   with free-form commits (each passes one hand card to the next player);
  * - refilling the stock from the discard pile, keeping its top card.
  *
  * Faces are `{ r: 1–8, s: 0–2 }` (24 cards).
@@ -35,6 +39,7 @@ export const MINI_FACES: MiniFace[] = Array.from({ length: 24 }, (_, i) => ({
 
 export const hand = (p: PlayerId) => `hand:${p}`;
 export const down = (p: PlayerId) => `down:${p}`;
+export const forehead = (p: PlayerId) => `forehead:${p}`;
 
 const rank = (ctx: ReadContext, card: CardId) => (ctx.face(card) as unknown as MiniFace).r;
 
@@ -42,7 +47,7 @@ const phase = (ctx: ReadContext) => (ctx.stepData("phase") as string | undefined
 
 /** Cards left to play: hand plus the blind card. */
 const cardsLeft = (ctx: ReadContext, p: PlayerId) =>
-  ctx.cards(hand(p)).length + ctx.cards(down(p)).length;
+  ctx.cards(hand(p)).length + ctx.cards(down(p)).length + ctx.cards(forehead(p)).length;
 
 /** Refill an empty stock from the discard pile, keeping its top card. */
 function refillStock(ctx: StepContext): void {
@@ -78,9 +83,11 @@ const deal: StepDef = {
   kind: "auto",
   enter(ctx) {
     const n = ctx.houseRule("handSize") as number;
-    const players = ctx.turnOrder();
+    const active = new Set(ctx.activePlayers());
+    const players = ctx.turnOrder().filter((p) => active.has(p));
     ctx.deal("stock", players.map(hand), n);
     ctx.deal("stock", players.map(down), 1);
+    ctx.deal("stock", players.map(forehead), 1);
     ctx.moveTop("stock", "discard", 1);
   },
 };
@@ -122,6 +129,25 @@ const ready: StepDef = {
   },
 };
 
+/** Hidden simultaneous choice with free-form commits: pass one hand card to the next player. */
+const swap: StepDef = {
+  id: "swap",
+  order: 37,
+  kind: "lockstep",
+  validateCommit(ctx, p, payload) {
+    if (typeof payload !== "string" || !ctx.cards(hand(p)).includes(payload))
+      throw new RuleViolation("INVALID_PAYLOAD", "pick one of your hand cards");
+  },
+  commitHint: (ctx, p) => [...ctx.cards(hand(p))],
+  onCommits(ctx, commits) {
+    for (const [p, card] of Object.entries(commits)) {
+      const to = ctx.nextActive(p);
+      if (to !== undefined) ctx.moveCards([card as CardId], hand(to));
+      ctx.done(p);
+    }
+  },
+};
+
 const play: StepDef = {
   id: "play",
   order: 40,
@@ -144,6 +170,8 @@ const play: StepDef = {
       out.push({ type: "step", name: "discard", payloads: cards });
     }
     if (ctx.cards(down(p)).length > 0) out.push({ type: "step", name: "flip", payloads: [null] });
+    if (ctx.cards(forehead(p)).length > 0)
+      out.push({ type: "step", name: "playForehead", payloads: [null] });
     return out;
   },
   onAction(ctx, p, name, payload) {
@@ -180,6 +208,8 @@ const play: StepDef = {
         if (r === 8) {
           ctx.moveAll("pile", "burned");
           ctx.emit({ type: "burned", player: p });
+        } else if (r === 6) {
+          ctx.reverseDirection();
         } else if (r === 1) {
           ctx.prompt(p, { kind: "chooseOne", options: [1, 2] }, "bonus");
         } else if (r === 7 && ctx.cards(hand(p)).length > 0) {
@@ -194,6 +224,10 @@ const play: StepDef = {
       }
       case "flip":
         ctx.moveTop(down(p), "pile");
+        afterShedding(ctx, p);
+        return;
+      case "playForehead":
+        ctx.moveTop(forehead(p), "pile");
         afterShedding(ctx, p);
         return;
       case "discard":
@@ -244,11 +278,17 @@ const score: StepDef = {
   kind: "auto",
   enter(ctx) {
     const points: Record<PlayerId, number> = {};
-    for (const p of ctx.seatOrder) {
+    for (const p of ctx.activePlayers()) {
       points[p] = cardsLeft(ctx, p);
       if (points[p] > 0) ctx.addScore(p, points[p]);
     }
     ctx.recordRound(points);
+    // Round 1: the player with the most cards left (5 or more) is knocked out,
+    // as long as at least two players remain.
+    if (ctx.round === 1 && ctx.activePlayers().length >= 3) {
+      const worst = [...ctx.activePlayers()].sort((a, b) => (points[b] ?? 0) - (points[a] ?? 0))[0];
+      if (worst !== undefined && (points[worst] ?? 0) >= 5) ctx.eliminatePlayer(worst);
+    }
   },
 };
 
@@ -268,31 +308,33 @@ export const miniCards: GameModule = {
     for (const p of ctx.seatOrder) {
       ctx.createZone(hand(p), { owner: p, visibility: "owner" });
       ctx.createZone(down(p), { owner: p, visibility: "blind" });
+      ctx.createZone(forehead(p), { owner: p, visibility: "others" });
     }
     ctx.createCards(MINI_FACES as unknown as Json[], "stock");
   },
   roundStart(ctx) {
+    ctx.resetFinished();
+    ctx.setDirection(1);
     // Gather every card back into the stock and shuffle.
     for (const z of Object.keys(ctx.state.zones)) if (z !== "stock") ctx.moveAll(z, "stock");
     ctx.shuffle("stock");
   },
-  steps: [deal, bid, announce, ready, play, score],
+  steps: [deal, bid, announce, ready, swap, play, score],
   ranking(ctx) {
-    const byScore = [...ctx.seatOrder].sort(
-      (a, b) =>
-        ctx.player(a).score - ctx.player(b).score ||
-        (ctx.player(a).finished ?? 99) - (ctx.player(b).finished ?? 99),
-    );
+    // Players still in: by score, then finishing place; knocked-out players last, by place.
+    const key = (p: PlayerId) => {
+      const st = ctx.player(p);
+      return st.eliminated !== null ? [1, st.eliminated, 0] : [0, st.score, st.finished ?? 99];
+    };
+    const sorted = [...ctx.seatOrder].sort((a, b) => {
+      const [x, y] = [key(a), key(b)];
+      return (x[0] ?? 0) - (y[0] ?? 0) || (x[1] ?? 0) - (y[1] ?? 0) || (x[2] ?? 0) - (y[2] ?? 0);
+    });
     const places: PlayerId[][] = [];
-    for (const p of byScore) {
+    for (const p of sorted) {
       const last = places[places.length - 1];
       const prev = last?.[0];
-      if (
-        prev !== undefined &&
-        ctx.player(prev).score === ctx.player(p).score &&
-        ctx.player(prev).finished === ctx.player(p).finished
-      )
-        last?.push(p);
+      if (prev !== undefined && JSON.stringify(key(prev)) === JSON.stringify(key(p))) last?.push(p);
       else places.push([p]);
     }
     return places;

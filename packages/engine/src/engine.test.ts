@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { down, hand } from "./__tests__/miniCards";
-import { act, newGame, registry, setup } from "./__tests__/play";
+import { act, newGame, registry, registryWith, setup } from "./__tests__/play";
 import {
   applyAction,
   cardProblems,
@@ -23,6 +23,8 @@ function toPlay(state: GameState): GameState {
   }
   for (const p of s.seatOrder)
     s = act(s, { type: "step", player: p, name: "ready", payload: null }).state;
+  for (const p of s.seatOrder)
+    s = act(s, { type: "commit", player: p, payload: s.zones[hand(p)]?.cards[0] as string }).state;
   expect(s.step?.id).toBe("play");
   return s;
 }
@@ -43,7 +45,7 @@ describe("createGame", () => {
       expect(state.zones[down(p)]?.cards).toHaveLength(1);
     }
     expect(state.zones["discard"]?.cards).toHaveLength(1);
-    expect(state.zones["stock"]?.cards).toHaveLength(24 - 12 - 1);
+    expect(state.zones["stock"]?.cards).toHaveLength(24 - 15 - 1);
     expect(state.step?.id).toBe("bid");
     expect(events.map((e) => e.type)).toContain("gameStarted");
     // Dealt one at a time, starting left of the dealer (p1 → p2 first).
@@ -134,8 +136,7 @@ describe("step kinds", () => {
     const twice = applyAction(s, step("p1", "ready"), registry);
     expect(twice.ok || twice.error.code).toBe("ACTION_NOT_ALLOWED");
     s = act(s, step("p2", "ready")).state;
-    expect(s.step?.id).toBe("play");
-    expect(s.turn).toBe("p2");
+    expect(s.step?.id).toBe("swap");
   });
 
   it("turns: only the player in turn acts; unknown or unlisted actions are rejected", () => {
@@ -156,7 +157,7 @@ describe("step kinds", () => {
     expect(next.zones[hand("p2")]?.cards).toHaveLength(4);
     expect(
       legalActions(next, "p2", registry).map((a) => (a.type === "step" ? a.name : a.type)),
-    ).toEqual(["play", "discard", "flip", "arrange"]);
+    ).toEqual(["play", "discard", "flip", "playForehead", "arrange"]);
   });
 });
 
@@ -411,5 +412,66 @@ describe("cardProblems", () => {
     expect(cardProblems(s).join()).toMatch(new RegExp(`${c} is in no zone`));
     s.zones["discard"]?.cards.push(c, c);
     expect(cardProblems(s).join()).toMatch(/two places/);
+  });
+});
+
+describe("free-form lockstep commits", () => {
+  /** Reach the swap step. */
+  function toSwap(): GameState {
+    let s = newGame(3);
+    for (const p of s.seatOrder) s = act(s, { type: "commit", player: p, payload: 0 }).state;
+    while (s.step?.id === "announce") {
+      const p = s.step.involved[s.step.turn] as string;
+      s = act(s, step(p, "announce")).state;
+    }
+    for (const p of s.seatOrder) s = act(s, step(p, "ready")).state;
+    expect(s.step?.id).toBe("swap");
+    return s;
+  }
+
+  it("offer a hint instead of a list, and the step validates the payload", () => {
+    let s = toSwap();
+    const mine = s.zones[hand("p1")]?.cards ?? [];
+    expect(legalActions(s, "p1", registry)[0]).toEqual({ type: "commit", hint: [...mine] });
+    const notMine = s.zones[hand("p2")]?.cards[0] as string;
+    expect(
+      applyAction(s, { type: "commit", player: "p1", payload: notMine }, registry),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_PAYLOAD" },
+    });
+    // Each passes one card to the next player; commits stay hidden until resolved.
+    const picks: Record<string, string> = {};
+    for (const p of s.seatOrder) {
+      picks[p] = s.zones[hand(p)]?.cards[0] as string;
+      s = act(s, { type: "commit", player: p, payload: picks[p] as string }).state;
+    }
+    expect(s.where[picks["p1"] as string]).toBe(hand("p2"));
+    expect(s.where[picks["p3"] as string]).toBe(hand("p1"));
+    expect(s.step?.id).toBe("play");
+  });
+
+  it("a lockstep step without commitOptions or validateCommit is a programming error", () => {
+    const s = toSwap();
+    const broken = registryWith({
+      id: "broken",
+      game: "mini",
+      replace: [{ id: "swap", order: 37, kind: "lockstep" }],
+    });
+    expect(() => applyAction(s, { type: "commit", player: "p1", payload: "x" }, broken)).toThrow(
+      /neither/,
+    );
+    expect(legalActions(s, "p1", broken)[0]).toEqual({ type: "commit" });
+  });
+
+  it("rejects 'spectator' as a player ID", () => {
+    const bad = {
+      ...setup(2),
+      players: [
+        { id: "spectator", name: "S" },
+        { id: "b", name: "B" },
+      ],
+    };
+    expect(() => createGame(bad, registry, "s")).toThrow(/invalid player/);
   });
 });

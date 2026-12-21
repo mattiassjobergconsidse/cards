@@ -61,8 +61,11 @@ export function concrete(state: GameState, player: PlayerId, d: ActionDescriptor
         name: d.name,
         payload,
       }));
-    case "commit":
-      return d.payloads.map((payload) => ({ type: "commit", player, payload }));
+    case "commit": {
+      // Free-form commits: try each hinted candidate (or null).
+      const payloads = d.payloads ?? (Array.isArray(d.hint) ? d.hint : [null]);
+      return payloads.map((payload) => ({ type: "commit", player, payload }));
+    }
     case "react":
       return d.options.map((answer) => ({ type: "react", player, reaction: d.reaction, answer }));
     case "closeReaction":

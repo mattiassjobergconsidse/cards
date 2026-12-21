@@ -39,9 +39,19 @@ export interface CardRecord {
  * - `blind`: owned, but nobody sees the faces, not even the owner (face-down table cards).
  * - `public`: everyone (melds, a face-up play pile).
  * - `top`: everyone sees the top card; the rest is hidden, the count public (a discard pile).
+ * - `others`: everyone except the owner, spectators included (Plump's "forehead" card).
  * - `secret`: nobody, and not even the count is shown (cards out of play).
  */
-export type Visibility = "hidden" | "owner" | "blind" | "public" | "top" | "secret";
+export type Visibility = "hidden" | "owner" | "blind" | "public" | "top" | "others" | "secret";
+
+/** Who may see something: "all", or a list of players (and possibly `SPECTATOR`). */
+export type SeenBy = "all" | readonly string[];
+
+/** The viewer ID of spectators (TV mode); never a player ID. */
+export const SPECTATOR = "spectator";
+
+/** Direction of play: 1 = clockwise (to the left), −1 = counter-clockwise. */
+export type Direction = 1 | -1;
 
 export interface Zone {
   readonly id: ZoneId;
@@ -65,8 +75,13 @@ export interface PlayerState {
   readonly name: string;
   /** Running score (meaning is game-defined: Hollywood counts penalty points). */
   score: number;
-  /** Finishing place (1 = first out) once the player has left play, else null. */
+  /** Finishing place in the current deal (1 = first out), else null. */
   finished: number | null;
+  /**
+   * Knocked out of the game for good (e.g. Vändåtta at 100 points): place
+   * counted from the bottom (the first out gets the last place), else null.
+   */
+  eliminated: number | null;
   /** Open prompts, oldest first; only the first can be answered. */
   prompts: Prompt[];
   /** Game-owned per-player data. Never shown in views. */
@@ -183,6 +198,8 @@ export interface GameState {
   readonly rounds: number | null;
   readonly seatOrder: readonly PlayerId[];
   dealer: PlayerId;
+  /** Direction of play (the deal itself always passes to the left). */
+  direction: Direction;
   /** Whose turn it is in a `turns` step (null elsewhere). */
   turn: PlayerId | null;
   players: Record<PlayerId, PlayerState>;
@@ -246,7 +263,13 @@ export type ActionDescriptor =
       /** Optional extra information for UIs (e.g. which cards could be played). */
       readonly hint?: Json;
     }
-  | { readonly type: "commit"; readonly payloads: readonly Json[] }
+  | {
+      readonly type: "commit";
+      /** The allowed commits, or omitted for free-form commits the step validates. */
+      readonly payloads?: readonly Json[];
+      /** Optional information for UIs and bots (e.g. the cards that may be chosen). */
+      readonly hint?: Json;
+    }
   | { readonly type: "react"; readonly reaction: string; readonly options: readonly Json[] }
   | { readonly type: "arrange"; readonly zones: readonly ZoneId[] }
   | { readonly type: "closeReaction"; readonly reaction: string };
@@ -272,8 +295,8 @@ export interface CardsMovedEvent {
   readonly to: ZoneId;
   readonly cards: readonly CardId[];
   readonly faces: readonly Json[];
-  /** "all", or the players who may see the faces (owner of a visible zone). */
-  readonly seenBy: "all" | readonly PlayerId[];
+  /** "all", or the viewers who may see the faces (players and possibly the spectator). */
+  readonly seenBy: SeenBy;
   readonly [key: string]: Json | undefined;
 }
 

@@ -27,6 +27,7 @@ import {
   type Json,
   type PlayerId,
   RuleViolation,
+  SPECTATOR,
   type StepState,
   type ZoneId,
 } from "./types";
@@ -67,7 +68,8 @@ export function createGameWithEvents(
   if (ids.length < min || ids.length > max)
     throw new RangeError(`${setup.game} needs ${min}–${max} players, got ${ids.length}`);
   if (new Set(ids).size !== ids.length) throw new RangeError("player IDs must be unique");
-  if (ids.some((id) => id === HOST || id.length === 0)) throw new RangeError("invalid player ID");
+  if (ids.some((id) => id === HOST || id === SPECTATOR || id.length === 0))
+    throw new RangeError("invalid player ID");
   if (setup.dealer !== undefined && !ids.includes(setup.dealer))
     throw new RangeError(`unknown dealer ${setup.dealer}`);
 
@@ -85,11 +87,20 @@ export function createGameWithEvents(
     rounds: game.module.rounds,
     seatOrder: ids,
     dealer: setup.dealer ?? (ids[0] as PlayerId),
+    direction: 1,
     turn: null,
     players: Object.fromEntries(
       setup.players.map((p) => [
         p.id,
-        { id: p.id, name: p.name, score: 0, finished: null, prompts: [], data: {} },
+        {
+          id: p.id,
+          name: p.name,
+          score: 0,
+          finished: null,
+          eliminated: null,
+          prompts: [],
+          data: {},
+        },
       ]),
     ),
     cards: {},
@@ -363,12 +374,18 @@ function dispatch(k: Kernel, action: Action): void {
       throw new RuleViolation("ACTION_NOT_ALLOWED", `step ${s.id} takes no commit from you`);
     if (ps.commit !== null)
       throw new RuleViolation("ACTION_NOT_ALLOWED", `${action.player} already committed`);
-    const options = def.commitOptions?.(k, action.player) ?? [];
-    if (!options.some((o) => sameJson(o, action.payload)))
-      throw new RuleViolation(
-        "INVALID_PAYLOAD",
-        `commit must be one of ${JSON.stringify(options)}`,
-      );
+    if (def.commitOptions) {
+      const options = def.commitOptions(k, action.player);
+      if (!options.some((o) => sameJson(o, action.payload)))
+        throw new RuleViolation(
+          "INVALID_PAYLOAD",
+          `commit must be one of ${JSON.stringify(options)}`,
+        );
+    } else if (def.validateCommit) {
+      def.validateCommit(k, action.player, action.payload);
+    } else {
+      throw new Error(`lockstep step ${def.id} has neither commitOptions() nor validateCommit()`);
+    }
     ps.commit = action.payload;
     k.emit({ type: "committed", player: action.player });
     return;
@@ -524,8 +541,13 @@ export function legalActions(
   const out: ActionDescriptor[] = [];
   if (def.kind === "lockstep") {
     const ps = s.players[player];
-    if (ps && !ps.done && ps.commit === null)
-      out.push({ type: "commit", payloads: def.commitOptions?.(k, player) ?? [] });
+    if (ps && !ps.done && ps.commit === null) {
+      if (def.commitOptions) out.push({ type: "commit", payloads: def.commitOptions(k, player) });
+      else {
+        const hint = def.commitHint?.(k, player);
+        out.push(hint === undefined ? { type: "commit" } : { type: "commit", hint });
+      }
+    }
   }
   out.push(...stepActions(k, def, player));
   return [...out, ...arrange];

@@ -107,12 +107,13 @@ describe("kernel: zones and cards", () => {
       cards: ["a", "b"],
       data: {},
     });
-    expect(seenAt(z("public"), 0)).toBe("all");
-    expect(seenAt(z("top"), 0)).toEqual([]);
-    expect(seenAt(z("top"), 1)).toBe("all");
-    expect(seenAt(z("owner"), 0)).toEqual(["p1"]);
-    expect(seenAt(z("owner", null), 0)).toEqual([]);
-    for (const v of ["hidden", "blind", "secret"] as const) expect(seenAt(z(v), 1)).toEqual([]);
+    expect(seenAt(z("public"), 0, ["p1", "p2"])).toBe("all");
+    expect(seenAt(z("top"), 0, ["p1", "p2"])).toEqual([]);
+    expect(seenAt(z("top"), 1, ["p1", "p2"])).toBe("all");
+    expect(seenAt(z("owner"), 0, ["p1", "p2"])).toEqual(["p1"]);
+    expect(seenAt(z("owner", null), 0, ["p1", "p2"])).toEqual([]);
+    for (const v of ["hidden", "blind", "secret"] as const)
+      expect(seenAt(z(v), 1, ["p1", "p2"])).toEqual([]);
   });
 
   it("turning a zone face up reveals its cards", () => {
@@ -188,5 +189,52 @@ describe("kernel: players, turns and step flow", () => {
       k.openReaction({ topic: "t", from: "p1", invited: ["p2"], options: ["a"] }),
     ).toThrow(/no step/);
     expect(() => k.prompt("p1", { kind: "confirm" }, "t")).toThrow(/no step/);
+  });
+});
+
+describe("kernel: Phase 2b additions", () => {
+  it("`others` zones are seen by everyone but the owner, spectators included", () => {
+    const z = { id: "f", owner: "p1", visibility: "others" as const, cards: ["a"], data: {} };
+    expect(seenAt(z, 0, ["p1", "p2", "p3"])).toEqual(["p2", "p3", "spectator"]);
+    const { k } = kernel();
+    expect(() => k.createZone("x", { visibility: "others" })).toThrow(/owner/);
+    expect(() => k.setVisibility("stock", "others")).toThrow(/owner/);
+  });
+
+  it("reversing the direction changes turn order, next player and nearest claimant", () => {
+    const { k, events } = kernel();
+    expect(k.direction).toBe(1);
+    expect(k.reverseDirection()).toBe(-1);
+    expect(events.at(-1)).toEqual({ type: "directionChanged", direction: -1 });
+    expect(k.turnOrder()).toEqual(["p3", "p2", "p1"]); // starts at the dealer's right
+    expect(k.nextActive("p1")).toBe("p3");
+    expect(k.nearestAfter("p1", ["p2", "p3"])).toBe("p3");
+    k.setTurn("p1");
+    expect(k.endTurn()).toBe("p3");
+    expect(k.leftOf("p1")).toBe("p2"); // geometry doesn't change
+    k.setDirection(1);
+    expect(k.turnOrder()).toEqual(["p2", "p3", "p1"]);
+    expect(() => k.setDirection(2 as never)).toThrow(/direction/);
+  });
+
+  it("eliminated players get places from the bottom and leave play for good", () => {
+    const { k, s } = kernel();
+    expect(k.eliminatePlayer("p2")).toBe(3);
+    expect(k.eliminatePlayer("p3")).toBe(2);
+    expect(() => k.eliminatePlayer("p2")).toThrow(/already/);
+    expect(() => k.finishPlayer("p2")).toThrow(/out of the game/);
+    expect(k.activePlayers()).toEqual(["p1"]);
+    expect(k.nextActive("p1")).toBeUndefined();
+    k.resetFinished();
+    expect(s.players["p2"]?.eliminated).toBe(3); // resetting finishes keeps eliminations
+  });
+
+  it("resetFinished clears finishing places", () => {
+    const { k, s, events } = kernel();
+    k.finishPlayer("p1");
+    expect(k.activePlayers()).toEqual(["p2", "p3"]);
+    k.resetFinished();
+    expect(s.players["p1"]?.finished).toBeNull();
+    expect(events.at(-1)).toEqual({ type: "finishesReset" });
   });
 });

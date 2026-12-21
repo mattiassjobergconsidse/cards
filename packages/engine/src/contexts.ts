@@ -8,6 +8,7 @@
 import type { Rng } from "./rng";
 import type {
   CardId,
+  Direction,
   GameEvent,
   GameState,
   Json,
@@ -29,12 +30,14 @@ export interface ReadContext {
   readonly dealer: PlayerId;
   /** Whose turn it is in a `turns` step, or null. */
   readonly turn: PlayerId | null;
+  /** Direction of play: 1 = to the left (clockwise), −1 = to the right. */
+  readonly direction: Direction;
   /** The value of a house rule (always set: defaults are filled in at setup). */
   houseRule(key: string): Json;
   /** A game setting from the lobby (undefined if not given). */
   setting(key: string): Json | undefined;
   player(id: PlayerId): Readonly<PlayerState>;
-  /** Players who haven't finished, in seat order. */
+  /** Players who haven't finished this deal or been knocked out, in seat order. */
   activePlayers(): PlayerId[];
   zone(id: ZoneId): Readonly<Zone>;
   hasZone(id: ZoneId): boolean;
@@ -45,10 +48,10 @@ export interface ReadContext {
   face(card: CardId): Json;
   /** The zone a card is in. */
   whereIs(card: CardId): ZoneId;
-  /** Everyone in play order starting with `first` (default: the dealer's left). */
+  /** Everyone in play order starting with `first` (default: the dealer's neighbour in the direction of play). */
   turnOrder(first?: PlayerId): PlayerId[];
   leftOf(player: PlayerId): PlayerId;
-  /** The next active player after `from`, or undefined. */
+  /** The next active player after `from` in the direction of play, or undefined. */
   nextActive(from: PlayerId): PlayerId | undefined;
   /** Of `candidates`, the nearest after `from` in play order. */
   nearestAfter(from: PlayerId, candidates: readonly PlayerId[]): PlayerId | undefined;
@@ -102,8 +105,18 @@ export interface StepContext extends ReadContext {
   /** Pass the turn to the next active player (null if nobody is left). */
   endTurn(): PlayerId | null;
   addScore(player: PlayerId, points: number): void;
-  /** The player leaves play; returns their finishing place (1 = first). */
+  /** The player leaves play for this deal; returns their finishing place (1 = first). */
   finishPlayer(player: PlayerId): number;
+  /** Clear every finishing place (for games where finishing is per deal). */
+  resetFinished(): void;
+  /**
+   * The player is knocked out of the game for good; returns their place
+   * counted from the bottom (the first player out gets the last place).
+   */
+  eliminatePlayer(player: PlayerId): number;
+  /** Reverse the direction of play; returns the new direction. */
+  reverseDirection(): Direction;
+  setDirection(direction: Direction): void;
   /** Record this round's points per player (for score sheets). */
   recordRound(points: Readonly<Record<PlayerId, number>>): void;
 

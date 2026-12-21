@@ -7,23 +7,33 @@
 import type { ReactionOptions, ReadContext, StepContext, ZoneOptions } from "./contexts";
 import type { CompiledGame } from "./registry";
 import { Rng } from "./rng";
-import { leftOf, nearestAfter, nextActive, turnOrder } from "./seats";
-import type {
-  CardId,
-  GameEvent,
-  GameState,
-  Json,
-  PlayerId,
-  PlayerState,
-  PromptSpec,
-  Reaction,
-  Visibility,
-  Zone,
-  ZoneId,
+import { leftOf, nearestAfter, nextActive, nextInDirection, turnOrder } from "./seats";
+import {
+  type CardId,
+  type Direction,
+  type GameEvent,
+  type GameState,
+  type Json,
+  type PlayerId,
+  type PlayerState,
+  type PromptSpec,
+  type Reaction,
+  type SeenBy,
+  SPECTATOR,
+  type Visibility,
+  type Zone,
+  type ZoneId,
 } from "./types";
 
-/** Who sees the card at `index` of `zone` ("all", or a list of players). */
-export function seenAt(zone: Readonly<Zone>, index: number): "all" | PlayerId[] {
+/**
+ * Who sees the card at `index` of `zone`: "all", or a list of viewers
+ * (players, and `SPECTATOR` for zones every non-owner may see).
+ */
+export function seenAt(
+  zone: Readonly<Zone>,
+  index: number,
+  seatOrder: readonly PlayerId[],
+): SeenBy {
   switch (zone.visibility) {
     case "public":
       return "all";
@@ -31,15 +41,20 @@ export function seenAt(zone: Readonly<Zone>, index: number): "all" | PlayerId[] 
       return index === zone.cards.length - 1 ? "all" : [];
     case "owner":
       return zone.owner === null ? [] : [zone.owner];
+    case "others":
+      return [...seatOrder.filter((p) => p !== zone.owner), SPECTATOR];
     default:
       return [];
   }
 }
 
-function union(a: "all" | PlayerId[], b: "all" | PlayerId[]): "all" | PlayerId[] {
+function union(a: SeenBy, b: SeenBy): SeenBy {
   if (a === "all" || b === "all") return "all";
   return [...new Set([...a, ...b])].sort();
 }
+
+/** Zone visibilities that need an owner. */
+const OWNED: readonly Visibility[] = ["owner", "blind", "others"];
 
 export class Kernel implements StepContext {
   readonly rng: Rng;
@@ -74,6 +89,9 @@ export class Kernel implements StepContext {
   get turn(): PlayerId | null {
     return this.draft.turn;
   }
+  get direction(): Direction {
+    return this.draft.direction;
+  }
   get reaction(): Readonly<Reaction> | null {
     return this.draft.reaction;
   }
@@ -96,7 +114,12 @@ export class Kernel implements StepContext {
   }
 
   activePlayers(): PlayerId[] {
-    return this.draft.seatOrder.filter((p) => this.draft.players[p]?.finished === null);
+    return this.draft.seatOrder.filter((p) => this.isActive(p));
+  }
+
+  private isActive(p: PlayerId): boolean {
+    const st = this.draft.players[p];
+    return st !== undefined && st.finished === null && st.eliminated === null;
   }
 
   zone(id: ZoneId): Zone {
@@ -131,9 +154,11 @@ export class Kernel implements StepContext {
   }
 
   turnOrder(first?: PlayerId): PlayerId[] {
+    const d = this.draft;
     return turnOrder(
-      this.draft.seatOrder,
-      first ?? leftOf(this.draft.seatOrder, this.draft.dealer),
+      d.seatOrder,
+      first ?? nextInDirection(d.seatOrder, d.dealer, d.direction),
+      d.direction,
     );
   }
 
@@ -142,11 +167,11 @@ export class Kernel implements StepContext {
   }
 
   nextActive(from: PlayerId): PlayerId | undefined {
-    return nextActive(this.draft.seatOrder, from, (p) => this.draft.players[p]?.finished === null);
+    return nextActive(this.draft.seatOrder, from, (p) => this.isActive(p), this.draft.direction);
   }
 
   nearestAfter(from: PlayerId, candidates: readonly PlayerId[]): PlayerId | undefined {
-    return nearestAfter(this.draft.seatOrder, from, candidates);
+    return nearestAfter(this.draft.seatOrder, from, candidates, this.draft.direction);
   }
 
   stepData(key: string): Json | undefined {
@@ -170,7 +195,7 @@ export class Kernel implements StepContext {
     if (this.hasZone(id)) throw new Error(`zone ${id} already exists`);
     const owner = options.owner ?? null;
     if (owner !== null) this.player(owner);
-    if ((options.visibility === "owner" || options.visibility === "blind") && owner === null)
+    if (OWNED.includes(options.visibility) && owner === null)
       throw new Error(`zone ${id}: "${options.visibility}" zones need an owner`);
     this.draft.zones[id] = {
       id,
@@ -204,7 +229,10 @@ export class Kernel implements StepContext {
     this.emitMoves(
       null,
       zone,
-      ids.map((id, i) => ({ id, seen: seenAt(z, z.cards.length - ids.length + i) })),
+      ids.map((id, i) => ({
+        id,
+        seen: seenAt(z, z.cards.length - ids.length + i, this.seatOrder),
+      })),
     );
     return ids;
   }
@@ -217,7 +245,7 @@ export class Kernel implements StepContext {
     const before = cards.map((id) => {
       const from = this.whereIs(id);
       const z = this.zone(from);
-      return { id, from, seen: seenAt(z, z.cards.indexOf(id)) };
+      return { id, from, seen: seenAt(z, z.cards.indexOf(id), this.seatOrder) };
     });
     const moving = new Set(cards);
     const sources = new Set(before.map((b) => b.from));
@@ -229,13 +257,13 @@ export class Kernel implements StepContext {
     for (const id of cards) this.draft.where[id] = to;
     // One event per run of cards from the same source with the same visibility.
     const offset = at === "top" ? target.cards.length - cards.length : 0;
-    let run: { from: ZoneId; items: { id: CardId; seen: "all" | PlayerId[] }[] } | null = null;
+    let run: { from: ZoneId; items: { id: CardId; seen: SeenBy }[] } | null = null;
     const flush = () => {
       if (run) this.emitMoves(run.from, to, run.items);
       run = null;
     };
     before.forEach((b, i) => {
-      const seen = union(b.seen, seenAt(target, offset + i));
+      const seen = union(b.seen, seenAt(target, offset + i, this.seatOrder));
       if (!run || run.from !== b.from) {
         flush();
         run = { from: b.from, items: [] };
@@ -278,17 +306,17 @@ export class Kernel implements StepContext {
   setVisibility(zone: ZoneId, visibility: Visibility): void {
     this.write();
     const z = this.zone(zone);
-    if ((visibility === "owner" || visibility === "blind") && z.owner === null)
+    if (OWNED.includes(visibility) && z.owner === null)
       throw new Error(`zone ${zone}: "${visibility}" zones need an owner`);
     const revealed = z.cards.filter((_, i) => {
-      const was = seenAt(z, i);
+      const was = seenAt(z, i, this.seatOrder);
       return was !== "all";
     });
     z.visibility = visibility;
     this.emit({ type: "visibilityChanged", zone, visibility });
     // Cards that became visible are announced like a move in place, so views can animate them.
     const now = z.cards
-      .map((id, i) => ({ id, seen: seenAt(z, i) }))
+      .map((id, i) => ({ id, seen: seenAt(z, i, this.seatOrder) }))
       .filter((c) => revealed.includes(c.id));
     const shown = now.filter((c) => c.seen === "all" || c.seen.length > 0);
     if (shown.length > 0) this.emitReveal(zone, shown);
@@ -303,7 +331,7 @@ export class Kernel implements StepContext {
   private emitMoves(
     from: ZoneId | null,
     to: ZoneId,
-    items: readonly { id: CardId; seen: "all" | PlayerId[] }[],
+    items: readonly { id: CardId; seen: SeenBy }[],
   ): void {
     // Split into runs of equal visibility, so each event has a single `seenBy`.
     let i = 0;
@@ -325,10 +353,7 @@ export class Kernel implements StepContext {
     }
   }
 
-  private emitReveal(
-    zone: ZoneId,
-    items: readonly { id: CardId; seen: "all" | PlayerId[] }[],
-  ): void {
+  private emitReveal(zone: ZoneId, items: readonly { id: CardId; seen: SeenBy }[]): void {
     for (const item of items) {
       this.emit({
         type: "cardsRevealed",
@@ -369,10 +394,41 @@ export class Kernel implements StepContext {
     this.write();
     const p = this.player(player);
     if (p.finished !== null) throw new Error(`${player} has already finished`);
+    if (p.eliminated !== null) throw new Error(`${player} is out of the game`);
     const place = Object.values(this.draft.players).filter((x) => x.finished !== null).length + 1;
     p.finished = place;
     this.emit({ type: "playerFinished", player, place });
     return place;
+  }
+
+  resetFinished(): void {
+    this.write();
+    for (const p of Object.values(this.draft.players)) p.finished = null;
+    this.emit({ type: "finishesReset" });
+  }
+
+  eliminatePlayer(player: PlayerId): number {
+    this.write();
+    const p = this.player(player);
+    if (p.eliminated !== null) throw new Error(`${player} is already out of the game`);
+    const all = Object.values(this.draft.players);
+    const place = all.length - all.filter((x) => x.eliminated !== null).length;
+    p.eliminated = place;
+    p.finished = null;
+    this.emit({ type: "playerEliminated", player, place });
+    return place;
+  }
+
+  reverseDirection(): Direction {
+    this.setDirection(this.draft.direction === 1 ? -1 : 1);
+    return this.draft.direction;
+  }
+
+  setDirection(direction: Direction): void {
+    this.write();
+    if (direction !== 1 && direction !== -1) throw new Error("direction must be 1 or -1");
+    this.draft.direction = direction;
+    this.emit({ type: "directionChanged", direction });
   }
 
   recordRound(points: Readonly<Record<PlayerId, number>>): void {

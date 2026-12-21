@@ -75,3 +75,18 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - Owner gave rules for **Vändåtta** (Swedish Crazy Eights), **Hjärter** (Hearts) and **Plump** (bid-exactly tricks). `PLAN.md`: new §9e–§9g (rules in our own words, open questions VA-1…16, HJ-1…11, PL-1…11 with proposed defaults, and what pagat.com, Store norske leksikon, Wikipedia and SPF Seniorerna's Plump rules say), §9h (engine needs), **Phase 2b** (engine additions), Phases **14b–14d** (one per game), Phase 3 now includes trick and shedding helpers.
 - Engine gaps found (Phase 2b): an `others` visibility (Plump's forehead deal), reversing the direction of play (Vändåtta jokers), eliminating players from a multi-deal game with places from the bottom (Vändåtta at 100), and free-form hidden lockstep commits (passing 3 cards in Hjärter, secret bids in Plump). Everything else fits the Phase 2 engine.
 - Notable differences between the owner's rules and the sources: Vändåtta penalty values (owner 25/15/10/5 vs pagat 10/5/1) and game end (owner: out at 100; pagat: N deals); Hjärter pass order (owner right-first, pagat left-first) and breaking hearts (not in the owner's text); Plump zero-bid score (owner 10, SPF 5) and deal sequence (owner 10→1, SPF 10→1→10). Owner's versions are the defaults, the others options.
+
+## 2026-12-21 — Phase 2b (engine additions for the later games)
+
+**Done**
+- `others` visibility (everyone but the owner, spectators included); `"spectator"` is now a reserved viewer ID, rejected as a player ID.
+- Direction of play: `direction` in state, `reverseDirection()`/`setDirection()`; `turnOrder`, `nextActive`, `nearestAfter`, `distanceAfter`, `endTurn` and step `involved` order follow it (new `nextInDirection` in `seats.ts`); `leftOf`/`rightOf` and the passing of the deal stay geometric (left).
+- Knockouts: `eliminatePlayer()` (place from the bottom, never active again), `resetFinished()`; `PlayerState.eliminated`, shown in views.
+- Free-form lockstep commits: `validateCommit` + optional `commitHint` (the commit descriptor then has a `hint` instead of `payloads`).
+- miniCards uses all four: a forehead card each, a 6 reverses play, the worst player of round 1 is knocked out, a hidden one-card swap step. Existing tests adapted to the extra step and cards.
+- New tests: seats in both directions, kernel tests per addition, free-form commits, forehead views and events, property invariants (eliminated players never act, distinct places, valid direction), and a coverage test that random games really reach every feature. Mutation-checked with three more planted bugs, each caught.
+- `pnpm check` green: 93 tests, 97.8 % statements, 94.3 % branches, 100 % functions.
+
+**Notes**
+- The dealer always passes to the left even when play is reversed (as at a real table); a game that wants otherwise can set the direction in `roundStart`.
+- miniCards resets the direction and finishing places at each round start; real games decide for themselves.

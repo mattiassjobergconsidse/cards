@@ -8,6 +8,7 @@ import { readContext, seenAt } from "./kernel";
 import { gameOf, type Registry } from "./registry";
 import type {
   CardId,
+  Direction,
   GameEvent,
   GameState,
   Json,
@@ -15,6 +16,7 @@ import type {
   PlayerId,
   Prompt,
   RoundResult,
+  SeenBy,
   StepKind,
   Visibility,
   ZoneId,
@@ -43,6 +45,8 @@ export interface PublicPlayerView {
   readonly name: string;
   readonly score: number;
   readonly finished: number | null;
+  /** Knocked out of the game: place counted from the bottom. */
+  readonly eliminated: number | null;
   /** The player has an open prompt (what it asks is private). */
   readonly deciding: boolean;
 }
@@ -79,6 +83,7 @@ export interface PlayerView {
   readonly rounds: number | null;
   readonly seatOrder: readonly PlayerId[];
   readonly dealer: PlayerId;
+  readonly direction: Direction;
   readonly turn: PlayerId | null;
   readonly houseRules: Readonly<Record<string, Json>>;
   readonly settings: JsonObject;
@@ -94,8 +99,7 @@ export interface PlayerView {
   readonly extras: JsonObject;
 }
 
-const sees = (seen: "all" | readonly PlayerId[], viewer: Viewer) =>
-  seen === "all" || (viewer !== "spectator" && seen.includes(viewer));
+const sees = (seen: SeenBy, viewer: Viewer) => seen === "all" || seen.includes(viewer);
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
@@ -115,7 +119,9 @@ export function viewFor(state: GameState, viewer: Viewer, registry: Registry): P
       cards: secret
         ? []
         : z.cards.map((id, i) =>
-            sees(seenAt(z, i), viewer) ? { id, face: clone(state.cards[id]?.face ?? null) } : null,
+            sees(seenAt(z, i, state.seatOrder), viewer)
+              ? { id, face: clone(state.cards[id]?.face ?? null) }
+              : null,
           ),
       data: clone(z.data),
     };
@@ -128,6 +134,7 @@ export function viewFor(state: GameState, viewer: Viewer, registry: Registry): P
       name: p.name,
       score: p.score,
       finished: p.finished,
+      eliminated: p.eliminated,
       deciding: p.prompts.length > 0,
     };
   }
@@ -168,6 +175,7 @@ export function viewFor(state: GameState, viewer: Viewer, registry: Registry): P
     rounds: state.rounds,
     seatOrder: [...state.seatOrder],
     dealer: state.dealer,
+    direction: state.direction,
     turn: state.turn,
     houseRules: clone(state.options.houseRules),
     settings: clone(state.options.settings),
@@ -191,7 +199,7 @@ export function eventsFor(events: readonly GameEvent[], viewer: Viewer): GameEve
   for (const e of events) {
     if (e.only !== undefined && (viewer === "spectator" || !e.only.includes(viewer))) continue;
     if (e.type === "cardsMoved" || e.type === "cardsRevealed") {
-      const seenBy = e["seenBy"] as "all" | readonly PlayerId[];
+      const seenBy = e["seenBy"] as SeenBy;
       if (!sees(seenBy, viewer)) {
         const { cards, faces: _faces, seenBy: _seen, ...rest } = e;
         out.push({ ...rest, count: Array.isArray(cards) ? cards.length : 0 });

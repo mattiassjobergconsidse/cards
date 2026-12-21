@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { down, hand } from "./__tests__/miniCards";
-import { act, newGame, registry } from "./__tests__/play";
+import { down, forehead, hand } from "./__tests__/miniCards";
+import { act, newGame, registry, setup } from "./__tests__/play";
+import { createGameWithEvents } from "./engine";
 import type { GameState } from "./types";
 import { eventsFor, viewFor } from "./view";
 
@@ -34,7 +35,7 @@ describe("viewFor", () => {
   it("the stock is hidden, the discard shows only its top, secret zones show nothing", () => {
     const v = viewFor(s, "p1", registry);
     expect(v.zones["stock"]?.cards.every((c) => c === null)).toBe(true);
-    expect(v.zones["stock"]?.count).toBe(11);
+    expect(v.zones["stock"]?.count).toBe(8);
     expect(v.zones["discard"]?.cards).toHaveLength(1);
     expect(v.zones["discard"]?.cards[0]).not.toBeNull();
     expect(v.zones["burned"]).toMatchObject({ count: null, cards: [] });
@@ -47,8 +48,9 @@ describe("viewFor", () => {
         Object.values(v.zones).flatMap((z) => z.cards.flatMap((c) => (c ? [c.id] : []))),
       );
       for (const id of idsIn(v, s)) expect(visible.has(id)).toBe(true);
-      // Exactly: own hand (3, spectators none) + the discard's top card.
-      expect(visible.size).toBe(viewer === "spectator" ? 1 : 4);
+      // Exactly: own hand (3) + the discard's top + the others' forehead cards
+      // (2); spectators see the discard's top and all three forehead cards.
+      expect(visible.size).toBe(viewer === "spectator" ? 4 : 6);
     }
   });
 
@@ -79,6 +81,12 @@ describe("eventsFor", () => {
     s = act(s, { type: "step", player: "p1", name: "announce", payload: null }).state;
     s = act(s, { type: "step", player: "p1", name: "ready", payload: null }).state;
     s = act(s, { type: "step", player: "p2", name: "ready", payload: null }).state;
+    for (const p of ["p1", "p2"])
+      s = act(s, {
+        type: "commit",
+        player: p,
+        payload: s.zones[hand(p)]?.cards[0] as string,
+      }).state;
     s = act(s, { type: "step", player: "p2", name: "drawStock", payload: null }).state;
     const r = act(s, {
       type: "react",
@@ -113,5 +121,32 @@ describe("eventsFor", () => {
     expect(eventsFor(events, "p1")).toHaveLength(1);
     expect(eventsFor(events, "p2")).toHaveLength(0);
     expect(eventsFor(events, "spectator")).toHaveLength(0);
+  });
+});
+
+describe("viewFor: Phase 2b", () => {
+  const s = newGame(3, "view2b");
+  it("forehead cards: everyone sees them but their owner", () => {
+    const own = viewFor(s, "p1", registry).zones[forehead("p1")]?.cards;
+    const other = viewFor(s, "p2", registry).zones[forehead("p1")]?.cards;
+    const tv = viewFor(s, "spectator", registry).zones[forehead("p1")]?.cards;
+    expect(own).toEqual([null]);
+    expect(other?.[0]).not.toBeNull();
+    expect(tv?.[0]).not.toBeNull();
+  });
+
+  it("shows direction and eliminations", () => {
+    const v = viewFor(s, "p1", registry);
+    expect(v.direction).toBe(1);
+    expect(v.players["p2"]?.eliminated).toBeNull();
+  });
+
+  it("dealing a forehead card shows it to others and the TV, not to the owner", () => {
+    const { events } = createGameWithEvents(setup(3), registry, "deal2b");
+    const toP1 = (viewer: "p1" | "p2" | "spectator") =>
+      eventsFor(events, viewer).find((e) => e.type === "cardsMoved" && e["to"] === forehead("p1"));
+    expect(toP1("p1")?.["faces"]).toBeUndefined();
+    expect(toP1("p2")?.["faces"]).toHaveLength(1);
+    expect(toP1("spectator")?.["faces"]).toHaveLength(1);
   });
 });

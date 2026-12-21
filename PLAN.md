@@ -23,6 +23,10 @@
 9b. What we take from brew
 9c. Hollywood: rules analysis and open questions
 9d. Skitgubbe (second game): rules analysis and open questions
+9e. Vändåtta: rules analysis and open questions
+9f. Hjärter: rules analysis and open questions
+9g. Plump: rules analysis and open questions
+9h. Engine needs of the later games (summary)
 10. Phases (the work list)
 11. Human-input checklist
 12. Plan change requests (agents append here)
@@ -36,6 +40,7 @@
 - **The lobby picks the game.** A game module declares its player count (Hollywood: 4–6), its options and house rules; the lobby shows them and validates the seat count.
 - **The first game is Hollywood** (Swedish contract rummy, 6 rounds with a different contract each round, buying the discard with a penalty card, jokers, penalty points). Its rules are written up in our own words in Phase 1, with every ambiguity turned into a configurable house rule (the brew method).
 - **The second game is Skitgubbe** (owner, 2026-12-20; Phase 14), a shedding game for 2–4 players that is structurally unlike Hollywood: no melds, no jokers, a single 52-card deck, face-down table cards nobody may look at, a play pile that is burned by tens or four of a kind, and players who leave the game as they finish. From Phase 2 on, every engine API is designed against **Hollywood, Skitgubbe and a small made-up test game**, so no game's ideas leak into the engine. Its rules analysis is §9d.
+- **Three more games are planned (owner, 2026-12-21):** **Vändåtta** (Swedish Crazy Eights, 2+ players), **Hjärter** (Hearts, a trick-avoidance game, 4 players, 3–5 as variants) and **Plump** (a bid-exactly trick game, 2+ players). Rules analyses in §9e–§9g; what they add to the engine in §9h and Phase 2b; they are built in Phases 14b–14d.
 - **Everything that isn't game rules is ported from brew:** monorepo, tooling, CI/CD, purity and boundary checks, seeded RNG, step pipeline and prompts, transports, host/client runtimes, reconnection, IndexedDB persistence, host migration, lobby, join codes/QR, TV mode, PWA, i18n (sv/en), settings, sound, bots framework, simulation, golden replays, e2e harness.
 
 ---
@@ -215,7 +220,7 @@ interface GameModule {
 - `cardValue(card, table)` — value tables per game (Hollywood penalty: A 15, 2–9 5, 10–K 10, joker 25).
 - **Meld validation** (rummy family): `isSet(cards, rules)`, `isRun(cards, rules)`, joker assignment (`assignJokers`), extension checks (`canExtend(meld, card, end)`), with rule options: ace low/high/both, wrap-around, max jokers per set, jokers adjacent in runs, duplicates in sets, minimum lengths. Fully property-tested (fast-check): no valid meld is rejected, no invalid one accepted, against a brute-force reference.
 - **Contract solver** for bots and hints: "can this hand satisfy contract X, and with which cards?" (backtracking; performance budget < 5 ms for an 18-card hand).
-- Later: trick helpers (follow suit, trump, winner of trick) for the second game.
+- Trick helpers (follow suit, legal cards, winner of a trick with or without trumps, first-played wins between equal cards with two decks) and shedding helpers (matches suit or rank, wild cards) for Hjärter, Plump and Vändåtta.
 
 ### 5.6 Views and hidden information
 
@@ -482,6 +487,160 @@ Sources: pagat.com (Vändtia, and Swedish and English classic Skitgubbe), the En
 
 ---
 
+## 9e. Vändåtta: rules analysis and open questions
+
+The owner's text (2026-12-21), summarised in our own words. Compared with pagat.com's Vändåtta page (based on Swedish informants), a fan-wiki copy of it, and general Crazy Eights.
+
+### Rules as given
+
+- **R-VA-SETUP** 2+ players (best 3+). One 52-card deck. 7 cards each; the rest is the face-down **stock**; its top card is turned to start the **discard pile**, which sets the suit and rank to follow.
+- **R-VA-PLAY** The player left of the dealer starts; play goes clockwise. Play a card of the same **suit** or the same **rank** as the top card (a same-rank card changes the suit).
+- **R-VA-DRAW** If you can't play, draw from the stock, at most **3 cards**; stop as soon as you can play one. If you still can't after three, the turn passes.
+- **R-VA-EIGHT** Eights are wild: play one on anything and name the suit to follow.
+- **R-VA-ACE** When an ace is played, every other player draws one card, and the player of the ace then plays one more card **of the ace's suit**. So you may only play an ace if you also hold another card of that suit.
+- **R-VA-BLOCK** Not allowed: 8 on 8, ace on 8, 8 on ace, ace on ace.
+- **R-VA-LAPPEN** A player who has just got down to **one card** must say "lappen", or they may not go out on their next turn. You may not go out on an 8 or an ace, nor keep an ace plus another card of its suit to go out on both.
+- **R-VA-SCORE** When someone goes out, the others score penalty points for their hand: **8 = 25, A = 15, 10 and court cards = 10, others = 5**.
+- **R-VA-END** A player reaching **100** points is out of the game. The winner is the last player under 100.
+- **Variants given:** *Varning*: with 3 cards left you must say "varning" too. *Jokers*: a red joker may be played on a red suit (hearts/diamonds) and reverses the direction of play, the red suit staying; the same for a black joker on black.
+
+### Open questions
+
+| OQ | Question | Proposed default | House-rule key |
+|---|---|---|---|
+| VA-1 | First turned card is an **8** or an **ace**? (pagat: an 8 goes back into the stock and the next card is turned; an ace stays and every player draws one) | As pagat | `firstCardSpecial` |
+| VA-2 | May you **draw voluntarily** even if you could play? (pagat: "can't or won't") | Yes | `voluntaryDraw` |
+| VA-3 | May you play **several cards of the same rank** at once? (pagat: yes, the first must match; the last sets the suit) | Yes | `multiPlay` |
+| VA-4 | After an ace, if the player **can't** play a card of its suit (e.g. it was their last card of that suit by mistake): impossible by R-VA-ACE, so the ace may only be played together with a follow-up card. Confirm | The ace and its follow-up are one action | — |
+| VA-5 | After an **8**, what may the next player play? (pagat: only an ordinary card of the named suit; no 8 or ace) | As R-VA-BLOCK: an ordinary card of the named suit | — |
+| VA-6 | **Lappen in the app:** a "Lappen!" button that must be pressed (or ticked as part of the play that leaves you one card) before the next player acts. If not pressed: the owner's rule (may not go out next turn) or pagat's (draw 3 cards) | Owner's rule; pagat's as an option | `lappenPenalty` |
+| VA-7 | Lappen with several **equal-rank** cards left (pagat variant: may go out on them without a call)? | Lappen needed only for exactly one card (owner's text) | — |
+| VA-8 | Stock runs out: reshuffle the discard pile except its top? | Yes | — |
+| VA-9 | Penalty values: owner (25/15/10/5) vs pagat (8 = 10, A = 5, others 1) | Owner's | `scoring` |
+| VA-10 | Game length: elimination at **100** (owner) vs lowest total after an agreed number of deals (pagat) | Elimination at 100; "N deals" as an option | `gameEnd` |
+| VA-11 | Exactly 100: out (≥ 100) or must exceed 100? | ≥ 100 is out ("comes up to 100") | — |
+| VA-12 | Several players pass 100 in the same deal, leaving nobody under 100? | Lowest total among them wins | — |
+| VA-13 | Jokers variant: how many jokers; may a joker be played on a joker; may you go out on a joker; joker penalty value; with 2 players reversing does nothing (treat as "play again"?) | 2 jokers (1 red, 1 black); not on a joker; can't go out on it; 25 points; 2 players: the same player plays again | `jokers` |
+| VA-14 | *Varning* variant on/off | Off | `varning` |
+| VA-15 | Players and deck: with more than 5 players, two decks (pagat)? Cards dealt with many players? | 2–5 with one deck; 6–8 with two decks | `decks` |
+| VA-16 | Dealer rotation and who starts the next deal | Deal passes left; the player left of the dealer starts | — |
+
+### What the sources say (researched 2026-12-21)
+
+| OQ | Source | Effect |
+|---|---|---|
+| VA-1 | pagat: a turned-up 8 goes back into the pile; a turned-up ace stays and every player draws one | adopted as default |
+| VA-2/3 | pagat: draw if you "can't or won't" play, up to three; several same-rank cards may be played if the first matches | adopted |
+| VA-ACE | pagat: an ace must match the top card's suit; others draw one and you take another turn; pagat allows ace on ace (owner forbids it; pagat lists "no ace on ace" as a variant) | owner's rule kept |
+| VA-6/7 | pagat: forgetting "lappen" costs **three penalty cards**; some only require it for one ordinary card | options |
+| VA-9 | pagat scores 8 = 10, ace = 5, others 1, lowest after an agreed number of deals | option |
+| VA-10/13 | pagat has no 100-point elimination and no jokers; those are the owner's rules | owner's kept |
+
+---
+
+## 9f. Hjärter: rules analysis and open questions
+
+The owner's text (2026-12-21), summarised. Compared with pagat.com (Hearts), the Norwegian encyclopedia (Store norske leksikon: Hjerterfri / Spardame) and Wikipedia (Hearts, Black Lady).
+
+### Rules as given
+
+- **R-HJ-SETUP** 4 players, 52 cards, 13 each per deal. Ace high, no trumps.
+- **R-HJ-POINTS** Each heart = 1 penalty point, queen of spades = 13 (26 per deal).
+- **R-HJ-PASS** Before play, each player passes 3 cards of their choice: deal 1 to the **right**, deal 2 to the **left**, deal 3 **across**, deal 4 no passing; then repeat.
+- **R-HJ-LEAD** The holder of the **2 of clubs** leads the first trick. The first trick may not contain a point card (heart or queen of spades). The winner of each trick leads the next.
+- **R-HJ-FOLLOW** You must follow suit if you can; otherwise play anything (e.g. get rid of hearts).
+- **R-HJ-MOON** Taking all the point cards ("månen"): 0 for the taker, 26 for each other player.
+- **R-HJ-END** The game ends when someone reaches **100**; lowest total wins.
+- **R-HJ-3/5** With 3 or 5 players, the players with an extra card play two cards in the first trick, both at once and under the normal rules (follow suit, no point cards). More than 5 players: two decks; when two equal cards are played, the first one wins.
+
+### Open questions
+
+| OQ | Question | Proposed default | House-rule key |
+|---|---|---|---|
+| HJ-1 | **Breaking hearts:** may hearts be led before a heart has been played (owner silent)? pagat and many players: not until broken, unless you only have hearts | Hearts must be broken first; off as an option | `heartsBroken` |
+| HJ-2 | First trick: a player who has **only** point cards (can't follow clubs): may they play one? | Yes (otherwise they couldn't play) | — |
+| HJ-3 | May the queen of spades be **led** any time? | Yes | — |
+| HJ-4 | **Pass order:** owner: right, left, across, hold; pagat: left, right, across, hold | Owner's | `passOrder` |
+| HJ-5 | Passed cards are chosen face down and received only after passing (simultaneous) | Yes (simultaneous, hidden) | — |
+| HJ-6 | Moon scoring: owner: 0 / +26 to others; pagat option: −26 to the shooter instead | Owner's; −26 as an option | `moon` |
+| HJ-7 | Game end: "reaches 100" = ≥ 100 at the end of a deal; ties for lowest? (pagat: some play extra deals) | ≥ 100; ties share the win | `tieBreak` |
+| HJ-8 | **3 players:** the owner's rule (one player gets 18 cards and plays two in trick 1) vs the common rule (remove the 2 of diamonds, 17 each); passing with 3 (no "across")? | Owner's rule; passing left, right, hold | `threePlayer` |
+| HJ-9 | **5 players:** owner's rule (two players with 11 cards play two in trick 1) vs removing the 2 of clubs and 2 of diamonds (then the 3 of clubs leads)? Passing with 5? | Owner's rule; passing left, right, hold | `fivePlayer` |
+| HJ-10 | 6+ players with two decks: duplicate queens of spades (26 + 26 hearts = 52 points per deal)? Moon then needs everything? | Supported later (Phase 15); not in the first version | — |
+| HJ-11 | Who deals? (Irrelevant to play: 2 of clubs leads.) | Deal passes left | — |
+
+### What the sources say (researched 2026-12-21)
+
+| OQ | Source | Effect |
+|---|---|---|
+| HJ-1 | pagat: hearts can't be led until a heart has been played, unless the leader has only hearts; SNL: "some variants" require it | default "must be broken", option |
+| HJ-2/R-HJ-LEAD | pagat's standard rules don't forbid points in the first trick; banning them, with an exception for hands of only point cards, is a variant (the owner's) | owner's rule + exception |
+| HJ-4 | pagat: left, right, across, hold; SNL (Hjerterfri): left, right, across | owner's (right first) kept, option |
+| HJ-6 | pagat: −26 to the shooter or +26 to each opponent; SNL: 0 to the shooter, 26 to the others | owner's kept |
+| HJ-7 | pagat: ends at ≥ 100 at the end of a hand, lowest wins; ties not addressed | default |
+| HJ-8/9 | pagat: 3 players remove ♦2 (17 each); 5 players remove ♣2 and ♦2 (3 of clubs leads). SNL: 3 players remove ♣2 (♣3 leads); 5 players remove ♣2 and ♦2 | options |
+| Other | Some Norwegian variants score the jack of diamonds as −10 | possible later option, not planned |
+
+---
+
+## 9g. Plump: rules analysis and open questions
+
+The owner's text (2026-12-21), summarised. Compared with a Swedish pensioners' association's Plump rules (SPF Seniorerna) and the general "Oh Hell!" family.
+
+### Rules as given
+
+- **R-PL-SETUP** 2+ players, 52 cards, a score sheet ("protokoll").
+- **R-PL-DEAL** Deal 1: **10 cards** each; each following deal **one card fewer**, down to 1.
+- **R-PL-BID** After the deal, players in turn (clockwise) say how many tricks they will take, 0 to the number of cards. The total of the bids may **never equal** the number of tricks available: the last bidder may be blocked from one number.
+- **R-PL-PLAY** Follow suit if you can, otherwise play anything. The highest card of the suit led wins the trick. No trumps.
+- **R-PL-SCORE** A player who takes **exactly** their bid scores "a 1 in front of" the number of tricks (i.e. 10 + tricks); a miss is a **plump** (no score).
+- **R-PL-ONE** The 1-card deal is played in one of three ways: (a) look at your card as normal; (b) hold your card to your forehead: you see everyone else's card but not your own; (c) nobody looks: everyone guesses 0 or 1.
+- **R-PL-END** After the last deal, the highest total wins.
+
+### Open questions
+
+| OQ | Question | Proposed default | House-rule key |
+|---|---|---|---|
+| PL-1 | Deals: 10 down to 1 (owner) vs 10 down to 1 and back up to 10 (SPF) | Down only; "down and up" as an option | `sequence` |
+| PL-2 | Many players: 10 cards each needs ≤ 5 players; with more, start at ⌊52 / players⌋? | Start at min(10, ⌊52 / players⌋) | — |
+| PL-3 | **Bid order and dealer:** who bids first and last; does the deal rotate? (SPF: in turn with the dealer last, or everyone at once on "1-2-3") | Player left of the dealer bids first, the dealer last; the deal passes left | `bidding` (`inTurn` / `simultaneous`) |
+| PL-4 | With **simultaneous** bids, who adjusts if the total equals the tricks? (SPF: the dealer changes their bid) | The dealer | — |
+| PL-5 | **Who leads** the first trick? (SPF: the highest bidder; ties: the first of them after the dealer) | SPF rule; "left of the dealer" as an option | `firstLead` |
+| PL-6 | Scoring a successful **zero** bid: 10 ("a 1 in front of 0", owner) vs 5 (SPF) | 10 | `zeroBidScore` |
+| PL-7 | Trumps: none (owner, SPF). Some Oh Hell! variants turn up a trump card | None; turned-up trump as a later option | — |
+| PL-8 | The 1-card deal variant (a, b or c), chosen in the lobby | (b) forehead, the fun one | `oneCardRound` |
+| PL-9 | In the forehead deal, do players see others' cards **during bidding** only, or all along? (Your own card is revealed when played.) | All along | — |
+| PL-10 | Ties for the highest total? | Shared win | — |
+| PL-11 | The score sheet: show bids publicly during the deal (yes, they are spoken aloud) and a running table of plumps | Yes | — |
+
+### What the sources say (researched 2026-12-21)
+
+| OQ | Source (SPF Seniorerna's Plump rules) | Effect |
+|---|---|---|
+| PL-1 | Down from 10 to 1, then back up to 10 | option |
+| PL-3/4 | Bids in turn with the dealer last, or all at once on a count of three; if the total equals the tricks, the dealer changes their bid | adopted (both modes) |
+| PL-5 | The highest bidder leads any card; ties: the one nearest after the dealer | adopted |
+| PL-6 | A met bid scores 10 + tricks; a met zero bid scores 5 | owner's 10 kept; 5 as option |
+| PL-7 | Trumps not mentioned; only following suit | confirmed |
+| PL-8 | Only the "1 in front" scoring variant is described; the forehead and blind deals are the owner's | owner's kept |
+
+---
+
+## 9h. Engine needs of the later games (summary)
+
+Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a public `trick` zone in a `turns` step whose leader is set by the step; passing cards is a `simultaneous` step whose free-form action moves 3 cards into a private zone; bids are a `sequential` step (in turn) or a `lockstep` step (simultaneous); the 8's suit is a `chooseOne` prompt; "lappen" is a step action. **Four additions** are needed; they are generic and go into **Phase 2b**:
+
+| Need | Game(s) | Engine addition |
+|---|---|---|
+| A card everybody but its owner can see (forehead deal) | Plump | Visibility **`others`** |
+| Reversing the direction of play | Vändåtta (jokers) | **`direction`** in state; `reverseDirection()`; `turnOrder`, `nextActive`, `nearestAfter` follow it |
+| Players knocked out of a multi-deal game, ranked from the bottom (first out = last place) | Vändåtta (100 points) | **`eliminatePlayer()`**: places counted from the bottom, removed from all later deals; distinct from `finishPlayer` (places from the top, within a deal) and reset of finishes between deals |
+| Simultaneous hidden choices with free-form payloads (choose 3 cards to pass, secret bids) | Hjärter, Plump | **Free-form lockstep commits** validated by the step (`validateCommit`) instead of listed `commitOptions` |
+| Deal count that depends on the number of players | Plump | Already possible (`rounds: null` + `isGameOver`) — no change |
+| Trick helpers (follow suit, winner of a trick, first-played wins ties with two decks) | Hjärter, Plump | `@cards/cardlib` (Phase 3), not the engine |
+
+---
+
 ## 10. Phases
 
 > **Build order:** numbers in order, except that Phases 1 and 2 can run in parallel, Phase 3 needs only 2, and Phase 6 can start as soon as 2 is done (against the mini test game). The owner may reorder here, as in brew.
@@ -541,6 +700,19 @@ Sources: pagat.com (Vändtia, and Swedish and English classic Skitgubbe), the En
 
 ---
 
+### Phase 2b — Engine additions for the later games
+**Status:** ⬜ · **Depends on:** 2 · *Read first:* §9h
+
+- [ ] Visibility `others` (everyone but the owner sees the faces); views, `seenAt`, events and the privacy property test cover it
+- [ ] `direction` (clockwise / counter-clockwise) in state; `reverseDirection()` with an event; `turnOrder`, `nextActive`, `nearestAfter`, `endTurn` and step `involved` order follow it; dealing and the dealer still pass left
+- [ ] `eliminatePlayer()`: out of the game for good, place counted from the bottom; `finishPlayer` places reset each round (`resetFinished` at round start, for games where finishing is per deal); rankings combine both
+- [ ] Lockstep `validateCommit(ctx, player, payload)` for free-form hidden commits (descriptor without a `payloads` list), as for step actions
+- [ ] miniCards (or a second test game) exercises all four; property tests still green; ADR 0002 amended
+
+**Acceptance:** `pnpm check` green; no game names in `packages/engine`.
+
+---
+
 ### Phase 3 — `cardlib`: decks, values, melds, contract solver
 **Status:** ⬜ · **Depends on:** 2
 
@@ -548,6 +720,7 @@ Sources: pagat.com (Vändtia, and Swedish and English classic Skitgubbe), the En
 - [ ] Value tables (Hollywood penalties as data from Phase 1, generic API)
 - [ ] `isSet`, `isRun`, `assignJokers`, `canExtend`, `extend` with every rule option from HW-15…HW-21 and HW-18
 - [ ] Contract model: a contract = list of meld requirements (`set(min 3)`, `run(min 4, suitGroup)` with "different suit" constraints)
+- [ ] Trick helpers: `legalFollow(hand, led, rules)`, `trickWinner(cards, led, trump?)` (first played wins ties); shedding helpers: `matches(card, top, wild)`
 - [ ] Solver: `findContract(hand, contract, rules)` → a valid assignment or none; `bestPartial(hand, contract)` (for bots/hints: how close, which cards are useless)
 - [ ] Property tests against a brute-force reference on small hands; unit tests for every edge case in RULES_SPEC examples
 - [ ] Performance budget: solver < 5 ms median for 10–18 card hands (`pnpm perf`)
@@ -713,6 +886,39 @@ Sources: pagat.com (Vändtia, and Swedish and English classic Skitgubbe), the En
 
 ---
 
+### Phase 14b — Vändåtta
+**Status:** ⬜ · **Depends on:** 2b, 3, 10 · **🧑 Needs:** the owner answers §9e (VA-1…VA-16)
+
+- [ ] `docs/rules/vandatta/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9e; data and house rules with spec-sync tests
+- [ ] Game module: deal, matching plays, draw up to 3, eights (suit prompt), aces (others draw, follow-up card in the same action), blocked combinations, lappen (+ varning option), scoring, elimination at 100, jokers variant (reverse direction)
+- [ ] Bots, simulation, golden replays; table UI (hand, discard pile, chosen suit, Lappen button, draw counter, scores and eliminations)
+
+**Acceptance:** a full game to the last player under 100, 2–5 players (6–8 with two decks), over the network.
+
+---
+
+### Phase 14c — Hjärter
+**Status:** ⬜ · **Depends on:** 2b, 3, 10 · **🧑 Needs:** the owner answers §9f (HJ-1…HJ-11)
+
+- [ ] `docs/rules/hjarter/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9f; data and house rules with spec-sync tests
+- [ ] Game module: deal, passing cycle (hidden simultaneous), 2 of clubs leads, first-trick restriction, following suit, breaking hearts (option), trick taking, scoring and the moon, end at 100; 3 and 5 players per the chosen rule
+- [ ] Bots (pass high cards and the queen; avoid points; spot moon attempts), simulation, golden replays; table UI (passing panel, trick in the middle, taken points per player, score sheet)
+
+**Acceptance:** a full game to 100 with 4 players (and 3/5 per the house rule) over the network.
+
+---
+
+### Phase 14d — Plump
+**Status:** ⬜ · **Depends on:** 2b, 3, 10 · **🧑 Needs:** the owner answers §9g (PL-1…PL-11)
+
+- [ ] `docs/rules/plump/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9g; data and house rules with spec-sync tests
+- [ ] Game module: deal sequence by player count, bidding in turn or simultaneous with the "never even" rule, first lead, tricks without trumps, scoring (10 + tricks, zero bid per house rule), the 1-card deal variants (forehead uses `others` visibility, blind uses `blind`)
+- [ ] Bots (bid by high cards and long suits; play to hit the bid exactly), simulation, golden replays; table UI (bid panel showing the forbidden number, trick area, the score sheet / "protokoll" with plumps)
+
+**Acceptance:** a full game (all deals) for 2–6 players over the network, including a forehead deal.
+
+---
+
 ### Phase 15 — Optional extras (owner picks)
 **Status:** ⬜ · **Depends on:** 10
 
@@ -735,6 +941,7 @@ Sources: pagat.com (Vändtia, and Swedish and English classic Skitgubbe), the En
 | Phase 11 | Sign off after a real play session | ⬜ |
 | Phase 12 | Run the real-device test script with 4–6 phones | ⬜ |
 | Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | 🟡 |
+| Phases 14b–14d | Rules given for Vändåtta, Hjärter and Plump (✅ 2026-12-21); answer their open questions in §9e–§9g | 🟡 |
 
 *Agents: when blocked, add a dated line here describing exactly what you need.*
 

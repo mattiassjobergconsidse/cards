@@ -714,16 +714,16 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 3 — `cardlib`: decks, values, melds, contract solver
-**Status:** ⬜ · **Depends on:** 2
+**Status:** ✅ Done 2026-12-21 (55 cardlib tests; 10,000-run brute-force comparisons clean) · **Depends on:** 2
 
-- [ ] Standard deck builder (n decks, k jokers), card naming (`"7♥"`, `"joker#2"`), sort helpers (by suit then rank; by rank)
-- [ ] Value tables (Hollywood penalties as data from Phase 1, generic API)
-- [ ] `isSet`, `isRun`, `assignJokers`, `canExtend`, `extend` with every rule option from HW-15…HW-21 and HW-18
-- [ ] Contract model: a contract = list of meld requirements (`set(min 3)`, `run(min 4, suitGroup)` with "different suit" constraints)
-- [ ] Trick helpers: `legalFollow(hand, led, rules)`, `trickWinner(cards, led, trump?)` (first played wins ties); shedding helpers: `matches(card, top, wild)`
-- [ ] Solver: `findContract(hand, contract, rules)` → a valid assignment or none; `bestPartial(hand, contract)` (for bots/hints: how close, which cards are useless)
-- [ ] Property tests against a brute-force reference on small hands; unit tests for every edge case in RULES_SPEC examples
-- [ ] Performance budget: solver < 5 ms median for 10–18 card hands (`pnpm perf`)
+- [x] Standard deck builder (n decks, k jokers, alternating red/black jokers), card naming (`"7♥"`, `"Joker 2"`), parsing of codes for tests (`"10S"`, `"JK1"`), sort helpers (by suit then rank; by rank; ace high/low; suit order)
+- [x] Value tables: generic API (`valueTable`, `cardValue`, `handValue`); each game keeps its table as data (Hollywood's in Phase 4)
+- [x] `isSet`, `isRun`, `setLayout`, `runLayouts` (every joker meaning / ace position), `extendMeld` (laying off), `isValidLayout` (check a layout a player sent), with every rule option from HW-15…HW-21 and HW-18 (`MeldRules`)
+- [x] Contract model: parts (`set`/`run` with a minimum size), `runsDistinctSuits`, `useAllCards`
+- [x] Trick helpers: `legalFollow`, `ledSuit`, `trickWinner` (trumps; first played wins between equal cards); shedding helpers: `matches`, `playable` (wild ranks, named suit)
+- [x] Solver: `findContract(hand, contract, rules)`; `missingCards(hand, contract, rules, max)` (how many cards short, with placeholders, and the useless cards) in place of `bestPartial`
+- [x] Property tests against brute-force references on small hands (run layouts, extension, contracts, missing cards); Hollywood examples for each round
+- [x] Performance budget (in `perf.test.ts`): `findContract` median 0.09 ms, max 25 ms for 10–18-card hands; `missingCards` rounds 1–5 median 0.8 ms. With `useAllCards` (round 6) `missingCards` can take up to ~1 s for 18 cards: noted for Phase 5 (bots use `findContract` there)
 
 **Acceptance:** 100 % function coverage; fast-check finds no disagreement with the reference in 10,000 runs.
 

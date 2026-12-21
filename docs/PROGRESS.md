@@ -90,3 +90,17 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 **Notes**
 - The dealer always passes to the left even when play is reversed (as at a real table); a game that wants otherwise can set the direction in `roundStart`.
 - miniCards resets the direction and finishing places at each round start; real games decide for themselves.
+
+## 2026-12-21 — Phase 3 (`@cards/cardlib`)
+
+**Done**
+- `cards.ts` (deck, names, codes, sorting), `values.ts` (value tables), `melds.ts` (sets, runs, jokers, layouts, laying off, layout validation; every Hollywood meld option HW-15…HW-21, HW-18 as `MeldRules`), `contract.ts` (`findContract`, `missingCards`), `tricks.ts` (follow suit, trick winner), `shedding.ts` (Vändåtta-style matching). API in `docs/ARCHITECTURE.md` §3b.
+- Tests: 55 in cardlib (147 in the repo): Hollywood examples for each round, brute-force references (run layouts by trying every ordering, contracts by trying every assignment of cards to parts, missing cards by trying every addition), a speed budget test. 10,000-run comparisons clean. Planted bugs caught (3 of 4; the 4th, the memo ignoring used suits, is equivalent in practice and the key is kept anyway).
+- `pnpm check` green: statements 98.1 %, branches 94.9 %, functions 100 %.
+
+**Deviations / notes**
+- `bestPartial` became `missingCards` (how many cards short, with placeholders showing which cards, and which hand cards are useless).
+- `assignJokers`/`canExtend`/`extend` became `runLayouts` (all layouts, i.e. all joker meanings), `extendMeld` and `isValidLayout`.
+- Performance: the first version took up to 8 s in `missingCards`; four proved-safe cuts (size bound, placeholders only where no real card, one order for identical parts, failure memo) brought `findContract` to median 0.09 ms / max 25 ms and `missingCards` to median 0.8 ms for rounds 1–5. With `useAllCards` (round 6) `missingCards` can still take ~1 s for 18-card hands: Phase 5's bots should use `findContract` there, or this gets optimised then.
+- The speed budget lives in `src/perf.test.ts`, timed with Node's clock declared locally (the purity check bans other clocks); no separate `pnpm perf` script until Phase 5 ports brew's.
+- The Hollywood rules and contracts used in tests are the *proposed* defaults (`src/__tests__/fixtures.ts`); the real data moves into the Hollywood module after Phase 1.

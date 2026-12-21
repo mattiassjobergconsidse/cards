@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phases 2 and 2b done: the game-agnostic engine (§3), including the additions for Vändåtta, Hjärter and Plump. Phase 0 done (workspace, tooling, checks, CI/CD, placeholder site live on Pages). The other packages are still skeletons.
+> **Status:** Phases 2, 2b and 3 done: the game-agnostic engine (§3), including the additions for Vändåtta, Hjärter and Plump. Phase 0 done (workspace, tooling, checks, CI/CD, placeholder site live on Pages). The other packages are still skeletons.
 
 ## 1. Big picture
 
@@ -27,7 +27,7 @@
 | Package | Role | Status |
 |---|---|---|
 | `@cards/engine` | Pure, deterministic, game-agnostic engine: cards, zones with visibility, seats/turns/rounds, step pipeline, reactions, prompts, events, `viewFor`/`eventsFor`, `replay` (`PLAN.md` §5) | done (Phase 2, §3) |
-| `@cards/cardlib` | Helpers shared by games: standard decks with jokers, card values, set/run validation with jokers, contract solver (`PLAN.md` §5.5) | skeleton (Phase 3) |
+| `@cards/cardlib` | Helpers shared by games: standard decks with jokers, card values, set/run validation with jokers, contract solver, trick and shedding helpers (`PLAN.md` §5.5) | done (Phase 3, §3b) |
 | `@cards/games` | Game modules: data tables, steps, actions, house rules, view hooks. Hollywood first | skeleton (Phase 4) |
 | `@cards/bots` | Bot framework, per-game bots, simulation, invariants, fuzzing, golden replays (ported from brew) | skeleton (Phase 5) |
 | `@cards/protocol` | Zod schemas for network messages, game-generic lobby, room codes (ported from brew) | skeleton (Phase 6) |
@@ -101,6 +101,23 @@ Views list each zone's cards bottom first, with `null` for cards the viewer can'
 - `src/__tests__/miniCards.ts`: a **made-up** game covering every visibility, every step kind, a claim reaction with a penalty house rule, both prompt kinds the real games need, blind cards revealed by playing them, burning a pile and playing again, refilling the stock from the discard, players finishing one by one, and (Phase 2b) forehead cards (`others`), a card that reverses the direction, a knockout after round 1 and a hidden free-form "swap" commit. `__tests__/play.ts` plays random legal games.
 - `properties.test.ts` (fast-check, 40 random games per run): after every move, JSON round trip, card conservation, non-decreasing scores, no stuck reactions, somebody can always act, distinct finishing and elimination places, eliminated players never act again, a valid direction; **no view or event ever gives a viewer a card ID it may not see**; the whole game replays exactly. A coverage test checks that random games really reach reactions, timeouts, reversals, knockouts, finishes, burns and commits. Mutation-checked: making hands public, a stale `where`, unredacted events, forehead cards shown to their owner, a direction ignored by `nextActive` and knocked-out players still active each fail the suite.
 - Coverage (Phase 2b): 97.8 % statements, 94.3 % branches, 100 % functions (93 tests in the repo).
+
+## 3b. Card library (`@cards/cardlib`, Phase 3)
+
+Pure helpers; games pass cards as `Card = { id, face }` with `StandardFace = { suit: "S"|"H"|"D"|"C", rank: 1–13 } | { joker: n, color: "red"|"black" }` (ace = 1).
+
+| Module | What it offers |
+|---|---|
+| `cards.ts` | `standardDeck({ decks, jokers })`, `isJoker`, `cardName` ("7♥"), `parseCard`/`cardsOf` (codes like "10S", "JK1" for tests), `sortCards` (by suit or rank, ace high/low, suit order, jokers last, stable), `rankValue`, `suitColor`/`colorOf`, `sameFace`, `asFace` (narrow an engine face) |
+| `values.ts` | `valueTable({ 1: 15, "2-9": 5, "10-13": 10 }, { joker: 25 })`, `cardValue`, `handValue` |
+| `melds.ts` | `MeldRules` (ace low/high, wrap, joker limits per set/run, jokers adjacent, minimum naturals, duplicates in sets, minimum sizes); layouts: `SetMeld`, `RunMeld` (start position; 14 = high ace), `PlacedCard` (a joker carries the card it stands for); `setLayout`, `runLayouts` (all possible layouts), `isSet`, `isRun`, `meldLayouts`, `extendMeld` (laying off at either end), `isValidLayout`, `rankAt` |
+| `contract.ts` | `Contract` (parts `set`/`run` with a minimum size; `runsDistinctSuits`; `useAllCards`), `findContract` → melds + unused cards, `missingCards` → how many cards short (placeholders marked `missing`) |
+| `tricks.ts` | `ledSuit`, `legalFollow`, `trickWinner` (trumps; first played wins between equal cards) |
+| `shedding.ts` | `matches` (suit or rank, wild ranks, named suit), `playable` |
+
+**Solver (`contract.ts`).** Depth-first search over the contract's parts on *counts* of identical faces (two decks hold every card twice), so equal cards are never tried twice. Four cuts keep it fast, each proved safe and checked against brute force: (1) unless the whole hand must be used, melds are never longer than needed: any longer valid meld can be shrunk, except a run with exactly the minimum number of naturals, which is at most that plus the jokers long; (2) a placeholder ("missing") card is only used where the hand has no such card; (3) identical consecutive parts are searched in one order; (4) failed positions are remembered. Measured: `findContract` median 0.09 ms, max 25 ms for 10–18-card Hollywood hands; `missingCards` median 0.8 ms (rounds 1–5). With `useAllCards`, `missingCards` can take up to ~1 s on 18 cards (Phase 5 note).
+
+**Tests.** Examples for every Hollywood round (fixtures in `src/__tests__/fixtures.ts` are the *proposed* HW defaults; the real data moves to the Hollywood module in Phases 1/4); brute-force references for run layouts (all orderings), extension, contracts (all assignments of cards to parts) and missing cards (all additions from a small universe); 10,000-run comparisons clean (2026-12-21); planted bugs (adjacent jokers allowed, too small a size bound, sets without placeholders) are caught.
 
 ## 4. Network (design; ported in Phase 6)
 

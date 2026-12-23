@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phases 2, 2b and 3 done: the game-agnostic engine (§3), including the additions for Vändåtta, Hjärter and Plump. Phase 0 done (workspace, tooling, checks, CI/CD, placeholder site live on Pages). The other packages are still skeletons.
+> **Status:** Phases 0–4 done: tooling and CI/CD (Pages live), the game-agnostic engine (§3, with the additions for Vändåtta, Hjärter and Plump), the card library (§3b) and the first game, Hollywood (§3c), playable end to end through the engine API. Bots, network and UI are still skeletons.
 
 ## 1. Big picture
 
@@ -28,7 +28,7 @@
 |---|---|---|
 | `@cards/engine` | Pure, deterministic, game-agnostic engine: cards, zones with visibility, seats/turns/rounds, step pipeline, reactions, prompts, events, `viewFor`/`eventsFor`, `replay` (`PLAN.md` §5) | done (Phase 2, §3) |
 | `@cards/cardlib` | Helpers shared by games: standard decks with jokers, card values, set/run validation with jokers, contract solver, trick and shedding helpers (`PLAN.md` §5.5) | done (Phase 3, §3b) |
-| `@cards/games` | Game modules: data tables, steps, actions, house rules, view hooks. Hollywood first | skeleton (Phase 4) |
+| `@cards/games` | Game modules: data tables, steps, actions, house rules, view hooks. `GAMES`, `GAME_IDS`, `createRegistry()` | Hollywood done (Phase 4, §3c) |
 | `@cards/bots` | Bot framework, per-game bots, simulation, invariants, fuzzing, golden replays (ported from brew) | skeleton (Phase 5) |
 | `@cards/protocol` | Zod schemas for network messages, game-generic lobby, room codes (ported from brew) | skeleton (Phase 6) |
 | `@cards/net` | `Transport` + Loopback / BroadcastChannel / Trystero, `HostRuntime`, `ClientRuntime`, store, migration (ported from brew) | skeleton (Phase 6) |
@@ -115,9 +115,37 @@ Pure helpers; games pass cards as `Card = { id, face }` with `StandardFace = { s
 | `tricks.ts` | `ledSuit`, `legalFollow`, `trickWinner` (trumps; first played wins between equal cards) |
 | `shedding.ts` | `matches` (suit or rank, wild ranks, named suit), `playable` |
 
-**Solver (`contract.ts`).** Depth-first search over the contract's parts on *counts* of identical faces (two decks hold every card twice), so equal cards are never tried twice. Four cuts keep it fast, each proved safe and checked against brute force: (1) unless the whole hand must be used, melds are never longer than needed: any longer valid meld can be shrunk, except a run with exactly the minimum number of naturals, which is at most that plus the jokers long; (2) a placeholder ("missing") card is only used where the hand has no such card; (3) identical consecutive parts are searched in one order; (4) failed positions are remembered. Measured: `findContract` median 0.09 ms, max 25 ms for 10–18-card Hollywood hands; `missingCards` median 0.8 ms (rounds 1–5). With `useAllCards`, `missingCards` can take up to ~1 s on 18 cards (Phase 5 note).
+**Solver (`contract.ts`).** Depth-first search over the contract's parts on *counts* of identical faces (two decks hold every card twice), so equal cards are never tried twice. Four cuts keep it fast, each proved safe and checked against brute force: (1) unless the whole hand must be used, melds are never longer than needed: any longer valid meld can be shrunk, except a run with exactly the minimum number of naturals, which is at most that plus the jokers long; (2) a placeholder ("missing") card is only used where the hand has no such card; (3) identical consecutive parts are searched in one order; (4) failed positions are remembered. With `useAllCards` two more prunings apply at every level (Phase 4): every natural card left must still fit some set or run of a remaining part, counting only the cards left; and the cards left must not outnumber what the remaining parts could hold. Measured: `findContract` median 0.09 ms, max 25 ms for 10–18-card Hollywood hands; whole-hand (round 6) median 0.2 ms, max 21 ms on clustered and near-miss hands of up to 24 cards (it was up to 12 s on a 33-card hand from play); `missingCards` median 0.8 ms (rounds 1–5).
 
-**Tests.** Examples for every Hollywood round (fixtures in `src/__tests__/fixtures.ts` are the *proposed* HW defaults; the real data moves to the Hollywood module in Phases 1/4); brute-force references for run layouts (all orderings), extension, contracts (all assignments of cards to parts) and missing cards (all additions from a small universe); 10,000-run comparisons clean (2026-12-21); planted bugs (adjacent jokers allowed, too small a size bound, sets without placeholders) are caught.
+**Tests.** Examples for every Hollywood round (fixtures in `src/__tests__/fixtures.ts` match the accepted HW defaults; the game's own data is in `packages/games/src/hollywood/data/`); brute-force references for run layouts (all orderings), extension, contracts (all assignments of cards to parts) and missing cards (all additions from a small universe); 10,000-run comparisons clean (2026-12-21); planted bugs (adjacent jokers allowed, too small a size bound, sets without placeholders) are caught.
+
+## 3c. Hollywood (`@cards/games`, Phases 1 and 4)
+
+Rules: `docs/rules/hollywood/RULES_SPEC.md` (rule IDs `R-HW-…`) and `OPEN_QUESTIONS.md` (decisions HW-1…29, house-rule table). Code in `packages/games/src/hollywood/`.
+
+| File | What it holds |
+|---|---|
+| `data/contracts.ts` | `CONTRACTS` (rounds 1–6), `ROUNDS`, `cardsNeeded`, `contractCode` (the spec table's form) |
+| `data/penalties.ts` | `PENALTIES` value table (A 15, 2–9 5, 10–K 10, joker 25) |
+| `data/houseRules.ts` | `HOUSE_RULES` (20 keys, default first) and `meldRules(ctx)` → cardlib `MeldRules` |
+| `melding.ts` | Checking proposed melds: `resolveMeld` (card IDs, or a full layout when a joker could mean two things), `resolveMelds`, `fulfils` (melds ↔ contract parts) |
+| `index.ts` | The `hollywood` module |
+
+**Zones.** `stock` (hidden), `discard` (`top`, or `public` with `discardVisible: "all"`), `hand:<player>` (owner), and one public zone per meld on the table, `meld:<n>`, owned by the player who laid it and holding its layout (joker meanings) in zone data. The layout is authoritative for drawing a meld; the zone's card order is kept in run order where cheap, not guaranteed.
+
+**Steps.** `deal` (auto: 10 each from the dealer's left, turn one card), `play` (turns, with a `phase` in step data: `draw` then `play`), `score` (auto). `roundStart` gathers every card back into the stock, removes the meld zones and resets per-player data (`melded`, `buys`).
+
+**A turn.** Draw phase: `takeDiscard` or `drawStock`. `drawStock` opens a `buy` reaction for the eligible players (not the player in turn, not whoever threw the card, within `maxBuysPerRound`, `buyAfterMeld`); when it closes, the player in turn takes the stock card first, then the nearest buyer after them takes the discard plus a penalty card. Play phase: `meld` (free-form `{ melds: [...] }`, offered only when the solver finds a way; its hint is a solution, valid under all house rules), `layOff` / `swapJoker` (listed payloads), `newMeld` (house rule), then `discard` (listed: not the card just taken, unless it's the only one; not the last card when going out by discarding isn't allowed) or `endTurn` (when nothing may be thrown). Going out (empty hand after any action) ends the step.
+
+**Stock.** An empty stock is refilled from the discard pile minus its top. When a turn starts and the stock can't give a card even then (or `stockEmpty: "endRound"` and it's empty), the round ends with nobody out (`roundStuck`).
+
+**Scoring and end.** Penalty points for cards in hand; the player who went out scores 0 − `goOutBonus`. Six rounds; ranking by lowest total, ties shared or broken by the last rounds (`tieBreak`).
+
+**View extras.** `contract` (round, parts, distinct suits, whole hand), `phase`, `melded` and `buys` per player, `lastDiscarder`, `wentOut`. Hands stay private; melds and the discard top are public.
+
+**Events.** `melded`, `laidOff`, `bought`, `jokerSwapped`, `stockRefilled`, `wentOut`, `roundStuck` (all about public cards).
+
+**Tests.** `hollywood.test.ts` (one `describe` per rule ID, every house rule in default and alternative, full 6-round games for 4, 5 and 6 players with replay, move-by-move invariants); `specSync.test.ts` (docs ↔ data); `__tests__/harness.ts` stacks tables by card code (`rig`) and plays whole games with simple deterministic players (`playGreedy`) until the Phase 5 bots exist.
 
 ## 4. Network (design; ported in Phase 6)
 

@@ -667,14 +667,14 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 1 — Hollywood rules spec and owner review
-**Status:** ⬜ · **Depends on:** 0 (docs only; can start immediately) · **🧑 Needs:** the owner answers `OPEN_QUESTIONS.md`
+**Status:** ✅ Done 2026-12-21 (owner accepted all proposed defaults) · **Depends on:** 0 (docs only; can start immediately) · **🧑 Needs:** the owner answers `OPEN_QUESTIONS.md`
 
-- [ ] `docs/rules/hollywood/RULES_SPEC.md` in our own words with rule IDs (`R-HW-…`): components, setup, turn structure, the 6 contracts as a data table, buying, melding, laying off, jokers, aces, going out, round 6, scoring table, stock exhaustion, dealer rotation, end and ranking; rulebook-style worked examples (at least: a legal/illegal joker set; a run with a high and a low ace; a buy contested by two players; a round-6 go-out; a scoring example)
-- [ ] `docs/rules/hollywood/OPEN_QUESTIONS.md` from §9c (one section per OQ: question, options, proposed default, owner's answer), ending with the **house-rule key table** (key, type, allowed values, default, OQ id) in the format brew's spec-sync tests parse
-- [ ] Compare with public descriptions of Hollywood/contract rummy; list the differences as extra OQs or alternative values
-- [ ] 🧑 Owner answers every OQ (or accepts the defaults)
-- [ ] Encode the data in `packages/games/src/hollywood/data/` (`contracts.ts`, `penalties.ts`, `deck.ts`) + house-rule defaults + Zod schema
-- [ ] Spec-sync tests: contract table, card counts 6-7-8-9-9-10, penalty table, deck size, house-rule table ↔ code
+- [x] `docs/rules/hollywood/RULES_SPEC.md` in our own words with rule IDs (`R-HW-…`): components, setup, turn structure, the 6 contracts as a data table, buying, melding, laying off, jokers, aces, going out, round 6, scoring table, stock exhaustion, dealer rotation, end and ranking; rulebook-style worked examples (at least: a legal/illegal joker set; a run with a high and a low ace; a buy contested by two players; a round-6 go-out; a scoring example)
+- [x] `docs/rules/hollywood/OPEN_QUESTIONS.md` from §9c (decision table: question, decision, where it lives), ending with the **house-rule key table** (key, values, default, OQ id) that the spec-sync tests parse
+- [x] Compare with public descriptions of Hollywood/contract rummy (done 2026-12-21, see PROGRESS: sources verification); differences became alternative values
+- [x] 🧑 Owner answers every OQ (or accepts the defaults) — all defaults accepted 2026-12-21
+- [x] Encode the data in `packages/games/src/hollywood/data/` (`contracts.ts`, `penalties.ts`, `houseRules.ts`). No `deck.ts` (cardlib's `standardDeck`) and no Zod schema (the engine's `resolveHouseRules` checks values against the house-rule metadata): see §12, 2026-12-21
+- [x] Spec-sync tests (`hollywood/specSync.test.ts`): contract table and card counts 6-7-8-9-9-10, penalty table, house-rule table ↔ code (keys, values, defaults, OQ), decision table ↔ keys; deck size in the setup tests
 
 **Acceptance:** every OQ answered; data encoded and spec-sync-tested; no copied rule text.
 
@@ -730,17 +730,18 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 4 — Hollywood game module
-**Status:** ⬜ · **Depends on:** 1, 3
+**Status:** ✅ Done 2026-12-21 · **Depends on:** 1, 3
 
-- [ ] Setup per R-HW-SETUP: decks, jokers (HW-1), shuffle, deal 10 each from the dealer's left, turn the first discard (HW-2), dealer/start (HW-24)
-- [ ] Turn: draw (stock or discard) → claim window when the stock is chosen (R-HW-BUY, HW-10…HW-14) → meld / lay off → discard; go out (HW-4)
-- [ ] Contract melding per round (HW-6…HW-9); lay off on any meld after own contract (HW-8, HW-9); jokers (HW-15…HW-21)
-- [ ] Round 6 rules (R-HW-R6, HW-5)
-- [ ] Stock exhaustion (HW-23)
-- [ ] Round end scoring (R-HW-OUT), per-round log, dealer rotation; game end and ranking (R-HW-END, HW-27, HW-28)
-- [ ] `view` hook: round, contract, who has melded, buys this round, current window (who answered, not what), round scores
-- [ ] Every house-rule key implemented with ≥ 1 test for default and alternative
-- [ ] Scripted rule tests named after rule IDs, incl. all RULES_SPEC examples; a full 6-round scripted game for 4, 5 and 6 players
+- [x] Setup per R-HW-SETUP: decks, jokers (HW-1), shuffle, deal 10 each from the dealer's left, turn the first discard (HW-2), dealer/start (HW-24)
+- [x] Turn: draw (stock or discard) → buy reaction when the stock is chosen (R-HW-BUY, HW-10…HW-14) → meld / lay off → discard; go out (HW-4)
+- [x] Contract melding per round (HW-6…HW-9); lay off on any meld after own contract (HW-8, HW-9); jokers (HW-15…HW-21)
+- [x] Round 6 rules (R-HW-R6, HW-5)
+- [x] Stock exhaustion (HW-23; the round also ends when the stock can't give a card even after reshuffling, so one card can't circulate forever)
+- [x] Round end scoring (R-HW-OUT), per-round log, dealer rotation; game end and ranking (R-HW-END, HW-27, HW-28)
+- [x] `view` hook: round, contract, phase, who has melded, buys this round, last discarder, who went out (who answered a buy shows in the engine's reaction view)
+- [x] Every house-rule key implemented with ≥ 1 test for default and alternative (a test checks the list against `HOUSE_RULES`)
+- [x] Scripted rule tests named after rule IDs, incl. the RULES_SPEC examples; full 6-round games for 4, 5 and 6 players with replay check; move-by-move invariants
+- [x] Found on the way: round 6's whole-hand solver took up to 12 s on big hands; two prunings in cardlib bring the worst case to ~21 ms (perf test added)
 
 **Acceptance:** a full Hollywood game plays end-to-end through the engine API in tests; every rule ID and content ID is named in a test.
 
@@ -936,7 +937,7 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 |---|---|---|
 | Phase 0 | Create the GitHub repo (✅ 2026-12-20, `mattiassjobergconsidse/cards`, nested repo removed); set Pages source to GitHub Actions; title: **Cards** (en) / **Kort** (sv); Pages source = GitHub Actions ✅ 2026-12-20 | ✅ |
 | Phase 0 | Add TURN secrets to the new repo (brew's Metered credentials can be reused) | ✅ 2026-12-20 (owner) |
-| Phase 1 | Answer `docs/rules/hollywood/OPEN_QUESTIONS.md` (or accept defaults) | ⬜ |
+| Phase 1 | Answer `docs/rules/hollywood/OPEN_QUESTIONS.md` (or accept defaults) | ✅ 2026-12-21 (all defaults accepted) |
 | Phase 8 | Approve the style board (felt, card faces, back, joker) | ⬜ |
 | Phase 11 | Sign off after a real play session | ⬜ |
 | Phase 12 | Run the real-device test script with 4–6 phones | ⬜ |
@@ -950,3 +951,6 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ## 12. Plan change requests
 
 *Agents append proposals here (date, phase, proposal, reason). The owner accepts or rejects them by editing the plan.*
+
+- **2026-12-21, Phase 1:** drop `hollywood/data/deck.ts` and the Zod house-rule schema. *Reason:* cardlib's `standardDeck({ decks, jokers })` already builds the deck (its size is tested in the setup tests), and the engine's `resolveHouseRules` already rejects unknown keys and values outside each rule's `values`. Applied; revert by adding them back if the lobby needs a schema of its own (Phase 6).
+- **2026-12-21, Phase 4:** a `meld` is offered only when the contract solver finds a way to lay down; a meld that can't exist is refused as `ACTION_NOT_ALLOWED` before its payload is checked. *Reason:* the solver is exact, so this loses nothing, and the UI can grey out "lay down" from `legalActions`. Applied.

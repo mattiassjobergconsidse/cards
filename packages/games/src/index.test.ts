@@ -1,8 +1,21 @@
+import { createGame } from "@cards/engine";
 import { describe, expect, it } from "vitest";
-import { GAMES_ENGINE_API } from "./index";
+import { createRegistry, GAME_IDS, GAMES, HOLLYWOOD, hollywood } from ".";
 
 describe("@cards/games", () => {
-  it("is wired into the workspace", () => {
-    expect(GAMES_ENGINE_API).toBe(1);
+  it("lists the playable games", () => {
+    expect(GAME_IDS).toEqual([HOLLYWOOD]);
+    expect(GAMES).toEqual([hollywood]);
+  });
+
+  it("builds a registry that can start every game", () => {
+    const registry = createRegistry();
+    for (const game of GAMES) {
+      const players = Array.from({ length: game.players.min }, (_, i) => ({
+        id: `p${i}`,
+        name: `P${i}`,
+      }));
+      expect(createGame({ game: game.id, players }, registry, "seed").status).toBe("playing");
+    }
   });
 });

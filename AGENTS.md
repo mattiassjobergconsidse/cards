@@ -113,6 +113,8 @@ Also, by design (code review, not a script):
 - **Test a game with random play first:** `packages/engine/src/__tests__/play.ts` (`playRandom`, `allMoves`) and the checks in `properties.test.ts` find stuck states and leaks quickly; the test game `miniCards` shows every engine feature in use.
 - **After any rule change, run a simulation** (from Phase 5: `pnpm sim`). A violation prints the game seed, which reproduces it exactly.
 - **New prompts and steps need bot support**, or simulations stall.
+- **Make every round end.** A game must not be able to loop forever on legal moves (Hollywood: the round ends when the stock can't give a card, so one discard can't circulate). Random or greedy whole-game tests find such loops.
+- **Offer a free-form action only when it can succeed**, with a hint holding a valid payload (Hollywood's `meld`); bots send the hint as is, so test that it passes under every house rule.
 
 ## 7b. Network and app rules of thumb (from Phase 6/7 on; brew lessons)
 
@@ -130,7 +132,7 @@ Also, by design (code review, not a script):
 1. Write `docs/rules/<game>/RULES_SPEC.md` and `OPEN_QUESTIONS.md` (our own words; every ambiguity a house rule with a default).
 2. Create `packages/games/src/<game>/` exporting a `GameModule` (`PLAN.md` §5.4): data tables in `data/`, steps, actions, house-rule metadata, round/game end, `view` hook.
 3. Reuse `@cards/cardlib` for decks, values and melds; add generic helpers there rather than in the game.
-4. ≥ 1 test per rule ID and per house-rule value; a scripted full game; a simulation run with bots.
+4. ≥ 1 test per rule ID and per house-rule value; a scripted full game; a simulation run with bots. Stack a table by card code rather than hunting for seeds (see `packages/games/src/hollywood/__tests__/harness.ts`, `rig`), and add a spec-sync test for the rules tables.
 5. Register the module in `packages/games/src/index.ts` (`GAME_IDS` and the registry list).
 
 ## 9. Hard rules

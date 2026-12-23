@@ -196,6 +196,98 @@ function* runs(
   }
 }
 
+// ── Whole-hand pruning ────────────────────────────────────────────────────────
+
+/** Could a natural of this rank still be in some set, using only what's left? */
+function setPossible(pool: Pool, rank: Rank, min: number, rules: MeldRules): boolean {
+  const counts = SUITS.map((s) => available(pool, s, rank));
+  const naturals = rules.duplicatesInSets
+    ? counts.reduce((a, b) => a + b, 0)
+    : counts.filter((n) => n > 0).length;
+  const jokers = Math.min(pool.jokers.length, rules.maxJokersPerSet ?? Number.POSITIVE_INFINITY);
+  return naturals >= Math.max(1, rules.minNatural) && naturals + jokers >= min;
+}
+
+/** Could this natural still be in some run of `min`..`min + 3` cards, using only what's left? */
+function runPossible(pool: Pool, suit: Suit, rank: Rank, min: number, rules: MeldRules): boolean {
+  const lo = rules.aceLow ? 1 : 2;
+  const hi = rules.aceHigh ? 14 : 13;
+  const maxJ = Math.min(pool.jokers.length, rules.maxJokersPerRun ?? Number.POSITIVE_INFINITY);
+  const positions = rank === 1 ? [1, 14].filter((r) => r >= lo && r <= hi) : [rank];
+  for (const at of positions)
+    for (let length = min; length <= min + 3; length++)
+      for (
+        let start = Math.max(lo, at - length + 1);
+        start <= at && start + length - 1 <= hi;
+        start++
+      ) {
+        let jokers = 0;
+        let naturals = 0;
+        let ok = true;
+        let prevJoker = false;
+        for (let r = start; r < start + length && ok; r++) {
+          if (available(pool, suit, rankAt(r)) > 0) {
+            naturals++;
+            prevJoker = false;
+          } else {
+            jokers++;
+            ok = jokers <= maxJ && (rules.jokersAdjacent || !prevJoker);
+            prevJoker = true;
+          }
+        }
+        if (ok && naturals >= Math.max(1, rules.minNatural)) return true;
+      }
+  return false;
+}
+
+/**
+ * A quick necessary condition when the whole hand must be used: every natural
+ * card left must fit in at least one meld of a kind the remaining parts allow,
+ * counting only the cards left (ignoring that melds compete for them). Skipped
+ * with missing cards or wrapping runs, where it isn't worth the care.
+ */
+function allCoverable(pool: Pool, parts: readonly ContractPart[], rules: MeldRules): boolean {
+  if (pool.phantoms > 0 || rules.wrap) return true;
+  const setMin = Math.min(...parts.filter((p) => p.kind === "set").map((p) => p.min));
+  const runMin = Math.min(...parts.filter((p) => p.kind === "run").map((p) => p.min));
+  for (const [key, ids] of pool.naturals) {
+    if (ids.length === 0) continue;
+    const suit = key[0] as Suit;
+    const rank = Number(key.slice(1)) as Rank;
+    const inSet = Number.isFinite(setMin) && setPossible(pool, rank, setMin, rules);
+    if (!inSet && !(Number.isFinite(runMin) && runPossible(pool, suit, rank, runMin, rules)))
+      return false;
+  }
+  // Jokers need a meld too, but any meld can take one when the limits allow; leave that to the search.
+  return remaining(pool) <= capacity(pool, parts, rules);
+}
+
+/**
+ * The most cards the parts could hold between them: a set at most all
+ * naturals of one rank plus its jokers, a run at most one card per rank
+ * position of a suit (an ace at both ends) plus its jokers. A loose bound.
+ */
+function capacity(pool: Pool, parts: readonly ContractPart[], rules: MeldRules): number {
+  let bestSet = 0;
+  for (const rank of RANKS) {
+    const counts = SUITS.map((s) => available(pool, s, rank));
+    const n = rules.duplicatesInSets
+      ? counts.reduce((a, b) => a + b, 0)
+      : counts.filter((c) => c > 0).length;
+    bestSet = Math.max(bestSet, n);
+  }
+  let bestRun = 0;
+  for (const suit of SUITS) {
+    let n = RANKS.filter((r) => available(pool, suit, r) > 0).length;
+    if (rules.aceLow && rules.aceHigh && available(pool, suit, 1) > 0) n++;
+    bestRun = Math.max(bestRun, n);
+  }
+  const jokers = pool.jokers.length;
+  const setJ = Math.min(jokers, rules.maxJokersPerSet ?? Number.POSITIVE_INFINITY);
+  const runJ = Math.min(jokers, rules.maxJokersPerRun ?? Number.POSITIVE_INFINITY);
+  return parts.reduce((sum, p) => sum + (p.kind === "set" ? bestSet + setJ : bestRun + runJ), 0);
+}
+
 // ── Search ────────────────────────────────────────────────────────────────────
 
 /**
@@ -259,6 +351,10 @@ function search(
           : SUITS.indexOf(prevMeld.suit);
     const key = signature(i, lower);
     if (failed.has(key)) return false;
+    if (contract.useAllCards && !allCoverable(pool, parts.slice(i), rules)) {
+      failed.add(key);
+      return false;
+    }
     const found = solveFrom(i, part, lower);
     if (!found) failed.add(key);
     return found;

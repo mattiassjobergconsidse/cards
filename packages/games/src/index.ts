@@ -1,7 +1,17 @@
-/** @cards/games: Game modules (PLAN.md §5.4). Hollywood arrives in Phase 4. */
+/** @cards/games: the game modules (PLAN.md §5.4). */
 import { CARDLIB_ENGINE_API } from "@cards/cardlib";
+import { buildRegistry, type GameModule, type Registry } from "@cards/engine";
+import { hollywood } from "./hollywood";
 
-/** IDs of the playable game modules (Hollywood arrives in Phase 4). */
-export const GAME_IDS: readonly string[] = [];
+export { HOLLYWOOD, hollywood } from "./hollywood";
+
+/** All playable game modules. */
+export const GAMES: readonly GameModule[] = [hollywood];
+
+/** IDs of the playable game modules. */
+export const GAME_IDS: readonly string[] = GAMES.map((g) => g.id);
+
+/** The registry the app and the bots use. */
+export const createRegistry = (): Registry => buildRegistry(GAMES);
 
 export const GAMES_ENGINE_API = CARDLIB_ENGINE_API;

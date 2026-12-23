@@ -104,3 +104,22 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - Performance: the first version took up to 8 s in `missingCards`; four proved-safe cuts (size bound, placeholders only where no real card, one order for identical parts, failure memo) brought `findContract` to median 0.09 ms / max 25 ms and `missingCards` to median 0.8 ms for rounds 1–5. With `useAllCards` (round 6) `missingCards` can still take ~1 s for 18-card hands: Phase 5's bots should use `findContract` there, or this gets optimised then.
 - The speed budget lives in `src/perf.test.ts`, timed with Node's clock declared locally (the purity check bans other clocks); no separate `pnpm perf` script until Phase 5 ports brew's.
 - The Hollywood rules and contracts used in tests are the *proposed* defaults (`src/__tests__/fixtures.ts`); the real data moves into the Hollywood module after Phase 1.
+
+## 2026-12-21 — Phases 1 and 4 (Hollywood rules and game module)
+
+**Done**
+- Phase 1: `docs/rules/hollywood/RULES_SPEC.md` (rule IDs, contract and penalty tables, worked examples) and `OPEN_QUESTIONS.md` (all 29 decisions, owner accepted the defaults; house-rule table). Data in `packages/games/src/hollywood/data/` (`contracts.ts`, `penalties.ts`, `houseRules.ts`). Spec-sync tests compare the tables with the data; planting a wrong joker penalty or a wrong default makes them fail.
+- Phase 4: the `hollywood` module (setup, deal, draw, buying as a reaction, contract melds, laying off, jokers incl. the swap house rule, round 6, stock refills, scoring, ranking, view extras) registered in `@cards/games` (`GAMES`, `GAME_IDS`, `createRegistry`). Architecture in `docs/ARCHITECTURE.md` §3c.
+- Tests: 75 in games (222 in the repo): one `describe` per rule ID, every house-rule key in default and alternative (a test checks the list is complete), full six-round games for 4, 5 and 6 players with replay, move-by-move invariants (conservation, hidden hands, buy limits). Planted bugs (wrong buyer order, discarder allowed to buy back, round 6 not needing the whole hand) are all caught.
+- `pnpm check` green: statements 98.5 %, branches 95.2 %, functions 100 %.
+
+**Found and fixed on the way**
+- Round 6's whole-hand solver took up to 12 s per move once buying made hands big. Two prunings in cardlib (every card left must still fit some meld; the melds left must be able to hold all cards) bring the worst case to ~21 ms; a new perf test covers clustered and near-miss hands of up to 24 cards.
+- A round could go on forever when everyone had laid down and one card went round the table with an empty stock. The rule now reads: the round ends when a turn starts and the stock can't give a card even after reshuffling (RULES_SPEC R-HW-STOCK and HW-23 updated to say so).
+
+**Deviations / notes**
+- No `deck.ts` and no Zod house-rule schema: cardlib's `standardDeck` and the engine's `resolveHouseRules` cover them (PLAN §12).
+- `meld` is offered only when the contract can be laid down; an impossible meld is refused as `ACTION_NOT_ALLOWED` (PLAN §12).
+- With unlimited buys (the default) simple players can bloat their hands; the test players stop buying at 14 cards. Phase 5's `HollywoodBot` should weigh buys properly, and the simulation report should show buys per round.
+- After a joker swap, the meld zone's card order no longer follows the run; UIs draw melds from the layout in zone data.
+

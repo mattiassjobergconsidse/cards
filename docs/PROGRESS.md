@@ -219,3 +219,25 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - Use `<Hand>`, `<Pile>`, `<Meld>`, `<ContractBadge>`, `<OpponentSeat>`, `<ScoreSheet>` as they are; `Meld` takes `standsFor` for jokers (from cardlib's `PlacedCard`).
 - Hook the sounds to game events (`playSound("draw")` etc.); motion per STYLE_GUIDE §7.
 
+## 2026-12-24 — Phase 9 (game UI: Hollywood turn play)
+
+**Done**
+- `GameScreen` takes over the host and join pages when the game starts; the lobby's placeholder status is gone.
+- The Hollywood table (phone portrait first): opponents with cards, scores, *utlagd* and turn marks; the contract badge; stock and discard pile (tap to take); the buy question for the others (*Köp* / *Passa*, countdown, who has answered); the melds on the table grouped by player with joker meanings; the status line ("Du är på tur – …", "Bo spelar", "Väntar på köpfrågan …"); action buttons; the hand with sort (*Färg* / *Valör*) and drag to reorder (sent as `arrange`).
+- Meld builder: make melds from selected cards or take the engine's suggestion, a ✓ per contract part, a chooser when a joker could mean two things, *Lägg ut*. Also used for new melds after the contract (house rule).
+- Lay off and joker swap: select a card, the melds it fits light up, tap one (a chooser for low/high end or swap when both apply). Discard (one selected card), end turn, going out.
+- Announcements (read out by screen readers) and sounds from events: bought, melded, laid off, went out, stock rebuilt, round started, your turn; cards that arrive slide in, the discard lands; *less motion* fades instead.
+- A score sheet on demand and a simple winner line when the game ends (Phase 10 makes the round and game ends proper).
+- `GenericTable` and `PromptSheet` for games without their own table and for engine prompts.
+- Tests: 447 unit tests in the repo (the table model against real games: drawing, buy question, discards, the engine's suggestion as drafts laid down for real, joker layouts, the checklist with distinct suits and lengths, lay-off targets). Playwright: 43 tests on three profiles, new: a whole round played by four tabs through the UI (1.2 min; ~30 draws, 60 buy answers, 3 contracts, 10 lay-offs, 30 discards), a buy going through, layout at 360×640 and 820×1180, sorting and the score sheet. A planted bug (drawing always allowed) was caught.
+
+**Found and fixed on the way**
+- The hand fan reached 15 px past a 360 px screen (the tilt at its ends): the fan now keeps room for it.
+- "du drog från högen": sentences about yourself now start with a capital.
+- The game's action buttons are a little smaller so the hand stays in view on a small phone.
+
+**Deviations / notes**
+- Lay-off is tap-based, not drag (PLAN §12).
+- The full-round e2e test sets the house rule *När draghögen tar slut → Omgången tar slut* (through the lobby UI), so the round ends without depending on someone going out; it runs on the desktop profile only (`@long`).
+- Tested with 4 players; 5 and 6 use the same layout (the opponents row scrolls sideways if needed).
+

@@ -137,7 +137,59 @@
   }
 }
 
-/* Less motion: cards move without sliding. */
+/* The game's action buttons are a little smaller, so the hand stays in view on a small phone. */
+.game-actions button {
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
+  font-size: 1rem;
+}
+
+/* Cards arriving (drawn, bought, laid down, discarded): a short slide and settle. */
+@keyframes card-arrive {
+  from {
+    opacity: 0;
+    translate: 0 -40px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes card-drop {
+  from {
+    opacity: 0;
+    scale: 1.25;
+    rotate: -8deg;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.card-arrive {
+  animation: card-arrive 320ms ease-out both;
+}
+.card-drop {
+  animation: card-drop 260ms ease-out both;
+}
+.feed-line {
+  animation: fade-in 200ms ease-out both;
+}
+
+/* Less motion: cards appear in place, nothing slides. */
 .reduce-motion [data-testid="hand"] li {
   transition: none;
+}
+.reduce-motion .card-arrive,
+.reduce-motion .card-drop {
+  animation: fade-in 200ms ease-out both;
 }

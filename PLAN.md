@@ -803,19 +803,20 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 9 — Game UI: Hollywood turn play
-**Status:** ⬜ · **Depends on:** 4, 7, 8
+**Status:** ✅ Done 2026-12-24 · **Depends on:** 4, 7, 8
 
-- [ ] Table layout per STYLE_GUIDE (phone portrait first, then tablet/desktop): opponents, piles, table melds, own hand, contract badge, status line ("Annas tur", "Du är på tur")
-- [ ] Draw from stock / take discard, driven by legal actions
-- [ ] Claim window: *Köp* / *Passa* bar with countdown for others; "x has answered"; result announcement; the buyer's two cards animate in
-- [ ] Meld builder: select cards, solver suggestions, contract checklist, confirm; joker meaning chooser when ambiguous
-- [ ] Lay off: tap/drag a card onto a meld; legal targets highlighted, others dimmed
-- [ ] Discard; going out (incl. round 6 whole-hand meld)
-- [ ] Hand sorting buttons (suit / rank) + drag reorder (`arrange`)
-- [ ] Event-driven animations (deal, draw, buy, meld, lay off, discard); waiting state for other players' turns
-- [ ] Prompt sheet for any remaining prompt kinds
+- [x] Table layout per STYLE_GUIDE (phone portrait first, then tablet/desktop): opponents, piles, table melds, own hand, contract badge, status line ("Annas tur", "Du är på tur")
+- [x] Draw from stock / take discard, driven by legal actions
+- [x] Claim window: *Köp* / *Passa* bar with countdown for others; "x has answered"; result announcement; the buyer's two cards animate in
+- [x] Meld builder: select cards, solver suggestions, contract checklist, confirm; joker meaning chooser when ambiguous
+- [x] Lay off: tap/drag a card onto a meld; legal targets highlighted, others dimmed
+- [x] Discard; going out (incl. round 6 whole-hand meld)
+- [x] Hand sorting buttons (suit / rank) + drag reorder (`arrange`)
+- [x] Event-driven animations (deal, draw, buy, meld, lay off, discard); waiting state for other players' turns
+- [x] Prompt sheet for any remaining prompt kinds
 
 **Acceptance:** a full round is playable by 4–6 players on phones from 360×640 to tablet without layout breakage; every button comes from legal actions.
+*Checked 2026-12-24: Playwright plays a whole round with four tabs through the UI only (draws, buy answers, contracts laid down with the builder's suggestion, lay-offs, discards) until round 2 begins; the table fits 360×640 and 820×1180 with no sideways overflow; a buy goes through; every button is derived from the player's legal actions (`game/hollywood/model.ts`, unit-tested against real games). Lay-off is by tap (card, then meld), not drag: see §12.*
 
 ---
 
@@ -973,6 +974,8 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 ## 12. Plan change requests
 
 *Agents append proposals here (date, phase, proposal, reason). The owner accepts or rejects them by editing the plan.*
+
+- **2026-12-24, Phase 9:** laying off is tap-based (select a card, tap a highlighted meld; a chooser appears when the card fits both ends or can swap a joker) instead of dragging a card onto a meld. *Reason:* the hand already uses drag for reordering, and on a phone a drag from the fan up to a small meld is easy to miss; tapping works the same with a keyboard and a screen reader. Dragging onto melds can come with Phase 11b's motion work if wanted.
 
 - **2026-12-24, Phase 8:** four looks instead of one: **S · Svensk klassisk** (default; our own deck in the style of the classic Swedish pattern, from the owner's reference photos) plus A *Klassisk klubb*, B *Midnattsblå* and C *Köksbordet*, selectable in the settings like brew's looks. New Phase 11b *Visual polish* (owner request) makes cards and UI more lifelike after the game UI exists. Applied.
 

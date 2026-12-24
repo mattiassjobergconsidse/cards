@@ -7,10 +7,12 @@ import { type LobbyView, parseJoinFragment } from "@cards/protocol";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { PlayerForm } from "../components/PlayerForm";
 import { Notice, Panel } from "../components/ui";
+import { GameScreen } from "../game/GameScreen";
 import { useT } from "../i18n";
 import { LobbyScreen } from "../lobby/LobbyScreen";
 import { href } from "../router";
 import { netModeFrom } from "../session/config";
+import { useInGame } from "../session/hooks";
 import {
   joinedRoom,
   loadProfile,
@@ -28,6 +30,7 @@ export function JoinPage({ params }: { params: URLSearchParams }): ReactNode {
   const room = parseJoinFragment(`/join?r=${params.get("r") ?? ""}&k=${params.get("k") ?? ""}`);
   const [busy, setBusy] = useState(false);
   const mine = session && room && session.room.roomId === room.roomId ? session : null;
+  const inGame = useInGame(mine?.client ?? null);
   // A reload of a page that had joined rejoins on its own: no form, so no peek.
   const autoJoin = !!room && joinedRoom() === room.roomId && !!loadProfile().name;
 
@@ -81,6 +84,8 @@ export function JoinPage({ params }: { params: URLSearchParams }): ReactNode {
     const profile = loadProfile();
     if (joinedRoom() === room.roomId && profile.name) join(profile);
   });
+
+  if (mine && inGame) return <GameScreen session={mine} />;
 
   let content: ReactNode;
   if (!room)

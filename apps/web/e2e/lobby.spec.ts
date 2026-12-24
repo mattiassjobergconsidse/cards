@@ -38,11 +38,12 @@ test("four tabs make a Hollywood room, the host sets it up and starts", async ({
   await expect(start).toBeEnabled();
   await start.click();
 
-  // Every tab sees the started game; Cyrillia dealt, so Di (on her left) plays first.
-  for (const p of [a, b, c, d]) {
-    await expect(p.getByRole("heading", { name: "Spelet har börjat!" })).toBeVisible();
-    await expect(p.getByTestId("game-status")).toContainText("Omgång 1 · Di spelar");
+  // Every tab moves to the game table; Cyrillia dealt, so Di (on her left) plays first.
+  for (const p of [a, b, c]) {
+    await expect(p.getByTestId("contract")).toContainText("Omgång 1 av 6");
+    await expect(p.getByTestId("status")).toHaveText("Di spelar");
   }
+  await expect(d.getByTestId("status")).toContainText("Du är på tur");
 });
 
 test("a computer player fills a seat; seats can be reordered", async ({ context }) => {

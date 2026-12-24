@@ -78,3 +78,8 @@ export function useT(): { lang: Language; t: Translate } {
 export function hasKey(key: string): key is StringKey {
   return Object.hasOwn(sv, key);
 }
+
+/** The text with its first letter in upper case ("du drog …" → "Du drog …"). */
+export function capitalize(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+}

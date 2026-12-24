@@ -45,6 +45,7 @@ export function Hand({
   onToggle,
   onReorder,
   label,
+  fresh,
 }: {
   cards: readonly HandCard[];
   selected?: ReadonlySet<string>;
@@ -55,6 +56,8 @@ export function Hand({
   onToggle?: (id: string) => void;
   onReorder?: (ids: string[]) => void;
   label?: string;
+  /** Cards that just arrived (drawn, bought): they slide in. */
+  fresh?: ReadonlySet<string>;
 }): ReactNode {
   const { t } = useT();
   const box = useRef<HTMLDivElement>(null);
@@ -70,7 +73,8 @@ export function Hand({
   }, []);
 
   const ids = cards.map((c) => c.id);
-  const spacing = handSpacing(cards.length, cardWidth, width);
+  // A tilted fan reaches further out at its ends: keep room for that.
+  const spacing = handSpacing(cards.length, cardWidth, width - (fan ? cardWidth * 0.5 : 0));
   const total = cardWidth + spacing * Math.max(0, cards.length - 1);
   const from = drag ? ids.indexOf(drag.id) : -1;
   const to = drag ? slotAtX(from * spacing + drag.dx, cards.length, spacing) : -1;
@@ -102,7 +106,7 @@ export function Hand({
   };
 
   return (
-    <div ref={box} className="w-full" data-testid="hand">
+    <div ref={box} className="w-full overflow-x-clip py-1" data-testid="hand">
       <ul
         aria-label={label ?? t("hand.label", { count: cards.length })}
         className="relative m-0 mx-auto list-none p-0"
@@ -120,7 +124,7 @@ export function Hand({
           return (
             <li
               key={c.id}
-              className="absolute top-0 transition-transform duration-150"
+              className={`absolute top-0 transition-transform duration-150 ${fresh?.has(c.id) ? "card-arrive" : ""}`}
               style={{
                 left: dragging ? from * spacing + (drag?.dx ?? 0) : i * spacing,
                 transform: `translateY(${lift + sag - (isSel ? lift : 0)}px) rotate(${tilt}deg)`,

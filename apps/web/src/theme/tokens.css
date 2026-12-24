@@ -23,8 +23,10 @@
   /* Text and accents */
   --cream-100: #f7f2e6;
   --cream-300: #e2d8c2;
+  --brass-300: #ecca7a;
   --brass-400: #e0b85a;
   --brass-700: #8a6a24;
+  --ok-400: #5fd08a;
 
   /* Typography (system fonts until Phase 8 picks self-hosted ones) */
   --font-display: "Georgia", "Times New Roman", serif;

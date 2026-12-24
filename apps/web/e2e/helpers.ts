@@ -1,0 +1,48 @@
+/**
+ * Shared steps for the browser tests (ported from brew): make a room, join
+ * it, get ready. All tabs live in one browser context: the test transport is
+ * BroadcastChannel (`net=tabs`), which only reaches tabs of the same browser
+ * profile, so each "device" is its own tab with its own player token.
+ */
+import { type BrowserContext, expect, type Page } from "@playwright/test";
+
+export const NAMES = ["Ada", "Bo", "Cyrillia", "Di", "Eva", "Fred"] as const;
+
+/** The host picks a game and creates a room in a new tab; returns the tab and the join link. */
+export async function createRoom(
+  context: BrowserContext,
+  name = "Ada",
+): Promise<{ host: Page; link: string }> {
+  const host = await context.newPage();
+  await host.goto("./#/?net=tabs");
+  await host.getByRole("button", { name: "Skapa spel" }).click();
+  await host.getByRole("radio", { name: /Hollywood/ }).click();
+  await host.getByLabel("Ditt namn").fill(name);
+  await host.getByRole("button", { name: "Skapa spel" }).click();
+  const link = await host.getByRole("button", { name: "Kopiera länk" }).getAttribute("data-link");
+  return { host, link: link as string };
+}
+
+/** A player joins through the link in a new tab (and gets ready). */
+export async function join(
+  context: BrowserContext,
+  link: string,
+  name: string,
+  ready = true,
+): Promise<Page> {
+  const page = await context.newPage();
+  await page.goto(link);
+  await page.getByLabel("Ditt namn").fill(name);
+  await page.getByRole("button", { name: "Gå med" }).click();
+  if (ready) await page.getByRole("button", { name: "Jag är redo" }).click();
+  return page;
+}
+
+/** A Hollywood room with `players` tabs (the host first), everyone ready. */
+export async function fullRoom(context: BrowserContext, players = 4): Promise<Page[]> {
+  const { host, link } = await createRoom(context, NAMES[0]);
+  const pages = [host];
+  for (let i = 1; i < players; i++) pages.push(await join(context, link, NAMES[i] as string));
+  await expect(host.getByRole("heading", { name: `Spelare (${players} av 6)` })).toBeVisible();
+  return pages;
+}

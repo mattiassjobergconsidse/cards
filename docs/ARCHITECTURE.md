@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phases 0–6 done: tooling and CI/CD (Pages live), the game-agnostic engine (§3, with the additions for Vändåtta, Hjärter and Plump), the card library (§3b), the first game, Hollywood (§3c), computer players with the simulation, invariant checks and golden replays (§3d), and the network protocol and runtimes (§4), tested with whole games over an in-memory network. The UI is still a skeleton.
+> **Status:** Phases 0–7 done: tooling and CI/CD (Pages live), the game-agnostic engine (§3, with the additions for Vändåtta, Hjärter and Plump), the card library (§3b), the first game, Hollywood (§3c), computer players with the simulation, invariant checks and golden replays (§3d), the network protocol and runtimes (§4), tested with whole games over an in-memory network, and the app shell with the game picker and the lobby (§5). The game table is still a placeholder.
 
 ## 1. Big picture
 
@@ -183,11 +183,18 @@ Ported from brew (`PLAN.md` §6): a star around the host's device over a `Transp
 
 ## 5. Web app
 
-- **Routing:** hash-based (`apps/web/src/router.ts`, ported from brew unchanged): `#/`, `#/host`, `#/join`, `#/game`, `#/table`, `#/rules`, `#/history`, `#/gallery`; anything else is a 404 page. GitHub Pages has no SPA fallback, hence the hash.
-- **Phase 0 pages:** `HomePage` (title, a sketch of three fanned cards, *Skapa spel* / *Gå med i spel*) and `PlaceholderPage` for every other route, inside `Shell`. Swedish text inline until i18n is ported (Phase 7).
-- **Theme:** `src/theme/tokens.css` holds **temporary** tokens (felt greens, rail browns, card face, suit colours, brass accent, system fonts), mapped into Tailwind v4 utilities in `index.css` via `@theme inline`. The felt background is pure CSS gradients. Phase 8 replaces the tokens with the approved style guide's.
-- **Build ID:** `src/build.ts` reads `__CARDS_BUILD__`, injected by `vite.config.ts` (the commit in CI, one ID per dev-server start); the network hello uses it from Phase 6.
-- **Not yet ported:** service worker/PWA (Phase 7/12), i18n, settings, sound, session, lobby (Phase 7).
+Ported from brew's `apps/web` (Phase 7) and made game-generic.
+
+- **Routing:** hash-based (`router.ts`, brew's): `#/`, `#/host`, `#/join`, `#/game`, `#/table`, `#/rules`, `#/history`, `#/gallery`; GitHub Pages has no SPA fallback, hence the hash. `App.tsx` lazy-loads the host and join pages (they bring the engine and the network code); routes of later phases (rules, history, TV, gallery, table) show a placeholder page.
+- **Games** (`games.ts`): the registry (`createRegistry()` from `@cards/games`), each game's player range and house-rule metadata, and the rules a game *features* among the main settings (Hollywood: `jokers`). Nothing in the lobby is game-specific: names, descriptions and rule texts come from the dictionaries by key.
+- **Session** (`session/`): `session.ts` keeps the one network session outside React (`useSession()`): `startHosting` (a new room for the chosen game, or a resumed one from IndexedDB; the host's own UI is a client on a loopback, so host and players render the same lobby), `joinRoom`, `peekRoom` (the lobby before joining, for taken names), `watchRoom` (TV), host migration (`takeOverHosting`, `yieldHosting`). Computer players: `computerPlayers(roomId)` plugs `@cards/bots` `createBot(game, level, seed)` into the host's `botMove`, one brain per seat. `config.ts`: `net=tabs` (BroadcastChannel, for tests and development) or WebRTC with TURN from build-time env. `identity.ts`: the device's player token (per tab with `net=tabs`), the last name, the joined room. `prefs.ts`: the last settings per game (not the dealer), validated against the registry when read. `hooks.ts`: snapshots, wake lock, leave warning. `route.ts`: direct or TURN-relayed.
+- **Lobby** (`lobby/`): `LobbyScreen` (status, notices, invite, players, settings, house rules, start bar), `PlayerList` (seat order by drag or arrows, remove), `AddBot`, `SettingsPanel` (game, first dealer, time to answer a buy, featured rules), `HouseRulesPanel` (generated from the game's metadata; standard marked; *Reset to standard*), `InvitePanel` + `TvInvite` (QR, code, copy/share), `DiagnosticsPanel` (signaling, peers, routes, wake lock, build). Pure helpers in `model.ts` (rule values and labels, answer-time choices, `canStart`, links) and `reorder.ts`.
+- **i18n** (`i18n/`): typed sv/en dictionaries (Swedish default, choice in localStorage); tests check key and placeholder parity and that every game and rule has its texts. Keys: `game.<id>.name|blurb`, `hr.<id>.<rule>.title|help|<value>` (booleans use On/Off).
+- **Device settings** (`settings/settings.ts`): sound, vibration, less motion (also from the system setting; puts `reduce-motion` on `<html>`).
+- **PWA** (`pwa/`, `sw/sw.js`, `public/manifest.webmanifest`, `public/icons/`): brew's service worker, generated by the `cards-sw` Vite plugin with the build ID and the precache list (pages network-first, files cache-first); the update notice shows only outside a game; install offer on the start page.
+- **Theme:** `src/theme/tokens.css` holds **temporary** tokens (felt greens, rail browns, card face, suit colours, brass accent, system fonts), mapped into Tailwind v4 utilities in `index.css`. UI primitives in `components/ui.tsx`. Phase 8 replaces the tokens with the approved style guide's.
+- **Build ID:** `src/build.ts` reads `__CARDS_BUILD__` (the commit in CI, one ID per dev-server start); clients of another build are turned away ("version").
+- **Tests:** unit tests render components to static markup (`react-dom/server`) in Node; Playwright (`e2e/`) runs the built site on phone, iPhone and desktop profiles: four `net=tabs` tabs make a Hollywood room, change settings and house rules, and start; computer players, seat order, taken names, a reloaded host, the start page, offline start.
 
 ## 6. Quality gates
 

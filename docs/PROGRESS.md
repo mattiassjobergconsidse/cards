@@ -166,3 +166,22 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - The settings are validated with the engine's `resolveHouseRules` rather than a Zod schema per module (PLAN §12 already notes that the house-rule metadata replaces Zod schemas).
 - An open buy question gets its full time again after a host restart or takeover (simplest; the state has no clock).
 
+## 2026-12-24 — Phase 7 (app shell, game picker and lobby)
+
+**Done**
+- Ported brew's `apps/web` session, identity, prefs, hooks (wake lock, leave warning), connection route, i18n, device settings, PWA (service worker, manifest, update notice, install offer), QR code, invite and TV invite, diagnostics, player list with drag/arrow seat order, computer players, lobby screen, home, host and join pages. Names changed (`brygd` → `cards`); no player colours.
+- New: the game picker (every registry game with its player range and a one-line description), a game-generic settings panel (game, first dealer, time to answer a buy, featured rules — Hollywood's jokers) and a house-rules panel generated from the game module's metadata, with *Reset to standard*. All texts in sv and en, rule texts in our own words; the host's last settings per game are remembered on the device.
+- Computer players in the app: `@cards/bots` `createBot` behind the host's `botMove`.
+- Until the table (Phase 9) a started game shows "Round 1 · Di to play" on every device.
+- New app icons (two fanned cards on felt; placeholder until Phase 8).
+- Tests: 378 unit tests in the repo (web 44); `pnpm check` green (statements 97.6 %, branches 92.8 %, functions 98.6 %). Playwright: 8 tests × 3 device profiles = 24 passing, including the acceptance flow with four `net=tabs` tabs. Planted bugs caught: starting with a player not ready; a missing rule text.
+
+**Found and fixed on the way**
+- On a phone the lobby's sticky *Start* bar covered the last controls of the house-rules panel when they scrolled into view (found by the phone e2e profile). Selects and buttons in panels now keep room for the bar (`scroll-margin-bottom`). A page-wide `scroll-padding` was tried first; it moved the sticky bar itself and broke clicking *Start*.
+
+**Deviations / notes**
+- See PLAN §12 (2026-12-24, Phase 7): no colours; fewer device settings; rule texts in the dictionaries; featured rules.
+- Local e2e in this workspace used `PW_CHROMIUM_EXECUTABLE` (the config already supports it); on your machine run `pnpm --filter @cards/web exec playwright install chromium` once, then `pnpm e2e`.
+- The four-phone check on the deployed site (PLAN Phase 7 acceptance) is for the owner: create a Hollywood room on one phone, join with three, start.
+- The TV link opens a placeholder until Phase 10b.
+

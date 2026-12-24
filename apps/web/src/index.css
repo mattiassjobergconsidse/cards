@@ -16,8 +16,10 @@
   --color-suit-black: var(--suit-black);
   --color-cream-100: var(--cream-100);
   --color-cream-300: var(--cream-300);
+  --color-brass-300: var(--brass-300);
   --color-brass-400: var(--brass-400);
   --color-brass-700: var(--brass-700);
+  --color-ok-400: var(--ok-400);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-ui: var(--font-ui);
@@ -28,6 +30,15 @@
   body,
   #root {
     min-height: 100%;
+  }
+  /*
+   * Room for the lobby's sticky start bar: a control scrolled into view (by
+   * focus or find) stops above it instead of underneath. Not on the html
+   * element, which would also push the sticky bar itself around.
+   */
+  select,
+  details button {
+    scroll-margin-bottom: 9rem;
   }
   body {
     margin: 0;
@@ -43,6 +54,7 @@
     background-attachment: fixed;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Less motion: `html.reduce-motion` (settings.ts) — each animation (Phase 9 on) gets a calm variant. */
 }
 
 @layer components {

@@ -774,14 +774,15 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 7 — App shell, game picker and lobby (port)
-**Status:** ⬜ · **Depends on:** 6 · *Port:* brew `apps/web/src/{session,lobby,pages,components,i18n,settings,pwa}`
+**Status:** ✅ Done 2026-12-24 · **Depends on:** 6 · *Port:* brew `apps/web/src/{session,lobby,pages,components,i18n,settings,pwa}`
 
-- [ ] Port session, identity, router, i18n (sv/en, key-parity tests), settings, wake lock, beforeunload warning, diagnostics, QR/invite panel, TV invite, PWA service worker and update notice
-- [ ] Home: *Create game* (→ **game picker**: Hollywood now, more later, with player range and a one-line description) / *Join with code* / history / rules
-- [ ] Lobby: player list with seat order (drag), start player/dealer (random or chosen), Hollywood options (jokers, claim seconds), **house-rules panel** generated from the module's house-rule metadata (with *Reset to standard*), add computer players (host), *Start* enabled for 4–6 ready players
-- [ ] All new strings in sv + en
+- [x] Port session, identity, router, i18n (sv/en, key-parity tests), settings, wake lock, beforeunload warning, diagnostics, QR/invite panel, TV invite, PWA service worker and update notice
+- [x] Home: *Create game* (→ **game picker**: Hollywood now, more later, with player range and a one-line description) / *Join with code* / history / rules
+- [x] Lobby: player list with seat order (drag), start player/dealer (random or chosen), Hollywood options (jokers, claim seconds), **house-rules panel** generated from the module's house-rule metadata (with *Reset to standard*), add computer players (host), *Start* enabled for 4–6 ready players
+- [x] All new strings in sv + en
 
 **Acceptance:** on the deployed site, 4 devices (or tabs with `net=tabs`) can create and join a Hollywood lobby and start a game (the table may still be a placeholder).
+*Checked 2026-12-24 with four `net=tabs` tabs in Playwright (phone, iPhone and desktop profiles); the four-phone check on the deployed site is the owner's.*
 
 ---
 
@@ -953,6 +954,8 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ## 12. Plan change requests
 
 *Agents append proposals here (date, phase, proposal, reason). The owner accepts or rejects them by editing the plan.*
+
+- **2026-12-24, Phase 7:** no player colours, and only brew's device settings that card games use (sound, vibration, less motion; brew's art looks and scoring-story switch are left out). House-rule texts live in the web dictionaries as `hr.<game>.<rule>.title|help|<value>`, with a test that every rule and every non-boolean value of every game has them. A game may *feature* rules among the main settings (`apps/web/src/games.ts`; Hollywood: jokers); *Reset to standard* in the house-rules panel leaves those alone. Until the table exists (Phase 9) a started game shows the round and whose turn it is in the lobby page. Applied.
 
 - **2026-12-21, Phase 1:** drop `hollywood/data/deck.ts` and the Zod house-rule schema. *Reason:* cardlib's `standardDeck({ decks, jokers })` already builds the deck (its size is tested in the setup tests), and the engine's `resolveHouseRules` already rejects unknown keys and values outside each rule's `values`. Applied; revert by adding them back if the lobby needs a schema of its own (Phase 6).
 - **2026-12-24, Phase 6:** lobby settings carry no module `options` (no game has any yet); the game's house-rule metadata validates the house rules instead of a per-module Zod schema; settings are `{ game, houseRules, dealer, claimSeconds }` (brew's `startPlayer` became `dealer`, which card games use). Applied.

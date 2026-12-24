@@ -1,27 +1,72 @@
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
+import { type StringKey, useT } from "./i18n";
 import { HomePage } from "./pages/HomePage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { UpdateNotice } from "./pwa/PwaUi";
 import { type Route, useLocation } from "./router";
 
-/**
- * Phase 0: every route but home is a placeholder. The real pages arrive with
- * their phases (lobby 7, table 9–10, TV 10b, rules 11, gallery 8, history 10).
- * UI strings move into the sv/en dictionaries when i18n is ported (Phase 7).
- */
-const PLACEHOLDERS: Record<Exclude<Route, "home">, { title: string; note: string }> = {
-  host: { title: "Skapa spel", note: "Lobbyn byggs i fas 7." },
-  join: { title: "Gå med i spel", note: "Att gå med via QR-kod byggs i fas 7." },
-  game: { title: "Spelbordet", note: "Spelbordet byggs i fas 9." },
-  table: { title: "TV-läge", note: "TV-läget byggs i fas 10b." },
-  rules: { title: "Regler", note: "Reglerna i korthet kommer i fas 11." },
-  history: { title: "Historik", note: "Spelhistoriken kommer i fas 10." },
-  gallery: { title: "Stilgalleri", note: "Kortens utseende tas fram i fas 8." },
-  notFound: { title: "404", note: "Den här sidan finns inte." },
-};
+/** Hosting and joining bring the engine and the network code: loaded when opened. */
+const HostPage = lazy(() => import("./pages/HostPage").then((m) => ({ default: m.HostPage })));
+const JoinPage = lazy(() => import("./pages/JoinPage").then((m) => ({ default: m.JoinPage })));
+
+/** Pages where switching to a new version can't interrupt a game. */
+const SAFE_TO_UPDATE: ReadonlySet<Route> = new Set([
+  "home",
+  "rules",
+  "history",
+  "gallery",
+  "notFound",
+]);
+
+/** Pages that arrive with later phases (rules 11, history 10, TV 10b, gallery 8, table 9). */
+const LATER: ReadonlySet<Route> = new Set([
+  "rules",
+  "history",
+  "table",
+  "gallery",
+  "game",
+  "notFound",
+]);
 
 export function App(): ReactNode {
-  const { route } = useLocation();
-  if (route === "home") return <HomePage />;
-  const { title, note } = PLACEHOLDERS[route];
-  return <PlaceholderPage title={title} note={note} />;
+  return (
+    <>
+      <Page />
+      <Updates />
+    </>
+  );
+}
+
+function Updates(): ReactNode {
+  return SAFE_TO_UPDATE.has(useLocation().route) ? <UpdateNotice /> : null;
+}
+
+function Page(): ReactNode {
+  const { route, params } = useLocation();
+  const { t } = useT();
+  switch (route) {
+    case "home":
+      return <HomePage params={params} />;
+    case "host":
+      return (
+        <Suspense fallback={null}>
+          <HostPage params={params} />
+        </Suspense>
+      );
+    case "join":
+      return (
+        <Suspense fallback={null}>
+          <JoinPage params={params} />
+        </Suspense>
+      );
+    default: {
+      const page = LATER.has(route) ? route : "notFound";
+      return (
+        <PlaceholderPage
+          title={t(`soon.${page}.title` as StringKey)}
+          note={t(`soon.${page}.note` as StringKey)}
+        />
+      );
+    }
+  }
 }

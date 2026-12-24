@@ -762,12 +762,12 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 6 — Protocol and network runtimes (port)
-**Status:** ⬜ · **Depends on:** 2 (start against miniCards; Hollywood once 4 is done) · *Port:* brew `packages/protocol`, `packages/net`
+**Status:** ✅ Done 2026-12-24 · **Depends on:** 2 (start against miniCards; Hollywood once 4 is done) · *Port:* brew `packages/protocol`, `packages/net`
 
-- [ ] Port protocol: messages, room codes/join code, lobby types; make `LobbySettings` game-generic (§6.2); validate module options/house rules with injected schemas; `PROTOCOL_VERSION` 1
-- [ ] Port transports (loopback, BroadcastChannel, Trystero + strategies, combine), timers, store (IndexedDB db name changed), migration
-- [ ] Port `HostRuntime`/`ClientRuntime`; inject the game registry; seat range from the module; **reaction timer** emitting `closeReaction` system actions; `deadline` in `state` messages
-- [ ] Port integration tests; add: a full Hollywood bot game over loopback with 6 devices incl. contested buys and window timeouts, disconnect/rejoin mid-window, host restart mid-window, host migration mid-game; spectator never receives a hand (raw-message capture as in brew)
+- [x] Port protocol: messages, room codes/join code, lobby types; make `LobbySettings` game-generic (§6.2): `{ game, houseRules, dealer, claimSeconds }`, checked against the injected registry (`settingsProblem`; the game's house-rule metadata takes the place of a module Zod schema); `PROTOCOL_VERSION` 1. No player colours; no `lockstep` message (lockstep steps use `commit` intents); clients may also send `react` and `arrange`
+- [x] Port transports (loopback, BroadcastChannel, Trystero + strategies, combine), timers, store (IndexedDB db `cards`), migration (backup kind `cards-backup`); brew's 13 transport tests pass unchanged
+- [x] Port `HostRuntime`/`ClientRuntime`; inject the game registry; seat range from the module; **reaction timer** emitting `closeReaction` system actions (logged, so replays match; restarts with full time after a restore or takeover); `deadline` (ms left) in `state` messages, held by the client on its own clock; computer players get their **view** and answer reactions after 300 ms; a bot that fails falls back to a safe listed move
+- [x] Port integration tests; add: a full Hollywood bot game over loopback with 6 devices incl. contested buys and window timeouts, disconnect/rejoin mid-window, host restart mid-window, host migration mid-game (mid-window, with host bots); spectator never receives a hand (raw-message capture as in brew)
 
 **Acceptance:** an integration test plays a full Hollywood game through the runtimes with disconnects and a host takeover injected.
 
@@ -955,6 +955,7 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 *Agents append proposals here (date, phase, proposal, reason). The owner accepts or rejects them by editing the plan.*
 
 - **2026-12-21, Phase 1:** drop `hollywood/data/deck.ts` and the Zod house-rule schema. *Reason:* cardlib's `standardDeck({ decks, jokers })` already builds the deck (its size is tested in the setup tests), and the engine's `resolveHouseRules` already rejects unknown keys and values outside each rule's `values`. Applied; revert by adding them back if the lobby needs a schema of its own (Phase 6).
+- **2026-12-24, Phase 6:** lobby settings carry no module `options` (no game has any yet); the game's house-rule metadata validates the house rules instead of a per-module Zod schema; settings are `{ game, houseRules, dealer, claimSeconds }` (brew's `startPlayer` became `dealer`, which card games use). Applied.
 - **2026-12-23, Phase 5:** performance budget for a whole game raised from 100 ms to **1 s** (median, engine + bots, no checks). *Reason:* the 100 ms came from brew, whose games are a few hundred actions; a Hollywood game is 1,000–1,900 actions (most of them answers to buy questions) and measures ~0.5 s here. Live play waits for people, not the CPU; `applyAction` stays well under its 1 ms budget (~0.15 ms). Applied (`packages/bots/src/report.ts`).
 - **2026-12-23, Phase 5:** two Hollywood rules proposed after simulation, applied pending the owner (§11): HW-30 (at most 3 stock rebuilds per round; some house-rule combinations otherwise never end) and HW-31 (no buy without a penalty card).
 - **2026-12-23, Phase 5:** the simulation checks views for leaks after every fourth action (one viewer in rotation) instead of after every action for every viewer. *Reason:* views were most of the checking time; each viewer is still checked hundreds of times per game. Every other invariant runs after every action.

@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phases 0–5 done: tooling and CI/CD (Pages live), the game-agnostic engine (§3, with the additions for Vändåtta, Hjärter and Plump), the card library (§3b), the first game, Hollywood (§3c), and computer players with the simulation, invariant checks and golden replays (§3d). Network and UI are still skeletons.
+> **Status:** Phases 0–6 done: tooling and CI/CD (Pages live), the game-agnostic engine (§3, with the additions for Vändåtta, Hjärter and Plump), the card library (§3b), the first game, Hollywood (§3c), computer players with the simulation, invariant checks and golden replays (§3d), and the network protocol and runtimes (§4), tested with whole games over an in-memory network. The UI is still a skeleton.
 
 ## 1. Big picture
 
@@ -30,8 +30,8 @@
 | `@cards/cardlib` | Helpers shared by games: standard decks with jokers, card values, set/run validation with jokers, contract solver, trick and shedding helpers (`PLAN.md` §5.5) | done (Phase 3, §3b) |
 | `@cards/games` | Game modules: data tables, steps, actions, house rules, view hooks. `GAMES`, `GAME_IDS`, `createRegistry()` | Hollywood done (Phase 4, §3c) |
 | `@cards/bots` | Bot contract, `RandomBot`, `HollywoodBot` (easy/normal), simulation runner, invariants, fuzzing, report, golden replays; CLI `pnpm sim`/`perf`/`golden` | done (Phase 5, §3d) |
-| `@cards/protocol` | Zod schemas for network messages, game-generic lobby, room codes (ported from brew) | skeleton (Phase 6) |
-| `@cards/net` | `Transport` + Loopback / BroadcastChannel / Trystero, `HostRuntime`, `ClientRuntime`, store, migration (ported from brew) | skeleton (Phase 6) |
+| `@cards/protocol` | Zod schemas for network messages, game-generic lobby, room codes (ported from brew) | done (Phase 6, §4) |
+| `@cards/net` | `Transport` + Loopback / BroadcastChannel / Trystero, `HostRuntime`, `ClientRuntime`, store, migration (ported from brew) | done (Phase 6, §4) |
 | `@cards/web` | React UI, hash routing, theme, art packs, PWA | placeholder home page + placeholder routes |
 
 The dependency rule is in `AGENTS.md` §4 and is enforced by `scripts/check-boundaries.mjs`:
@@ -168,9 +168,18 @@ Ported from brew and made game-generic. Pure code in `src/` (purity-checked; clo
 
 **Results (2026-12-23).** 10,000 games with random house rules: 0 violations; 300 fuzzed games: 0 violations. **Performance (2-core cloud machine).** `applyAction` median ~0.13 ms (budget 1 ms). A whole game with bots ~0.5 s median (budget 1 s, PLAN §12: a Hollywood game is 1,000–1,900 actions, most of them answers to buy questions). Phase 5 sped up `viewFor` (copies plain data directly, asks `seenAt` once per zone) and caches Hollywood's meld hints.
 
-## 4. Network (design; ported in Phase 6)
+## 4. Network (`@cards/protocol`, `@cards/net`, Phase 6)
 
-Brew's protocol and runtimes (`PLAN.md` §6): star topology over a `Transport`; join link `#/join?r=<roomId>&k=<roomSecret>` and a 16-character join code; full redacted view per change; seq/ack with resends; reconnect by token; build-ID check; TV spectators (`watch`); backups and takeover for host migration. New: game-generic lobby settings (`game`, module options, house rules) and the reaction-window timer in the host runtime.
+Ported from brew (`PLAN.md` §6): a star around the host's device over a `Transport`; join link `#/join?r=<roomId>&k=<roomSecret>` and a 16-character join code; the full redacted view per change; seq/ack with resends; reconnect by token; build-ID check; TV spectators (`watch`); a lobby `peek`; backups and takeover for host migration. What changed for card games:
+
+**Protocol (`packages/protocol/src/`).** `room.ts` as brew. `lobby.ts`: `LobbySettings = { game, houseRules, dealer, claimSeconds }` (`defaultLobbySettings(game)`: no changed rules, random dealer, 8 s); `settingsProblem(settings, registry)` checks the shape, a known game and its house rules against the game's metadata (via the engine's `resolveHouseRules`), so the protocol needs only engine types and functions; `seatRange` gives the chosen game's players. Lobby players have no colours. Bots: `easy` / `normal`. `messages.ts`: `PROTOCOL_VERSION` 1. Client actions are `step`, `commit`, `answerPrompt`, `react` and `arrange` (closing a reaction is the host's own); `state` messages carry `deadline: { reaction, msLeft } | null`.
+
+**Runtimes (`packages/net/src/`).** Transports, timers, store (IndexedDB database `cards`), migration (`cards-backup`), peek and combine as brew. `HostRuntime` takes the registry; the game, seat range and house rules come from the lobby settings; `startGame` builds a `GameSetup` with the dealer and house rules.
+
+- **Reaction timer:** after every change, a newly opened reaction (Hollywood's buy question) gets a timer of `claimSeconds` (none if null: "wait for everyone"); when it runs out the host applies `{ type: "closeReaction", player: "@host" }` through the same queue, so it is logged and replays match. Every `state` message carries the time left; `ClientRuntime` stores it as `deadline.at` on its own clock (no clock comparison between devices). A restored host or a successor taking over starts an open reaction's timer from the full time.
+- **Computer players:** `botMove({ game, view, player, level, actions })`: the bot gets its player's view, never the state. The app keeps one bot instance per seat (bots may remember things). Reactions are answered after `botReactDelayMs` (300 ms), other moves after `botDelayMs` (900 ms). A bot that throws or picks an illegal move gets a safe fallback (the first listed option: for a buy question, "pass").
+
+**Tests.** `transports.test.ts` (brew's, unchanged); `runtime.test.ts` (lobby, intents, reactions and deadlines, computer players, reconnects, migration, persistence); `integration.test.ts`, the Phase 6 acceptance: a whole six-player Hollywood game with a TV, contested buys, buy questions that time out, a player dropping and rejoining mid-question, and the host restarting mid-question; and a whole game with a host takeover mid-question and two host-run bots. Every raw message the TV receives is checked: no hand or stock card is ever shown or named.
 
 ## 5. Web app
 

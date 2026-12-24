@@ -22,8 +22,10 @@ const ALLOWED = {
   ],
 };
 // Tests only (*.test.ts, __tests__/), declared as devDependencies: the network runtimes'
-// integration tests play real games with the game modules and bots.
+// integration tests play real games with the game modules and bots, and the protocol's
+// tests check lobby settings against the real game registry.
 const TEST_ALLOWED = {
+  "@cards/protocol": ["@cards/games"],
   "@cards/net": ["@cards/cardlib", "@cards/games", "@cards/bots"],
 };
 const isTestFile = (file) => /\.test\.tsx?$/.test(file) || /[\\/]__tests__[\\/]/.test(file);

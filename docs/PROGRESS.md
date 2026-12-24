@@ -150,3 +150,19 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - Views are checked for leaks after every fourth action, one viewer in rotation (PLAN §12).
 - The bots don't lay extra melds under `newMeldsAfterContract`; worth adding if that house rule gets used.
 - With unlimited buys (the default), buys per round are high in simulations: random bots buy carelessly. The normal bot stops buying at 12 cards.
+
+## 2026-12-24 — Phase 6 (protocol and network runtimes)
+
+**Done**
+- Ported brew's `packages/protocol` and `packages/net`. Room codes, transports (loopback, BroadcastChannel, Trystero with Nostr and MQTT), timers, store, migration, peek and combine are brew's code with names changed (`brygd` → `cards`); brew's 13 transport tests pass unchanged.
+- Game-generic lobby: `{ game, houseRules, dealer, claimSeconds }`, checked against the game registry; the seat range comes from the chosen game. No player colours, no Brygd-specific lockstep message; clients may send `react` (answer a buy question) and `arrange` (sort their hand).
+- Host runtime: the reaction timer (default 8 s; "wait for everyone" possible) closes an unanswered buy question with a logged `closeReaction` system action; `state` messages carry the time left; restores and takeovers start an open question's timer again. Computer players decide from their own view and answer buy questions quickly; a failing bot falls back to a safe move.
+- Acceptance tests (`integration.test.ts`): a whole six-player Hollywood game with a TV, contested buys, timeouts, a player dropping and rejoining mid-question (a buy sent while away is applied once), the host restarting mid-question; a whole game with a host takeover mid-question and host-run bots. The TV's raw messages never show or name a hand or stock card.
+- Planted bugs, each caught: the TV given a player's view; no reaction timer; a client acting for another seat.
+- Tests: 340 in the repo (protocol 14, net 46); `pnpm check` green (statements 97.6 %, branches 92.8 %, functions 98.6 %; net 96 %, protocol 100 %). The whole check takes about a minute; the two whole-game network tests take ~10 s each.
+
+**Deviations / notes**
+- Settings have no module `options` object: no game has options yet (Hollywood's choices are all house rules). Add one when a game needs it.
+- The settings are validated with the engine's `resolveHouseRules` rather than a Zod schema per module (PLAN §12 already notes that the house-rule metadata replaces Zod schemas).
+- An open buy question gets its full time again after a host restart or takeover (simplest; the state has no clock).
+

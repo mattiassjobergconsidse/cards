@@ -62,19 +62,32 @@ function contractNow(ctx: ReadContext): Contract {
 }
 
 /** Can the stock give a card, possibly after reshuffling the discard pile (R-HW-STOCK)? */
+/**
+ * How many times a round's stock may be rebuilt from the discard pile
+ * (R-HW-STOCK, HW-30). When it runs out once more, the round ends: with some
+ * house rules nobody may be able to go out, and the cards would cycle forever.
+ */
+export const MAX_REFILLS = 3;
+
+const refills = (ctx: ReadContext) => (ctx.gameData("refills") as number | undefined) ?? 0;
+
 function stockCanGive(ctx: ReadContext): boolean {
   if (ctx.cards(STOCK).length > 0) return true;
-  return ctx.houseRule("stockEmpty") === "reshuffle" && ctx.cards(DISCARD).length > 1;
+  return (
+    ctx.houseRule("stockEmpty") === "reshuffle" &&
+    ctx.cards(DISCARD).length > 1 &&
+    refills(ctx) < MAX_REFILLS
+  );
 }
 
 /** Draw the top stock card into a hand, reshuffling if needed. False if nothing to draw. */
 function drawFromStock(ctx: StepContext, p: PlayerId): boolean {
   if (ctx.cards(STOCK).length === 0) {
-    if (ctx.houseRule("stockEmpty") !== "reshuffle") return false;
+    if (!stockCanGive(ctx)) return false;
     const below = ctx.cards(DISCARD).slice(0, -1);
-    if (below.length === 0) return false;
     ctx.moveCards([...below], STOCK);
     ctx.shuffle(STOCK);
+    ctx.setGameData("refills", refills(ctx) + 1);
     ctx.emit({ type: "stockRefilled", cards: below.length });
   }
   ctx.moveTop(STOCK, hand(p));
@@ -93,23 +106,33 @@ function buyers(ctx: ReadContext, p: PlayerId): PlayerId[] {
 }
 
 /** A solution for laying down the contract now, or null (also used as the UI/bot hint). */
+/**
+ * Recent `meldHint` results. The engine asks for legal actions both to list
+ * them and to check an action against them, so the same hand is solved
+ * again and again. Keyed by everything the answer depends on; deterministic,
+ * so replays are unaffected.
+ */
+const hintCache = new Map<string, Meld[] | null>();
+const HINT_CACHE_SIZE = 256;
+
 function meldHint(ctx: ReadContext, p: PlayerId): Meld[] | null {
   const cards = handOf(ctx, p);
   const rules = meldRules(ctx);
   const contract = contractNow(ctx);
-  if (!isRound6(ctx) || flag(ctx, "round6NoDiscard")) {
-    return (findContract(cards, contract, rules)?.melds as Meld[] | undefined) ?? null;
-  }
+  const lastDiscard = isRound6(ctx) && !flag(ctx, "round6NoDiscard");
+  const key = JSON.stringify([
+    ctx.round,
+    lastDiscard,
+    rules,
+    cards.map((c) => [c.id, c.face]).sort((a, b) => ((a[0] as string) < (b[0] as string) ? -1 : 1)),
+  ]);
+  if (hintCache.has(key)) return hintCache.get(key) ?? null;
   // Round 6 with a final discard: the melds use every card but one.
-  for (const keep of cards) {
-    const s = findContract(
-      cards.filter((c) => c.id !== keep.id),
-      contract,
-      rules,
-    );
-    if (s) return s.melds as Meld[];
-  }
-  return null;
+  const goal = lastDiscard ? { ...contract, useAllCards: false, leaveExactly: 1 } : contract;
+  const hint = (findContract(cards, goal, rules)?.melds as Meld[] | undefined) ?? null;
+  if (hintCache.size >= HINT_CACHE_SIZE) hintCache.delete(hintCache.keys().next().value as string);
+  hintCache.set(key, hint);
+  return hint;
 }
 
 interface LayOffOption {
@@ -404,15 +427,24 @@ const play: StepDef = {
     const wanting = Object.keys(answers).filter((o) => answers[o] === "buy");
     const buyer = ctx.nearestAfter(p, wanting);
     if (buyer !== undefined && ctx.top(DISCARD) !== undefined) {
-      const card = ctx.top(DISCARD) as CardId;
-      ctx.moveTop(DISCARD, hand(buyer));
-      const penalty = drawFromStock(ctx, buyer);
-      ctx.setPlayerData(
-        buyer,
-        "buys",
-        ((ctx.playerData(buyer, "buys") as number | undefined) ?? 0) + 1,
-      );
-      ctx.emit({ type: "bought", player: buyer, card, penalty });
+      // A buy needs a penalty card: from the stock, or a rebuild from what's left of the pile.
+      const pile = ctx.cards(DISCARD).length - 1;
+      const penaltyOk =
+        ctx.cards(STOCK).length > 0 ||
+        (ctx.houseRule("stockEmpty") === "reshuffle" && pile > 1 && refills(ctx) < MAX_REFILLS);
+      if (!penaltyOk) {
+        ctx.emit({ type: "buyRefused", player: buyer });
+      } else {
+        const card = ctx.top(DISCARD) as CardId;
+        ctx.moveTop(DISCARD, hand(buyer));
+        drawFromStock(ctx, buyer);
+        ctx.setPlayerData(
+          buyer,
+          "buys",
+          ((ctx.playerData(buyer, "buys") as number | undefined) ?? 0) + 1,
+        );
+        ctx.emit({ type: "bought", player: buyer, card });
+      }
     }
     ctx.setStepData("phase", "play");
   },
@@ -465,6 +497,7 @@ export const hollywood: GameModule = {
     ctx.shuffle(STOCK);
     ctx.setGameData("wentOut", null);
     ctx.setGameData("lastDiscarder", null);
+    ctx.setGameData("refills", 0);
     for (const p of ctx.seatOrder) {
       ctx.setPlayerData(p, "melded", false);
       ctx.setPlayerData(p, "buys", 0);

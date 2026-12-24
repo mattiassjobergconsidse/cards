@@ -26,6 +26,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # PLAN.md Phase 5: 100 bot games with random house rules, every invariant checked.
+      - run: pnpm sim --games 100 --house-rules random --workers 2 --seed ci-${{ github.run_number }}
       - run: pnpm build
         env:
           VITE_TURN_URLS: ${{ secrets.TURN_URLS }}

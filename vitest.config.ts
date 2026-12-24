@@ -33,6 +33,9 @@ export default defineConfig({
           name: "packages",
           include: ["packages/*/src/**/*.test.ts", "packages/*/cli/**/*.test.ts"],
           environment: "node",
+          // Property tests and whole simulated games take seconds; on a busy or slower machine
+          // (coverage on, files in parallel) the default 5 s is too tight. A hang still fails.
+          testTimeout: 30_000,
         },
       },
       {

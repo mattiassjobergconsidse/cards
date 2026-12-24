@@ -21,9 +21,17 @@ export interface Contract {
   readonly parts: readonly ContractPart[];
   /** All runs of the contract must be in different suits (Hollywood rounds 3 and 5). */
   readonly runsDistinctSuits?: boolean;
-  /** The melds must use every card in the hand (Hollywood round 6: going out). */
+  /** The melds must use every card in the hand (Hollywood round 6: going out). Same as `leaveExactly: 0`. */
   readonly useAllCards?: boolean;
+  /**
+   * The melds must leave exactly this many hand cards unused (Hollywood
+   * round 6 with a final discard: 1). Overrides `useAllCards`.
+   */
+  readonly leaveExactly?: number;
 }
+
+/** How many cards a contract must leave unused, or null when any number may be left. */
+const leaveOf = (c: Contract): number | null => c.leaveExactly ?? (c.useAllCards ? 0 : null);
 
 export interface ContractSolution {
   /** One meld per contract part, in the contract's order. */
@@ -241,25 +249,35 @@ function runPossible(pool: Pool, suit: Suit, rank: Rank, min: number, rules: Mel
 }
 
 /**
- * A quick necessary condition when the whole hand must be used: every natural
- * card left must fit in at least one meld of a kind the remaining parts allow,
- * counting only the cards left (ignoring that melds compete for them). Skipped
- * with missing cards or wrapping runs, where it isn't worth the care.
+ * A quick necessary condition when all but `leave` cards must be used: at
+ * most `leave` natural cards may fit in no meld of a kind the remaining parts
+ * allow (counting only the cards left, ignoring that melds compete for
+ * them), and the melds must be able to hold all but `leave` of the cards.
+ * Skipped with missing cards. With wrapping runs only sets are checked card
+ * by card (any card might fit a wrapping run); the capacity bound still holds.
  */
-function allCoverable(pool: Pool, parts: readonly ContractPart[], rules: MeldRules): boolean {
-  if (pool.phantoms > 0 || rules.wrap) return true;
+function allCoverable(
+  pool: Pool,
+  parts: readonly ContractPart[],
+  rules: MeldRules,
+  leave: number,
+): boolean {
+  if (pool.phantoms > 0) return true;
   const setMin = Math.min(...parts.filter((p) => p.kind === "set").map((p) => p.min));
   const runMin = Math.min(...parts.filter((p) => p.kind === "run").map((p) => p.min));
+  const hasRuns = Number.isFinite(runMin);
+  let stranded = 0;
   for (const [key, ids] of pool.naturals) {
     if (ids.length === 0) continue;
     const suit = key[0] as Suit;
     const rank = Number(key.slice(1)) as Rank;
-    const inSet = Number.isFinite(setMin) && setPossible(pool, rank, setMin, rules);
-    if (!inSet && !(Number.isFinite(runMin) && runPossible(pool, suit, rank, runMin, rules)))
-      return false;
+    if (Number.isFinite(setMin) && setPossible(pool, rank, setMin, rules)) continue;
+    if (hasRuns && (rules.wrap || runPossible(pool, suit, rank, runMin, rules))) continue;
+    stranded += ids.length;
+    if (stranded > leave) return false;
   }
   // Jokers need a meld too, but any meld can take one when the limits allow; leave that to the search.
-  return remaining(pool) <= capacity(pool, parts, rules);
+  return remaining(pool) - leave <= capacity(pool, parts, rules);
 }
 
 /**
@@ -316,6 +334,7 @@ function search(
   const melds: Meld[] = [];
   const usedSuits = new Set<Suit>();
   const parts = contract.parts;
+  const leave = leaveOf(contract);
   // How many cards the parts still to come need at least.
   const need = parts.map((_, i) => parts.slice(i).reduce((n, p) => n + p.min, 0));
 
@@ -336,7 +355,7 @@ function search(
     ].join("|");
 
   const solve = (i: number): boolean => {
-    if (i === parts.length) return !contract.useAllCards || remaining(pool) === 0;
+    if (i === parts.length) return leave === null || remaining(pool) === leave;
     const part = parts[i] as ContractPart;
     // Identical consecutive parts are interchangeable: search them in one
     // order only (sets by rank, runs by suit).
@@ -351,7 +370,7 @@ function search(
           : SUITS.indexOf(prevMeld.suit);
     const key = signature(i, lower);
     if (failed.has(key)) return false;
-    if (contract.useAllCards && !allCoverable(pool, parts.slice(i), rules)) {
+    if (leave !== null && !allCoverable(pool, parts.slice(i), rules, leave)) {
       failed.add(key);
       return false;
     }
@@ -363,10 +382,10 @@ function search(
   const solveFrom = (i: number, part: ContractPart, lower: number): boolean => {
     const left = remaining(pool) + pool.phantoms;
     if (left < (need[i] ?? 0)) return false;
-    // Each meld may grow up to what's left after the later parts' minimums.
-    let max = left - (need[i + 1] ?? 0);
-    // Bigger melds are never needed unless the whole hand must be used (see shrinkBound).
-    if (!contract.useAllCards)
+    // Each meld may grow up to what's left after the later parts' minimums (and the cards to leave).
+    let max = left - (need[i + 1] ?? 0) - (leave ?? 0);
+    // Bigger melds are never needed unless the hand must be used up (see shrinkBound).
+    if (leave === null)
       max = Math.min(max, shrinkBound(part, rules, pool.jokers.length + pool.phantoms));
     if (part.kind === "set") {
       for (const rank of RANKS.filter((r) => r >= lower))
@@ -415,7 +434,9 @@ export function findContract(
  * The fewest cards the hand lacks for the contract (searching up to
  * `maxMissing`), with a solution in which the lacking cards appear as
  * `missing` placeholders and `unused` lists cards that don't help. Null if
- * more than `maxMissing` cards are missing.
+ * more than `maxMissing` cards are missing. Only cards that go into melds
+ * count as missing: with `leaveExactly` > 0, too few spare cards is no
+ * solution at all.
  */
 export function missingCards(
   hand: readonly Card[],

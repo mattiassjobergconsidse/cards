@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "outDir": "dist-types/cli",
+    "tsBuildInfoFile": "dist-types/cli/.tsbuildinfo"
+  },
+  "include": ["cli"],
+  "references": [{ "path": "." }]
+}

@@ -123,3 +123,30 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - With unlimited buys (the default) simple players can bloat their hands; the test players stop buying at 14 cards. Phase 5's `HollywoodBot` should weigh buys properly, and the simulation report should show buys per round.
 - After a joker swap, the meld zone's card order no longer follows the run; UIs draw melds from the layout in zone data.
 
+
+## 2026-12-23 — Phase 5 (bots, simulation, hardening)
+
+**Done**
+- `@cards/bots`, ported from brew and made game-generic: the bot contract (a bot decides from its player's **view**, never the state), `RandomBot` (any game), `HollywoodBot` easy/normal, the simulation runner with per-action invariants, fuzzing, replay check and a report, `pnpm sim` (with `--workers N`), `pnpm perf`, `pnpm golden`. Architecture in `docs/ARCHITECTURE.md` §3d.
+- Invariants of PLAN §5.7 after every action: plain JSON; card conservation and zone sizes that change only by card-move events; hidden cards never in another viewer's view (checked from zone visibility, independently of `viewFor`); `only` events; no reaction open after all answered; no prompt outliving its step. Hollywood: hand sizes per action (take +1, draw +1, buy +2, meld −n, lay off −1, discard −1), valid melds owned by players who laid down, no lay-off before laying down, buy limits, scores never down (without a going-out bonus) and equal to the round log, six rounds.
+- 12 golden games (4–6 players × normal, mixed, easy, random house rules), replayed in `pnpm check`. CI and the deploy workflow run 100 games with random house rules (new seed per run).
+- Bots behave sensibly: normal wins about 36 % of its seats, easy 23 %, random 1.5 % (40-game sample).
+- **10,000 games** (seed `phase5`, 4–6 players, random house rules, mixed bots, every invariant): all finished, **0 violations**, 1.7 h on two processes. Normal bot wins 41.9 % of its seats, easy 18.7 %, random 0.5 %. 1,500–1,700 actions per game; 8.1 buys per round; the stock was rebuilt in 30.7 % of rounds; 48.9 % of rounds ended with nobody out (random house rules: `stockEmpty: endRound` half the time); 60.8 points per player and round. `applyAction` median 0.13 ms, p99 1.1 ms; a game median 0.52 s, p95 1.2 s.
+- Default rules (`pnpm perf`, 200 games): 16 % of rounds end with nobody out, 13 buys per round, `applyAction` median 0.10 ms, game median 0.42 s: budget ✔.
+- Fuzzing (300 games, 5 % junk actions): 0 violations after one fix: the engine accepted actions with extra fields (a junk `closeReaction` with an `answer` holding a `Map` went into the log). `applyAction` now refuses unknown fields and non-plain objects (`MALFORMED_ACTION`), so every accepted action is plain JSON.
+- Planted bugs, each caught at once by a 3-game simulation: a discard that leaves the card in hand; views that show other hands; a lay-off that doesn't update the meld's layout.
+- Tests: 282 in the repo; `pnpm check` green (statements 98.0 %, branches 93.5 %, functions 99.4 %).
+
+**Found and fixed on the way**
+- Rounds that never end: with `goOutByDiscard` and `newMeldsAfterContract` both off, every player can be left with cards that fit nowhere, and the stock cycled forever. New rule HW-30: the stock is rebuilt at most 3 times per round; then the round ends with nobody out (R-HW-STOCK). In default games the stock was rebuilt only 1–6 times per *game*.
+- Buys without a penalty card: when the stock couldn't give the penalty card, the buyer got the discard for free. New rule HW-31: no buy then (R-HW-BUY). Found by the new hand-size invariant.
+- Both are proposed rules: the owner should confirm them (PLAN §11).
+- Bots passing cards in a ring: with some house rules (`stockEmpty: endRound`, `rediscardTaken`), four easy bots kept taking the discard and never touched the stock, so the round never ended (game `phase5#972`). Bots now never take the discard two turns running. People could do the same, but they'd stop.
+- Speed: round 6 with a final discard and wrapping runs made the meld hint try every "card to keep" with weak pruning. cardlib's contract solver got `leaveExactly` (melds leave exactly k cards; the prunings work for any k and for wrapping runs), checked against brute force 10,000 times. Meld hints are cached per hand (the engine asks for legal actions both to list and to check them). `viewFor` copies plain data directly instead of a JSON round trip and asks visibility once per zone. The HollywoodBot caches solver results and reuses the hand's solution from before drawing. A game went from ~2 s to ~0.5 s.
+- A runner patch that silently didn't apply (formatting had rewrapped the code) left the hand-size checks unused in early runs; found when the simulation didn't slow down as expected, fixed, and the 10,000-game run restarted on the final code.
+
+**Deviations / notes**
+- Game budget raised from 100 ms to 1 s (PLAN §12): Hollywood games are 1,000–1,900 actions. `applyAction` median ~0.15 ms (budget 1 ms).
+- Views are checked for leaks after every fourth action, one viewer in rotation (PLAN §12).
+- The bots don't lay extra melds under `newMeldsAfterContract`; worth adding if that house rule gets used.
+- With unlimited buys (the default), buys per round are high in simulations: random bots buy carelessly. The normal bot stops buying at 12 cards.

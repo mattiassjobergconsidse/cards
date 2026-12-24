@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { cardValue, parseCard } from "@cards/cardlib";
 import { describe, expect, it } from "vitest";
+import { MAX_REFILLS } from ".";
 import { CONTRACTS, cardsNeeded, contractCode, ROUNDS } from "./data/contracts";
 import { HOUSE_RULES } from "./data/houseRules";
 import { PENALTIES } from "./data/penalties";
@@ -60,6 +61,10 @@ describe("RULES_SPEC.md ↔ data", () => {
       for (const code of expected[label ?? ""] ?? [])
         expect(cardValue(parseCard(code), PENALTIES), `${label} ${code}`).toBe(Number(points));
     }
+  });
+
+  it("R-HW-STOCK names the rebuild limit the code uses (HW-30)", () => {
+    expect(spec).toContain(`at most **${MAX_REFILLS} times per round** (HW-30)`);
   });
 
   it("every rule ID in the spec is unique", () => {

@@ -3,7 +3,17 @@ import { CARDLIB_ENGINE_API } from "@cards/cardlib";
 import { buildRegistry, type GameModule, type Registry } from "@cards/engine";
 import { hollywood } from "./hollywood";
 
-export { HOLLYWOOD, hollywood } from "./hollywood";
+export { HOLLYWOOD, hand as hollywoodHand, hollywood } from "./hollywood";
+export {
+  CONTRACTS as HOLLYWOOD_CONTRACTS,
+  cardsNeeded as hollywoodCardsNeeded,
+  ROUNDS as HOLLYWOOD_ROUNDS,
+} from "./hollywood/data/contracts";
+export {
+  HOUSE_RULES as HOLLYWOOD_HOUSE_RULES,
+  meldRules as hollywoodMeldRules,
+} from "./hollywood/data/houseRules";
+export { PENALTIES as HOLLYWOOD_PENALTIES } from "./hollywood/data/penalties";
 
 /** All playable game modules. */
 export const GAMES: readonly GameModule[] = [hollywood];

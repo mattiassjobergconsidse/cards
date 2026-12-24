@@ -30,7 +30,9 @@ All commands run from the repo root.
 | `pnpm preview` | Serve the production build at http://localhost:4173/cards/ |
 | `pnpm e2e` | Playwright smoke tests (builds first). One-time setup: `pnpm --filter @cards/web exec playwright install chromium`, or set `PW_CHROMIUM_EXECUTABLE` to an installed Chrome |
 
-Phase 5 adds `pnpm sim`, `pnpm perf` and `pnpm golden` (ported from brew).
+| `pnpm sim` | Play bot games with every invariant checked; prints a report, exits 1 on any violation. `--games N`, `--house-rules random`, `--fuzz 0.05`, `--workers 2`, `--seed S`, `--players 4,6`, `--bots normal,easy`, `--help` |
+| `pnpm perf` | 200 games without checks against the performance budget (`packages/bots/src/report.ts`) |
+| `pnpm golden` | Replay the recorded games in `packages/bots/golden/` (also part of `pnpm check`); `pnpm golden --record` re-records them |
 
 ## 3. Windows dev setup (owner's machine)
 
@@ -111,9 +113,10 @@ Also, by design (code review, not a script):
 - **List every step action in `actions()`.** The engine rejects step actions that `actions()` doesn't list for that player (with that payload, unless the descriptor has no `payloads`, meaning free-form). Legal actions are the only source of truth for UIs and bots.
 - **Card IDs are secret too.** Never put a card ID into game data that views show (zone data, `view()` extras, events without `only`) unless every viewer can see that card.
 - **Test a game with random play first:** `packages/engine/src/__tests__/play.ts` (`playRandom`, `allMoves`) and the checks in `properties.test.ts` find stuck states and leaks quickly; the test game `miniCards` shows every engine feature in use.
-- **After any rule change, run a simulation** (from Phase 5: `pnpm sim`). A violation prints the game seed, which reproduces it exactly.
-- **New prompts and steps need bot support**, or simulations stall.
-- **Make every round end.** A game must not be able to loop forever on legal moves (Hollywood: the round ends when the stock can't give a card, so one discard can't circulate). Random or greedy whole-game tests find such loops.
+- **After any rule change, run a simulation** (`pnpm sim --games 500 --house-rules random --workers 2`). A violation prints the game seed (`sim#123`), which reproduces it exactly: `runGame(gameConfig("sim", 123, { houseRules: "random" }))`.
+- **Golden replays changed?** If `pnpm golden` (or `pnpm check`) reports a changed game, a game's behaviour changed. That is a bug unless the rules or the bots were changed on purpose: then re-record with `pnpm golden --record`, say why in the commit message, and review the JSON diff (one action per line shows where the game went another way).
+- **Bots see only their own view.** A bot gets `viewFor(state, player)`, never the state, so it can't cheat. New prompts and steps need bot support (`packages/bots/src/hollywood.ts`, and `randomAction` for any descriptor), or simulations stall.
+- **Make every round end.** A game must not be able to loop forever on legal moves, under any house-rule combination. Simulations flag "unfinished after N actions": find which rules allow the loop and add an end condition (Hollywood: the round ends when the stock can't give a card, and the stock is rebuilt at most 3 times per round, HW-30).
 - **Offer a free-form action only when it can succeed**, with a hint holding a valid payload (Hollywood's `meld`); bots send the hint as is, so test that it passes under every house rule.
 
 ## 7b. Network and app rules of thumb (from Phase 6/7 on; brew lessons)

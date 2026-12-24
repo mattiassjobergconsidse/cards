@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { BOT_GAMES } from "./index";
+import * as bots from "./index";
 
 describe("@cards/bots", () => {
-  it("is wired into the workspace", () => {
-    expect(BOT_GAMES).toEqual([]);
+  it("exports the bot, simulation and golden APIs", () => {
+    expect(bots.BOT_GAMES).toEqual(["hollywood"]);
+    expect(bots.KNOWN_GAMES).toContain("hollywood");
+    for (const fn of [
+      bots.createBot,
+      bots.runGame,
+      bots.runSimulation,
+      bots.checkGolden,
+      bots.recordGolden,
+    ])
+      expect(typeof fn).toBe("function");
   });
 });

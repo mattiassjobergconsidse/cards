@@ -472,12 +472,29 @@ export function isJsonValue(value: unknown, depth = 0): boolean {
   return Object.values(value).every((v) => isJsonValue(v, depth + 1));
 }
 
+/** The fields each action type may have (anything else is refused, so logs stay plain JSON). */
+const ACTION_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  step: ["type", "player", "name", "payload"],
+  commit: ["type", "player", "payload"],
+  answerPrompt: ["type", "player", "prompt", "answer"],
+  react: ["type", "player", "reaction", "answer"],
+  arrange: ["type", "player", "zone", "order"],
+  closeReaction: ["type", "player", "reaction"],
+};
+
 /** Why `action` isn't a well-formed Action, or null if it is. */
 function actionShapeError(action: unknown): string | null {
   if (typeof action !== "object" || action === null || Array.isArray(action))
     return "an action must be an object";
+  const proto = Object.getPrototypeOf(action);
+  if (proto !== Object.prototype && proto !== null) return "an action must be a plain object";
   const a = action as Record<string, unknown>;
   if (typeof a["player"] !== "string") return "action.player must be a string";
+  const fields = Object.hasOwn(ACTION_FIELDS, String(a["type"]))
+    ? ACTION_FIELDS[String(a["type"])]
+    : undefined;
+  const extra = fields && Object.keys(a).find((k) => !fields.includes(k));
+  if (extra !== undefined) return `unknown field action.${extra}`;
   const str = (key: string) =>
     typeof a[key] === "string" ? null : `action.${key} must be a string`;
   switch (a["type"]) {

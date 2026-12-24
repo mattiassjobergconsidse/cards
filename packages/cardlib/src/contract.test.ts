@@ -43,7 +43,8 @@ function checkSolution(
       .map((m) => (m.kind === "run" ? m.suit : ""));
     expect(new Set(suits).size).toBe(suits.length);
   }
-  if (contract.useAllCards) expect(unused).toEqual([]);
+  if (contract.leaveExactly !== undefined) expect(unused).toHaveLength(contract.leaveExactly);
+  else if (contract.useAllCards) expect(unused).toEqual([]);
 }
 
 describe("findContract: Hollywood examples", () => {
@@ -161,7 +162,8 @@ describe("missingCards", () => {
 /** Does some assignment of cards to parts (or unused) satisfy the contract? */
 function bruteContract(hand: readonly Card[], contract: Contract, rules: MeldRules): boolean {
   const P = contract.parts.length;
-  const slots = contract.useAllCards ? P : P + 1;
+  const leave = contract.leaveExactly ?? (contract.useAllCards ? 0 : null);
+  const slots = leave === 0 ? P : P + 1;
   const assign = new Array<number>(hand.length).fill(0);
   const total = slots ** hand.length;
   for (let n = 0; n < total; n++) {
@@ -171,7 +173,7 @@ function bruteContract(hand: readonly Card[], contract: Contract, rules: MeldRul
       x = Math.floor(x / slots);
     }
     const runSuits: string[] = [];
-    let ok = true;
+    let ok = leave === null || assign.filter((a) => a === P).length === leave;
     for (let p = 0; p < P && ok; p++) {
       const part = contract.parts[p];
       const cards = hand.filter((_, i) => assign[i] === p);
@@ -190,20 +192,23 @@ function bruteContract(hand: readonly Card[], contract: Contract, rules: MeldRul
 }
 
 const CODES = ["AH", "2H", "3H", "4H", "KH", "QH", "AS", "2S", "3S", "KS", "JK1", "JK2"];
-const contractArb: fc.Arbitrary<Contract> = fc.record({
-  parts: fc.array(
-    fc.record({
-      kind: fc.constantFrom("set" as const, "run" as const),
-      min: fc.constantFrom(3, 4),
-    }),
-    {
-      minLength: 1,
-      maxLength: 2,
-    },
-  ),
-  runsDistinctSuits: fc.boolean(),
-  useAllCards: fc.boolean(),
-});
+const contractArb: fc.Arbitrary<Contract> = fc
+  .record({
+    parts: fc.array(
+      fc.record({
+        kind: fc.constantFrom("set" as const, "run" as const),
+        min: fc.constantFrom(3, 4),
+      }),
+      { minLength: 1, maxLength: 2 },
+    ),
+    runsDistinctSuits: fc.boolean(),
+    useAllCards: fc.boolean(),
+    // -1: no leaveExactly.
+    leave: fc.constantFrom(-1, -1, 0, 1, 2),
+  })
+  .map(({ leave, ...c }): Contract => (leave < 0 ? c : { ...c, leaveExactly: leave }));
+/** `missingCards` counts cards that go into melds; "leave k > 0 unused" isn't a missing-card question. */
+const meldOnlyArb = contractArb.filter((c) => (c.leaveExactly ?? 0) === 0);
 const rulesArb: fc.Arbitrary<MeldRules> = fc.record({
   aceLow: fc.boolean(),
   aceHigh: fc.boolean(),
@@ -240,7 +245,7 @@ describe("findContract against brute force", () => {
     await fc.assert(
       fc.property(
         fc.array(fc.constantFrom(...CODES), { minLength: 2, maxLength: 6 }),
-        contractArb,
+        meldOnlyArb,
         (codes, contract) => {
           const hand = cardsOf(...codes);
           const brute = (): number => {

@@ -19,7 +19,7 @@ import {
   viewFor,
 } from "@cards/engine";
 import { describe, expect, it } from "vitest";
-import { hand, hollywood } from ".";
+import { hand, hollywood, MAX_REFILLS } from ".";
 import {
   act,
   codesOf,
@@ -169,6 +169,23 @@ describe("R-HW-BUY", () => {
     expect(codesOf(s, hand("anna"))).toHaveLength(10);
     expect((ext(s)["buys"] as Record<string, number>)["dan"]).toBe(1);
     expect(s.turn).toBe("cia");
+  });
+
+  it("a buy needs a penalty card: with none left, nobody buys and the card stays", () => {
+    // One stock card (cia draws it); the discard pile is bo's 2♣ on one other card; dan holds the rest.
+    const s = table({
+      hands: { bo: SETS },
+      discard: ["QD", "QC"],
+      stock: ["3C"],
+      stockSize: 1,
+      rest: hand("dan"),
+    });
+    let t = run(s, take(), discard(s, "bo", "2C"), step("cia", "drawStock"));
+    t = answer(answer(t, "anna", "buy"), "dan", "pass");
+    expect(codesOf(t, hand("cia"))).toContain("3C");
+    expect(codesOf(t, "discard").at(-1)).toBe("2C");
+    expect(codesOf(t, hand("anna"))).toHaveLength(10);
+    expect((ext(t)["buys"] as Record<string, number>)["anna"]).toBe(0);
   });
 
   it("a single buyer gets it even if farther away", () => {
@@ -1028,6 +1045,27 @@ describe("R-HW-STOCK", () => {
     expect(out.events.some((e) => e.type === "roundStuck")).toBe(true);
     expect(out.state.round).toBe(2);
     expect(Object.values(out.state.results[0]?.points ?? {}).every((p) => p > 0)).toBe(true);
+  });
+
+  it("the stock is rebuilt at most MAX_REFILLS times per round; then the round ends (HW-30)", () => {
+    // The stock is empty and the discard pile holds three cards; dan holds the rest.
+    const after = (used: number) => {
+      const s = table({
+        hands: { bo: SETS },
+        discard: ["2D", "3D", "QC"],
+        stockSize: 0,
+        rest: hand("dan"),
+      });
+      expect(s.data["refills"]).toBe(0);
+      s.data["refills"] = used;
+      const t = run(s, take());
+      return act(t, discard(t, "bo", "KH"));
+    };
+    const ok = after(MAX_REFILLS - 1);
+    expect(ok.events.some((e) => e.type === "roundStuck")).toBe(false);
+    const refilled = run(close(run(ok.state, step("cia", "drawStock"))));
+    expect(refilled.data["refills"]).toBe(MAX_REFILLS);
+    expect(after(MAX_REFILLS).events.some((e) => e.type === "roundStuck")).toBe(true);
   });
 
   it("house rule stockEmpty = endRound: the round ends as soon as the stock is empty", () => {

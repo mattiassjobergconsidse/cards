@@ -101,7 +101,18 @@ export interface PlayerView {
 
 const sees = (seen: SeenBy, viewer: Viewer) => seen === "all" || seen.includes(viewer);
 
-const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+/**
+ * A deep copy of plain JSON data, so views never share objects with the state.
+ * Much faster than a JSON round trip (views are built for every player after
+ * every action); like one, it drops `undefined` object values.
+ */
+function clone<T>(x: T): T {
+  if (x === null || typeof x !== "object") return x;
+  if (Array.isArray(x)) return x.map(clone) as T;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(x)) if (v !== undefined) out[k] = clone(v);
+  return out as T;
+}
 
 export function viewFor(state: GameState, viewer: Viewer, registry: Registry): PlayerView {
   if (viewer !== "spectator" && !Object.hasOwn(state.players, viewer))
@@ -111,6 +122,7 @@ export function viewFor(state: GameState, viewer: Viewer, registry: Registry): P
   const zones: Record<ZoneId, ZoneView> = {};
   for (const z of Object.values(state.zones)) {
     const secret = z.visibility === "secret";
+    const whole = z.cards.length > 0 && sees(seenAt(z, 0, state.seatOrder), viewer);
     zones[z.id] = {
       id: z.id,
       owner: z.owner,
@@ -118,8 +130,13 @@ export function viewFor(state: GameState, viewer: Viewer, registry: Registry): P
       count: secret ? null : z.cards.length,
       cards: secret
         ? []
-        : z.cards.map((id, i) =>
-            sees(seenAt(z, i, state.seatOrder), viewer)
+        : z.cards.map((id, i, all) =>
+            // Visibility is the same for every position except in `top` zones: ask once per zone.
+            (
+              z.visibility === "top"
+                ? i === all.length - 1 && sees(seenAt(z, i, state.seatOrder), viewer)
+                : whole
+            )
               ? { id, face: clone(state.cards[id]?.face ?? null) }
               : null,
           ),

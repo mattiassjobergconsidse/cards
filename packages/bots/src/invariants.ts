@@ -1,0 +1,296 @@
+/**
+ * Invariants (PLAN.md §5.7), checked after every action of a simulated game.
+ * They return readable messages instead of throwing, so a simulation reports
+ * them all with the game seed for reproduction.
+ *
+ * Generic, for every game:
+ * - every state is plain JSON (round-trips, no -0, NaN or class instances);
+ * - card conservation: every card in exactly one zone, `where` agrees (`cardProblems`);
+ * - hidden information: in the players' and the spectator's views, hidden
+ *   and other players' private cards are face down (checked from the zone's
+ *   visibility, independently of `viewFor`'s own code), and events limited
+ *   with `only` reach nobody else. The simulation checks the views after
+ *   every fourth action, one viewer at a time in rotation (each viewer
+ *   hundreds of times per game: views are the slowest part of the checks);
+ * - zone sizes change only through card-move events (a removed zone was
+ *   emptied first); no card is created or destroyed after setup;
+ * - no reaction stays open once every invited player has answered; no
+ *   prompt outlives its step;
+ * - the round never goes backwards; a finished game has a ranking of every player.
+ * Per game: `GAME_INVARIANTS`. Hollywood: hand sizes follow each action
+ * (take +1, draw +1, buy +2, meld −n, lay off −1, discard −1); melds are
+ * valid and belong to players who have laid down; nobody lays off before
+ * laying down or un-melds; buy limits; scores never go down (unless the
+ * going-out bonus is on) and equal the round log; six rounds.
+ * At the end of a game the simulation also replays the log and compares.
+ */
+import { asFace, isValidLayout, type Meld } from "@cards/cardlib";
+import {
+  type Action,
+  cardProblems,
+  eventsFor,
+  type GameEvent,
+  type GameState,
+  type Registry,
+  type Viewer,
+  viewFor,
+} from "@cards/engine";
+import { hollywoodMeldRules } from "@cards/games";
+
+/** Path to the first value that doesn't survive a JSON round trip, or null. */
+export function jsonProblem(value: unknown, path = "state"): string | null {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return null;
+  if (typeof value === "number")
+    return Number.isFinite(value) && !Object.is(value, -0) ? null : path;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const p = jsonProblem(value[i], `${path}[${i}]`);
+      if (p) return p;
+    }
+    return null;
+  }
+  if (typeof value !== "object") return path;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return path;
+  for (const [k, v] of Object.entries(value)) {
+    const p = jsonProblem(v, `${path}.${k}`);
+    if (p) return p;
+  }
+  return null;
+}
+
+/** Which positions of a zone a viewer may see, from its visibility alone. */
+function mayView(state: GameState, zoneId: string, index: number, viewer: Viewer): boolean {
+  const z = state.zones[zoneId];
+  if (!z) return false;
+  const own = viewer !== "spectator" && z.owner === viewer;
+  switch (z.visibility) {
+    case "public":
+      return true;
+    case "top":
+      return index === z.cards.length - 1;
+    case "owner":
+      return own;
+    case "others":
+      return !own;
+    default:
+      // hidden, blind, secret: nobody (blind cards are seen by nobody, not even the owner).
+      return false;
+  }
+}
+
+/**
+ * Views that show a card they shouldn't (every viewer, or only `only`).
+ * `view` is `viewFor` (tests pass a broken one to see the check work).
+ */
+export function leaks(
+  state: GameState,
+  registry: Registry,
+  only?: Viewer,
+  view = viewFor,
+): string[] {
+  const out: string[] = [];
+  const viewers = only !== undefined ? [only] : ([...state.seatOrder, "spectator"] as Viewer[]);
+  for (const viewer of viewers) {
+    const v = view(state, viewer, registry);
+    for (const z of Object.values(v.zones)) {
+      z.cards.forEach((c, i) => {
+        if (c !== null && !mayView(state, z.id, i, viewer))
+          out.push(`${viewer} sees card ${i} of ${z.id} (${z.visibility})`);
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Zone sizes change only through `cardsMoved` events: for every zone, the
+ * change in size is what the events moved in minus what they moved out, and
+ * a removed zone was emptied first.
+ */
+function zoneAccounting(
+  before: GameState,
+  after: GameState,
+  events: readonly GameEvent[],
+): string[] {
+  const delta: Record<string, number> = {};
+  for (const e of events) {
+    if (e.type !== "cardsMoved") continue;
+    const n = (e["cards"] as readonly string[]).length;
+    const from = e["from"] as string | null;
+    const to = e["to"] as string;
+    if (from !== null) delta[from] = (delta[from] ?? 0) - n;
+    delta[to] = (delta[to] ?? 0) + n;
+  }
+  const out: string[] = [];
+  for (const id of new Set([...Object.keys(before.zones), ...Object.keys(after.zones)])) {
+    const was = before.zones[id]?.cards.length ?? 0;
+    const now = after.zones[id]?.cards.length ?? 0;
+    const moved = delta[id] ?? 0;
+    if (now - was !== moved) out.push(`${id}: ${was} → ${now} cards, but the moves say ${moved}`);
+  }
+  return out;
+}
+
+export type GameInvariant = (
+  before: GameState,
+  after: GameState,
+  events: readonly GameEvent[],
+  action?: Action,
+) => string[];
+
+const handSize = (s: GameState, p: string) => s.zones[`hand:${p}`]?.cards.length ?? 0;
+
+/**
+ * Hollywood hand sizes follow the action (§5.7): take +1, a stock draw +1
+ * (when the buy question closes: the buyer +2), meld and new meld −n,
+ * lay off −1, joker swap ±0, discard −1, end turn ±0. Not checked in the
+ * action that ends a round (the next round's deal follows at once).
+ */
+function hollywoodHands(
+  before: GameState,
+  after: GameState,
+  events: readonly GameEvent[],
+  action?: Action,
+): string[] {
+  if (!action || after.round !== before.round || after.status !== "playing") return [];
+  const out: string[] = [];
+  const expect = (p: string, d: number, what: string) => {
+    const got = handSize(after, p) - handSize(before, p);
+    if (got !== d) out.push(`${p}'s hand changed by ${got} after ${what} (expected ${d})`);
+  };
+  const others = (except: readonly string[]) => {
+    for (const p of after.seatOrder)
+      if (!except.includes(p)) expect(p, 0, `${action.type} by ${action.player}`);
+  };
+  if (before.reaction && events.some((e) => e.type === "reactionClosed")) {
+    // The buy question closed: the player in turn draws, the buyer (if any) takes two.
+    const from = before.reaction.from;
+    const bought = events.find((e) => e.type === "bought")?.["player"] as string | undefined;
+    expect(from, 1, "the buy question closed");
+    if (bought) expect(bought, 2, "buying");
+    others(bought ? [from, bought] : [from]);
+    return out;
+  }
+  if (action.type !== "step") {
+    others([]);
+    return out;
+  }
+  const placed = events
+    .filter((e) => e.type === "cardsMoved" && String(e["to"]).startsWith("meld:"))
+    .reduce((n, e) => n + (e["cards"] as readonly string[]).length, 0);
+  const asked = events.some((e) => e.type === "reactionOpened");
+  const change: Record<string, number> = {
+    takeDiscard: 1,
+    drawStock: asked ? 0 : 1,
+    meld: -placed,
+    newMeld: -placed,
+    layOff: -1,
+    swapJoker: 0,
+    discard: -1,
+    endTurn: 0,
+  };
+  const d = change[action.name];
+  if (d === undefined) out.push(`unknown Hollywood action ${action.name}`);
+  else expect(action.player, d, action.name);
+  others([action.player]);
+  return out;
+}
+
+/** Hollywood (RULES_SPEC.md, PLAN.md §5.7). */
+function hollywood(
+  before: GameState,
+  after: GameState,
+  events: readonly GameEvent[],
+  action?: Action,
+): string[] {
+  const out: string[] = hollywoodHands(before, after, events, action);
+  for (const e of events) {
+    const p = e["player"] as string | undefined;
+    if (e.type === "laidOff" && p && before.players[p]?.data["melded"] !== true)
+      out.push(`${p} laid off before laying down the contract`);
+  }
+  if (after.options.houseRules["goOutBonus"] === 0)
+    for (const p of after.seatOrder)
+      if ((after.players[p]?.score ?? 0) < (before.players[p]?.score ?? 0))
+        out.push(`${p}: score went down`);
+  const houseRules = after.options.houseRules;
+  const rules = hollywoodMeldRules({ houseRule: (k: string) => houseRules[k] ?? null });
+  const maxBuys = after.options.houseRules["maxBuysPerRound"] as number;
+  for (const z of Object.values(after.zones)) {
+    if (!z.id.startsWith("meld:")) continue;
+    const layout = z.data["layout"] as unknown as Meld;
+    const cards = z.cards.map((id) => ({ id, face: asFace(after.cards[id]?.face) }));
+    if (!isValidLayout(layout, cards, rules)) out.push(`${z.id} is not a valid meld`);
+    const ids = new Set(layout.cards.map((c) => c.id));
+    if (ids.size !== z.cards.length || z.cards.some((id) => !ids.has(id)))
+      out.push(`${z.id}: layout and cards disagree`);
+    if (!z.owner || after.players[z.owner]?.data["melded"] !== true)
+      out.push(`${z.id} belongs to ${z.owner}, who hasn't laid down`);
+  }
+  for (const p of after.seatOrder) {
+    const buys = (after.players[p]?.data["buys"] as number | undefined) ?? 0;
+    if (maxBuys > 0 && buys > maxBuys) out.push(`${p} bought ${buys} times (limit ${maxBuys})`);
+  }
+  for (const p of after.seatOrder) {
+    const sum = after.results.reduce((s, r) => s + (r.points[p] ?? 0), 0);
+    if ((after.players[p]?.score ?? 0) !== sum)
+      out.push(`${p}: score ${after.players[p]?.score} ≠ round log ${sum}`);
+  }
+  if (after.status === "finished" && after.results.length !== 6)
+    out.push(`finished after ${after.results.length} rounds`);
+  if (after.round === before.round && after.status === "playing") {
+    for (const p of after.seatOrder)
+      if (before.players[p]?.data["melded"] === true && after.players[p]?.data["melded"] !== true)
+        out.push(`${p} un-melded within a round`);
+  }
+  return out;
+}
+
+export const GAME_INVARIANTS: Readonly<Record<string, GameInvariant>> = { hollywood };
+
+/** Check one transition `before` → `after` caused by an action that emitted `events`. */
+export function checkTransition(
+  before: GameState,
+  after: GameState,
+  events: readonly GameEvent[],
+  registry: Registry,
+  /** Check the views of this viewer only (the simulation rotates through them); default all; null: none. */
+  viewer?: Viewer | null,
+  /** The action that caused the transition (for per-action checks such as hand sizes). */
+  action?: Action,
+): string[] {
+  const out: string[] = [];
+  const json = jsonProblem(after);
+  if (json) out.push(`JSON round trip: ${json} is not plain JSON`);
+  out.push(...cardProblems(after).map((p) => `cards: ${p}`));
+  if (viewer !== null) out.push(...leaks(after, registry, viewer));
+  for (const e of events) {
+    if (!e.only) continue;
+    for (const viewer of [...after.seatOrder, "spectator"] as Viewer[]) {
+      const got = eventsFor([e], viewer).length > 0;
+      if (got && (viewer === "spectator" || !e.only.includes(viewer)))
+        out.push(`${viewer} got a ${e.type} event meant for ${e.only.join(", ")}`);
+    }
+  }
+  out.push(...zoneAccounting(before, after, events));
+  if (Object.keys(after.cards).length !== Object.keys(before.cards).length)
+    out.push(
+      `card count changed: ${Object.keys(before.cards).length} → ${Object.keys(after.cards).length}`,
+    );
+  const w = after.reaction;
+  if (w?.invited.every((p) => w.answers[p] !== null))
+    out.push(`reaction ${w.id} still open after every answer`);
+  for (const p of after.seatOrder)
+    for (const q of after.players[p]?.prompts ?? [])
+      if (q.step !== after.step?.id)
+        out.push(`${p} has a prompt of step ${q.step} during ${after.step?.id}`);
+  if (after.round < before.round) out.push("round went backwards");
+  if (after.status === "finished") {
+    const ranked = (after.ranking ?? []).flat().sort();
+    if (ranked.join() !== [...after.seatOrder].sort().join())
+      out.push("finished without a full ranking");
+  }
+  out.push(...(GAME_INVARIANTS[after.game]?.(before, after, events, action) ?? []));
+  return out;
+}

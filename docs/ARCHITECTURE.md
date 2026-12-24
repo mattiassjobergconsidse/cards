@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phases 0–4 done: tooling and CI/CD (Pages live), the game-agnostic engine (§3, with the additions for Vändåtta, Hjärter and Plump), the card library (§3b) and the first game, Hollywood (§3c), playable end to end through the engine API. Bots, network and UI are still skeletons.
+> **Status:** Phases 0–5 done: tooling and CI/CD (Pages live), the game-agnostic engine (§3, with the additions for Vändåtta, Hjärter and Plump), the card library (§3b), the first game, Hollywood (§3c), and computer players with the simulation, invariant checks and golden replays (§3d). Network and UI are still skeletons.
 
 ## 1. Big picture
 
@@ -29,7 +29,7 @@
 | `@cards/engine` | Pure, deterministic, game-agnostic engine: cards, zones with visibility, seats/turns/rounds, step pipeline, reactions, prompts, events, `viewFor`/`eventsFor`, `replay` (`PLAN.md` §5) | done (Phase 2, §3) |
 | `@cards/cardlib` | Helpers shared by games: standard decks with jokers, card values, set/run validation with jokers, contract solver, trick and shedding helpers (`PLAN.md` §5.5) | done (Phase 3, §3b) |
 | `@cards/games` | Game modules: data tables, steps, actions, house rules, view hooks. `GAMES`, `GAME_IDS`, `createRegistry()` | Hollywood done (Phase 4, §3c) |
-| `@cards/bots` | Bot framework, per-game bots, simulation, invariants, fuzzing, golden replays (ported from brew) | skeleton (Phase 5) |
+| `@cards/bots` | Bot contract, `RandomBot`, `HollywoodBot` (easy/normal), simulation runner, invariants, fuzzing, report, golden replays; CLI `pnpm sim`/`perf`/`golden` | done (Phase 5, §3d) |
 | `@cards/protocol` | Zod schemas for network messages, game-generic lobby, room codes (ported from brew) | skeleton (Phase 6) |
 | `@cards/net` | `Transport` + Loopback / BroadcastChannel / Trystero, `HostRuntime`, `ClientRuntime`, store, migration (ported from brew) | skeleton (Phase 6) |
 | `@cards/web` | React UI, hash routing, theme, art packs, PWA | placeholder home page + placeholder routes |
@@ -57,6 +57,7 @@ cardProblems(state);                               // card conservation check (t
 - `ENGINE_API_VERSION = 1`. States are frozen (Immer); a rejected action changes nothing.
 - **Actions:** `step` (a named step action with a JSON payload), `commit` (lockstep; listed via `commitOptions`, or free-form checked by `validateCommit` with an optional `commitHint`), `answerPrompt`, `react` (answer a reaction), `arrange` (reorder your own hand; always allowed), and the host-only `closeReaction` (`player: "@host"`, a timeout).
 - A step action is accepted only if the step's `actions()` lists it for that player, with that payload (or without a payload list, for free-form payloads the step validates itself).
+- An action must be a plain object with only its type's fields and JSON values (otherwise `MALFORMED_ACTION`), so every accepted action, and so the action log, is plain JSON.
 - Errors are `RuleViolation(code)`: `MALFORMED_ACTION`, `UNKNOWN_PLAYER`, `GAME_FINISHED`, `NOT_YOUR_TURN`, `ACTION_NOT_ALLOWED`, `INVALID_PAYLOAD`, `PROMPT_PENDING`, `NO_SUCH_PROMPT`, `INVALID_ANSWER`, `REACTION_OPEN`, `NO_SUCH_REACTION`, `HOST_ONLY`, or a game's own code.
 
 ### 3.2 State (`types.ts`, plain JSON)
@@ -111,11 +112,11 @@ Pure helpers; games pass cards as `Card = { id, face }` with `StandardFace = { s
 | `cards.ts` | `standardDeck({ decks, jokers })`, `isJoker`, `cardName` ("7♥"), `parseCard`/`cardsOf` (codes like "10S", "JK1" for tests), `sortCards` (by suit or rank, ace high/low, suit order, jokers last, stable), `rankValue`, `suitColor`/`colorOf`, `sameFace`, `asFace` (narrow an engine face) |
 | `values.ts` | `valueTable({ 1: 15, "2-9": 5, "10-13": 10 }, { joker: 25 })`, `cardValue`, `handValue` |
 | `melds.ts` | `MeldRules` (ace low/high, wrap, joker limits per set/run, jokers adjacent, minimum naturals, duplicates in sets, minimum sizes); layouts: `SetMeld`, `RunMeld` (start position; 14 = high ace), `PlacedCard` (a joker carries the card it stands for); `setLayout`, `runLayouts` (all possible layouts), `isSet`, `isRun`, `meldLayouts`, `extendMeld` (laying off at either end), `isValidLayout`, `rankAt` |
-| `contract.ts` | `Contract` (parts `set`/`run` with a minimum size; `runsDistinctSuits`; `useAllCards`), `findContract` → melds + unused cards, `missingCards` → how many cards short (placeholders marked `missing`) |
+| `contract.ts` | `Contract` (parts `set`/`run` with a minimum size; `runsDistinctSuits`; `useAllCards`; `leaveExactly`: the melds leave exactly k cards, e.g. 1 for round 6 with a final discard), `findContract` → melds + unused cards, `missingCards` → how many cards short (placeholders marked `missing`; counts only cards that go into melds) |
 | `tricks.ts` | `ledSuit`, `legalFollow`, `trickWinner` (trumps; first played wins between equal cards) |
 | `shedding.ts` | `matches` (suit or rank, wild ranks, named suit), `playable` |
 
-**Solver (`contract.ts`).** Depth-first search over the contract's parts on *counts* of identical faces (two decks hold every card twice), so equal cards are never tried twice. Four cuts keep it fast, each proved safe and checked against brute force: (1) unless the whole hand must be used, melds are never longer than needed: any longer valid meld can be shrunk, except a run with exactly the minimum number of naturals, which is at most that plus the jokers long; (2) a placeholder ("missing") card is only used where the hand has no such card; (3) identical consecutive parts are searched in one order; (4) failed positions are remembered. With `useAllCards` two more prunings apply at every level (Phase 4): every natural card left must still fit some set or run of a remaining part, counting only the cards left; and the cards left must not outnumber what the remaining parts could hold. Measured: `findContract` median 0.09 ms, max 25 ms for 10–18-card Hollywood hands; whole-hand (round 6) median 0.2 ms, max 21 ms on clustered and near-miss hands of up to 24 cards (it was up to 12 s on a 33-card hand from play); `missingCards` median 0.8 ms (rounds 1–5).
+**Solver (`contract.ts`).** Depth-first search over the contract's parts on *counts* of identical faces (two decks hold every card twice), so equal cards are never tried twice. Four cuts keep it fast, each proved safe and checked against brute force: (1) unless the whole hand must be used, melds are never longer than needed: any longer valid meld can be shrunk, except a run with exactly the minimum number of naturals, which is at most that plus the jokers long; (2) a placeholder ("missing") card is only used where the hand has no such card; (3) identical consecutive parts are searched in one order; (4) failed positions are remembered. When all but k cards must be used (`useAllCards`, `leaveExactly`), two more prunings apply at every level (Phases 4–5): at most k natural cards left may fit no set or run of a remaining part (counting only the cards left; with wrapping runs only sets are checked card by card); and the cards left, minus k, must not outnumber what the remaining parts could hold. Measured: `findContract` median 0.09 ms, max 25 ms for 10–18-card Hollywood hands; whole-hand (round 6) median 0.2 ms, max 21 ms on clustered and near-miss hands of up to 24 cards (it was up to 12 s on a 33-card hand from play); `missingCards` median 0.8 ms (rounds 1–5).
 
 **Tests.** Examples for every Hollywood round (fixtures in `src/__tests__/fixtures.ts` match the accepted HW defaults; the game's own data is in `packages/games/src/hollywood/data/`); brute-force references for run layouts (all orderings), extension, contracts (all assignments of cards to parts) and missing cards (all additions from a small universe); 10,000-run comparisons clean (2026-12-21); planted bugs (adjacent jokers allowed, too small a size bound, sets without placeholders) are caught.
 
@@ -135,17 +136,37 @@ Rules: `docs/rules/hollywood/RULES_SPEC.md` (rule IDs `R-HW-…`) and `OPEN_QUES
 
 **Steps.** `deal` (auto: 10 each from the dealer's left, turn one card), `play` (turns, with a `phase` in step data: `draw` then `play`), `score` (auto). `roundStart` gathers every card back into the stock, removes the meld zones and resets per-player data (`melded`, `buys`).
 
-**A turn.** Draw phase: `takeDiscard` or `drawStock`. `drawStock` opens a `buy` reaction for the eligible players (not the player in turn, not whoever threw the card, within `maxBuysPerRound`, `buyAfterMeld`); when it closes, the player in turn takes the stock card first, then the nearest buyer after them takes the discard plus a penalty card. Play phase: `meld` (free-form `{ melds: [...] }`, offered only when the solver finds a way; its hint is a solution, valid under all house rules), `layOff` / `swapJoker` (listed payloads), `newMeld` (house rule), then `discard` (listed: not the card just taken, unless it's the only one; not the last card when going out by discarding isn't allowed) or `endTurn` (when nothing may be thrown). Going out (empty hand after any action) ends the step.
+**A turn.** Draw phase: `takeDiscard` or `drawStock`. `drawStock` opens a `buy` reaction for the eligible players (not the player in turn, not whoever threw the card, within `maxBuysPerRound`, `buyAfterMeld`); when it closes, the player in turn takes the stock card first, then the nearest buyer after them takes the discard plus a penalty card. Play phase: `meld` (free-form `{ melds: [...] }`, offered only when the solver finds a way; its hint is a solution, valid under all house rules; hints are cached per hand, since the engine asks for legal actions both to list and to check them), `layOff` / `swapJoker` (listed payloads), `newMeld` (house rule), then `discard` (listed: not the card just taken, unless it's the only one; not the last card when going out by discarding isn't allowed) or `endTurn` (when nothing may be thrown). Going out (empty hand after any action) ends the step.
 
-**Stock.** An empty stock is refilled from the discard pile minus its top. When a turn starts and the stock can't give a card even then (or `stockEmpty: "endRound"` and it's empty), the round ends with nobody out (`roundStuck`).
+**Stock.** An empty stock is refilled from the discard pile minus its top, at most `MAX_REFILLS` (3) times per round (HW-30, found by simulation: with some house rules nobody can ever go out). When a turn starts and the stock can't give a card (or `stockEmpty: "endRound"` and it's empty), the round ends with nobody out (`roundStuck`).
 
 **Scoring and end.** Penalty points for cards in hand; the player who went out scores 0 − `goOutBonus`. Six rounds; ranking by lowest total, ties shared or broken by the last rounds (`tieBreak`).
 
 **View extras.** `contract` (round, parts, distinct suits, whole hand), `phase`, `melded` and `buys` per player, `lastDiscarder`, `wentOut`. Hands stay private; melds and the discard top are public.
 
-**Events.** `melded`, `laidOff`, `bought`, `jokerSwapped`, `stockRefilled`, `wentOut`, `roundStuck` (all about public cards).
+**Events.** `melded`, `laidOff`, `bought`, `buyRefused` (no penalty card left), `jokerSwapped`, `stockRefilled`, `wentOut`, `roundStuck` (all about public cards).
 
 **Tests.** `hollywood.test.ts` (one `describe` per rule ID, every house rule in default and alternative, full 6-round games for 4, 5 and 6 players with replay, move-by-move invariants); `specSync.test.ts` (docs ↔ data); `__tests__/harness.ts` stacks tables by card code (`rig`) and plays whole games with simple deterministic players (`playGreedy`) until the Phase 5 bots exist.
+
+## 3d. Bots and simulation (`@cards/bots`, Phase 5)
+
+Ported from brew and made game-generic. Pure code in `src/` (purity-checked; clocks are injected), Node-only CLI in `cli/`.
+
+| File | What it holds |
+|---|---|
+| `types.ts` | The contract: `Bot.decide({ view, player, actions })` → one legal `Action`. A bot gets its player's **view** (`viewFor`), never the state, so it can't cheat. `botRng(seed)`: a bot's own seeded randomness |
+| `answers.ts` | Building actions from descriptors (`randomAction`, `randomAnswer` for every prompt kind, `isMove`: listed payloads or a free-form action with a hint; `arrange` doesn't count) |
+| `random.ts` | `RandomBot`: any game, any legal move, now and then a hand sort |
+| `hollywood.ts` | `HollywoodBot` easy/normal. Normal judges cards with cardlib's `missingCards` (up to 2 cards short; farther hands fall back to a pairing guess): takes or buys the discard when it fills a gap in the best partial contract (buys stop at 12 cards), lays down at once, lays off the most expensive card first, swaps jokers back, throws a spare card (expensive and unpaired first). The solution of the hand before drawing is reused for the discard (cached per hand). Easy uses the pairing guess throughout and buys more loosely. Both never take the discard two turns running, so the stock always gets used and rounds end. Neither lays extra melds (`newMeldsAfterContract`) |
+| `invariants.ts` | `checkTransition(before, after, events, registry, viewer?, action?)`: plain JSON; card conservation; zone sizes change only by card-move events; nothing hidden visible in a view (checked from zone visibility, independent of `viewFor`); `only` events reach no one else; no reaction open after all answered; no prompt outliving its step; rounds forward; full ranking at the end. `GAME_INVARIANTS.hollywood`: hand sizes per action (take +1, draw +1, buy +2, meld −n, lay off −1, discard −1), valid melds owned by players who laid down, no lay-off before laying down, buy limits, scores never down (unless a going-out bonus) and equal to the round log, six rounds |
+| `fuzz.ts` | `junkAction`: malformed and near-miss actions; the engine must refuse them without throwing or changing state |
+| `sim.ts` | `gameConfig(seed, i, options)` (player count, house rules, dealer, bots: all from the seed), `runGame` (bots act in random order, the host closes 20 % of buy questions as timeouts, optional fuzzing, invariants after every action, views checked after every fourth action with one viewer at a time in rotation, replay check at the end), `runSimulation`, `mergeReports` |
+| `report.ts` | `formatReport` (win rates per bot, actions per game, average points, buys per round, rounds with a stock rebuild or nobody out), `BUDGET`, `overBudget`, `percentile` |
+| `golden.ts` | 12 recorded Hollywood games (4–6 players × normal, mixed, easy, random house rules) in `packages/bots/golden/`; `checkGolden` replays them and compares fingerprints of every event and the final state |
+
+**CLI.** `pnpm sim` (`cli/sim.ts`; `--workers N` splits the games over processes by index, so the games and the results are the same), `pnpm perf`, `pnpm golden [--record]`. CI and the deploy workflow run 100 games with random house rules, a new seed per run.
+
+**Results (2026-12-23).** 10,000 games with random house rules: 0 violations; 300 fuzzed games: 0 violations. **Performance (2-core cloud machine).** `applyAction` median ~0.13 ms (budget 1 ms). A whole game with bots ~0.5 s median (budget 1 s, PLAN §12: a Hollywood game is 1,000–1,900 actions, most of them answers to buy questions). Phase 5 sped up `viewFor` (copies plain data directly, asks `seenAt` once per zone) and caches Hollywood's meld hints.
 
 ## 4. Network (design; ported in Phase 6)
 

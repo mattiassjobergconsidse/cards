@@ -341,6 +341,9 @@ describe("untrusted input", () => {
       { type: "react", player: "p1", reaction: "r1", answer: undefined },
       { type: "arrange", player: "p1", zone: "x", order: [1] },
       { type: "closeReaction", player: HOST },
+      { type: "closeReaction", player: HOST, reaction: "r1", answer: new Map() },
+      { type: "step", player: "p1", name: "x", extra: 1 },
+      Object.assign(Object.create({ inherited: true }), { type: "step", player: "p1", name: "x" }),
       { type: "teleport", player: "p1" },
     ];
     for (const a of junk) {

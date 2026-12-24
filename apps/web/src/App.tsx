@@ -9,6 +9,11 @@ import { type Route, useLocation } from "./router";
 const HostPage = lazy(() => import("./pages/HostPage").then((m) => ({ default: m.HostPage })));
 const JoinPage = lazy(() => import("./pages/JoinPage").then((m) => ({ default: m.JoinPage })));
 
+/** The style gallery: a developer page with every card and table piece, loaded when opened. */
+const GalleryPage = lazy(() =>
+  import("./pages/GalleryPage").then((m) => ({ default: m.GalleryPage })),
+);
+
 /** Pages where switching to a new version can't interrupt a game. */
 const SAFE_TO_UPDATE: ReadonlySet<Route> = new Set([
   "home",
@@ -18,7 +23,7 @@ const SAFE_TO_UPDATE: ReadonlySet<Route> = new Set([
   "notFound",
 ]);
 
-/** Pages that arrive with later phases (rules 11, history 10, TV 10b, gallery 8, table 9). */
+/** Pages that arrive with later phases (rules 11, history 10, TV 10b, table 9). */
 const LATER: ReadonlySet<Route> = new Set([
   "rules",
   "history",
@@ -57,6 +62,12 @@ function Page(): ReactNode {
       return (
         <Suspense fallback={null}>
           <JoinPage params={params} />
+        </Suspense>
+      );
+    case "gallery":
+      return (
+        <Suspense fallback={null}>
+          <GalleryPage />
         </Suspense>
       );
     default: {

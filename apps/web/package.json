@@ -17,6 +17,11 @@
     "@cards/games": "workspace:*",
     "@cards/net": "workspace:*",
     "@cards/protocol": "workspace:*",
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/nunito": "5.3.1",
+    "@fontsource/playfair-display": "5.3.1",
+    "@fontsource/source-sans-3": "5.3.2",
+    "@fontsource/source-serif-4": "5.3.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "uqr": "0.1.3"

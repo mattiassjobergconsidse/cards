@@ -185,3 +185,37 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - The four-phone check on the deployed site (PLAN Phase 7 acceptance) is for the owner: create a Hollywood room on one phone, join with three, start.
 - The TV link opens a placeholder until Phase 10b.
 
+## 2026-12-24 — Phase 8, part 1 (style board) — 🟡 waiting for the owner
+
+**Done**
+- `docs/design/style-board.html`: three directions – **A Klassisk klubb** (green felt, walnut, ivory cards, burgundy lattice back, jester-cap joker), **B Midnattsblå** (deep-blue felt, black leather, white cards with a sans-serif index, navy/gold sunburst back, crown-star joker; shown in four colours), **C Köksbordet** (light oak with a moss-green cloth, cream cards with a rounded index, folk-art flower back, rooster joker). Each has its palette, type, back, joker, aces and courts, the whole deck, the 44 px size, and a phone mock-up of a Hollywood round. Toggles: four-colour suits, index letters (E K D Kn / A K Q J), greyscale.
+- Every card is drawn in code from rank and suit: our own suit shapes (distinct without colour), standard pip positions, jumbo corner indices (readable in an overlapping hand and at 44 px), simple double-ended court emblems (crown, coronet, feathered cap) – no traditional court art.
+
+**Waiting for (PLAN §11):** the direction (or a mix), the index letters, four-colour suits on or off by default, and any changes. The rest of Phase 8 (style guide, art pack, components, gallery, sounds) starts after that.
+
+**Notes**
+- The board loads its preview fonts from jsDelivr; the app will self-host them through `@fontsource` (OFL).
+- First draft had indices too small for a phone fan and court letters colliding in the middle; fixed before sending (indices now about a quarter of the card's width, pips moved inward).
+
+## 2026-12-24 — Phase 8 (design system and card art) — done
+
+**Owner decisions (PLAN §11):** the style board is approved with a new direction from the owner's two reference photos (a 1943 Swedish deck and a modern Swedish deck): **S · Svensk klassisk**, the default; A, B and C stay as selectable looks. Index letters follow the language; four-colour suits are a setting, off by default. New **Phase 11b** (visual polish: more lifelike cards and UI), owner request.
+
+**Done**
+- Style board: direction S added (our own deck in the style of the classic Swedish pattern; no figure traced from the photos).
+- `docs/design/STYLE_GUIDE.md` (binding) and `docs/design/CREDITS.md`.
+- Art packs in `apps/web/src/art/` (design ported from brew): four looks, all 52 faces + jokers + backs generated from data; our own suit silhouettes; index letters by language; four-colour suits.
+- Components in `apps/web/src/cards/`: `Card` (spoken names "hjärter sju" / "seven of hearts"), `Hand` (fitting fan, tap to select, drag or Alt+arrows to move), `Pile`, `Meld` (joker meaning shown), `ContractBadge` (contract text from data, all six Hollywood rounds in both languages), `OpponentSeat`, `ScoreSheet`.
+- Table colours per look (`tokens.css` `[data-look]`), self-hosted fonts (Playfair Display, Source Sans 3, Source Serif 4, Inter, Nunito; OFL), look and four-colour settings (start page and gallery).
+- Synthesised sounds: deal, draw, snap, shuffle, buy, goOut.
+- `#/gallery`: every card and piece in every look, look and four-colour switches, greyscale and simulated colour blindness.
+- Tests: 438 unit tests in the repo (web 104: art packs for every face and look, pip counts, index letters, card names, components, contract wording, colour-blind safety, WCAG AA per look and card ink); `pnpm check` green. Playwright: 10 tests × 3 device profiles = 30 passing (new: the gallery and the hand). Planted bugs caught: two suits sharing a silhouette; a seven with six pips.
+
+**Found and fixed on the way**
+- Dragging a card in the hand lost the drop: the list reordered its DOM nodes during the drag, which releases the pointer capture. The list now keeps its order while dragging and only the positions follow (found by the new e2e test).
+- C's lamp-lit cloth was darkened slightly (#6a8a5f → #4f6c45) so cream text on it passes WCAG AA.
+
+**Notes for Phase 9**
+- Use `<Hand>`, `<Pile>`, `<Meld>`, `<ContractBadge>`, `<OpponentSeat>`, `<ScoreSheet>` as they are; `Meld` takes `standsFor` for jokers (from cardlib's `PlacedCard`).
+- Hook the sounds to game events (`playSound("draw")` etc.); motion per STYLE_GUIDE §7.
+

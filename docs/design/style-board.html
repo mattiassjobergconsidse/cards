@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kort – style board (Phase 8)</title>
+<!-- Preview only: the app self-hosts its fonts (OFL) through @fontsource. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/playfair-display@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bree-serif@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5/900.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1b1a19;color:#f3eee3;font:16px/1.45 "Source Sans 3",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 18px 80px}
+h1{font:700 44px "Playfair Display",Georgia,serif;margin:0 0 4px;color:#e9c46a}
+.lead{color:#cfc6b4;max-width:780px}
+.bar{position:sticky;top:0;z-index:5;background:#1b1a19ee;backdrop-filter:blur(4px);padding:10px 0;margin:14px 0 24px;
+  display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;border-bottom:1px solid #ffffff22}
+.bar label{display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:700}
+.bar select{font:inherit;padding:4px 6px;border-radius:6px}
+.dir{border-radius:20px;padding:22px 22px 26px;margin:0 0 34px;position:relative;overflow:hidden;box-shadow:0 10px 30px #0008}
+.dir h2{margin:0;font-size:34px;line-height:1.1}
+.dir .tag{font-weight:700;opacity:.85;margin:4px 0 14px}
+.dir p{max-width:760px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:26px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.sec{margin:18px 0 6px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px;opacity:.8}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.sw{width:96px;font-size:12px}.sw i{display:block;height:44px;border-radius:8px;border:1px solid #0004}
+.sw b{display:block;margin-top:3px}
+.cap{font-size:12px;opacity:.85;text-align:center;margin-top:4px}
+svg.card{display:block;filter:drop-shadow(0 2px 3px #0006)}
+.phone{width:360px;height:720px;border-radius:34px;border:10px solid #0b0b0b;position:relative;overflow:hidden;box-shadow:0 12px 30px #000a}
+.mono{filter:grayscale(1)}
+.notes{background:#00000033;border-radius:12px;padding:10px 14px;margin-top:14px;font-size:14px}
+.q{background:#2a2723;border:2px solid #e9c46a;border-radius:16px;padding:16px 20px}
+.q li{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Kort – style board</h1>
+  <p class="lead">Four directions for the table, the card faces, the card back and the joker. Every card here is drawn by code from card data (rank + suit), the way the app will draw them; nothing is a picture file, and none of it copies a commercial deck. Pick one direction – or mix: e.g. the felt of one and the back of another.</p>
+  <div class="bar">
+    <label><input type="checkbox" id="four"> Four-colour suits (♦ blue, ♣ green)</label>
+    <label>Index letters
+      <select id="letters"><option value="sv">E K D Kn (svenska)</option><option value="int">A K Q J</option></select></label>
+    <label><input type="checkbox" id="grey"> Greyscale (colour-blind check)</label>
+  </div>
+  <div id="dirs"></div>
+
+  <section class="q">
+    <h2 style="font:700 26px 'Playfair Display',serif;margin:0 0 8px;color:#e9c46a">What I need from you</h2>
+    <ol>
+      <li><b>Looks:</b> S is the default; A, B and C become selectable looks in the settings. Anything to change in S (figures, joker, back, colours)?</li>
+                  <li>Anything you'd change: colours, the court cards, the joker.</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+// ── Suits: our own shapes in a 100×100 box centred on 0,0 (distinct without colour) ──
+const SUIT_PATH = {
+  S: "M0,-48C10,-34 48,-12 48,12C48,32 32,40 18,40C10,40 4,36 2,30C4,40 8,46 16,50L-16,50C-8,46 -4,40 -2,30C-4,36 -10,40 -18,40C-32,40 -48,32 -48,12C-48,-12 -10,-34 0,-48Z",
+  H: "M0,46C-10,36 -48,12 -48,-14C-48,-36 -30,-48 -14,-48C-4,-48 0,-40 0,-33C0,-40 4,-48 14,-48C30,-48 48,-36 48,-14C48,12 10,36 0,46Z",
+  D: "M0,-50L37,0L0,50L-37,0Z",
+  C: "M0,-46A19,19 0 1 1 0,-8A19,19 0 1 1 0,-8ZM-22,-6A19,19 0 1 1 -22,32A19,19 0 1 1 -22,32ZM22,-6A19,19 0 1 1 22,32A19,19 0 1 1 22,32ZM-5,6C-4,28 -9,42 -17,50L17,50C9,42 4,28 5,6Z",
+};
+// Circles as separate shapes (arcs above are drawn as full circles below for robustness)
+function suitShape(s, fill){
+  if (s === "C") return `<g fill="${fill}"><circle cx="0" cy="-27" r="20"/><circle cx="-23" cy="9" r="20"/><circle cx="23" cy="9" r="20"/><path d="M-5,0C-4,28 -9,42 -18,50L18,50C9,42 4,28 5,0Z"/></g>`;
+  return `<path d="${SUIT_PATH[s]}" fill="${fill}"/>`;
+}
+const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const LETTERS = { sv:{A:"E",J:"Kn",Q:"D",K:"K"}, int:{A:"A",J:"J",Q:"Q",K:"K"} };
+const SUIT_SV = {S:"spader",H:"hjärter",D:"ruter",C:"klöver"};
+
+// Pip positions in a 250×350 card (bottom half drawn upside down).
+// Jumbo indices fill the left and right columns, so the pips keep to a narrow middle.
+const X1=96,X2=125,X3=154, T=62, B=288, R=[T,137,213,B];
+const PIPS = {
+  2:[[X2,T],[X2,B]], 3:[[X2,T],[X2,175],[X2,B]],
+  4:[[X1,T],[X3,T],[X1,B],[X3,B]], 5:[[X1,T],[X3,T],[X2,175],[X1,B],[X3,B]],
+  6:[[X1,T],[X3,T],[X1,175],[X3,175],[X1,B],[X3,B]],
+  7:[[X1,T],[X3,T],[X2,118],[X1,175],[X3,175],[X1,B],[X3,B]],
+  8:[[X1,T],[X3,T],[X2,118],[X1,175],[X3,175],[X2,232],[X1,B],[X3,B]],
+  9:[...R.flatMap(y=>[[X1,y],[X3,y]]),[X2,175]],
+  10:[...R.flatMap(y=>[[X1,y],[X3,y]]),[X2,100],[X2,250]],
+};
+
+
+// ── S · Svensk klassisk: our own deck in the style of the classic Swedish pattern ──
+// Half-length, double-ended court figures drawn here from simple shapes (not traced
+// from any deck), a cream face, a serif index with the pip below, classic pip spacing.
+const SK = {
+  skin:"#f3d3b3", skinLine:"#8a5a3c", gold:"#e2b23c", goldLine:"#7a5514", ermine:"#fbf8f1",
+  suit:{ H:{robe:"#c8262b",sash:"#3d6fb6",velvet:"#c8262b",hair:["#7a4a26","#8a5a2e","#6b4423"]},
+         S:{robe:"#e8b93a",sash:"#c8262b",velvet:"#2f7a4a",hair:["#5a3a22","#6b4423","#7a4a26"]},
+         D:{robe:"#3d6fb6",sash:"#c8262b",velvet:"#3d6fb6",hair:["#b98a4a","#a0702e","#8a5a2e"]},
+         C:{robe:"#8e5ca8",sash:"#e6913a",velvet:"#8e5ca8",hair:["#6b4423","#5a3a22","#b98a4a"]} },
+};
+function skFace(rank, hair, line){
+  const beard = rank==="K" ? `<path d="M104,86 C102,118 148,118 146,86 C140,104 110,104 104,86Z" fill="${hair}" stroke="${line}" stroke-width="1.2"/>` : "";
+  const tache = rank!=="Q" ? `<path d="M114,97 C119,93 124,95 125,97 C126,95 131,93 136,97 C131,99 127,99 125,98 C123,99 119,99 114,97Z" fill="${hair}"/>` : "";
+  const curls = rank==="Q" ? [[-22,78],[-24,92],[22,78],[24,92],[-18,104],[18,104]].map(([x,y])=>`<circle cx="${125+x}" cy="${y}" r="8" fill="${hair}" stroke="${line}" stroke-width="1"/>`).join("") : 
+     `<path d="M103,74 C101,92 104,100 106,104 L110,86Z M147,74 C149,92 146,100 144,104 L140,86Z" fill="${hair}"/>`;
+  return `${curls}<ellipse cx="125" cy="84" rx="21" ry="25" fill="${SK.skin}" stroke="${SK.skinLine}" stroke-width="1.5"/>
+    <path d="M105,72 C108,58 142,58 145,72 C138,66 112,66 105,72Z" fill="${hair}"/>
+    <path d="M113,76 l8,-1 M129,75 l8,1" stroke="${line}" stroke-width="1.6" stroke-linecap="round"/>
+    <ellipse cx="117" cy="81" rx="2.4" ry="1.8" fill="#2a2622"/><ellipse cx="133" cy="81" rx="2.4" ry="1.8" fill="#2a2622"/>
+    <path d="M125,82 L122,93 L127,94" fill="none" stroke="${SK.skinLine}" stroke-width="1.3" stroke-linecap="round"/>
+    ${rank==="Q"?`<path d="M119,100 C123,103 127,103 131,100" stroke="#b8322c" stroke-width="2.2" fill="none" stroke-linecap="round"/>`:""}
+    <circle cx="113" cy="92" r="3.5" fill="#e89a8a" opacity=".5"/><circle cx="137" cy="92" r="3.5" fill="#e89a8a" opacity=".5"/>
+    ${tache}${beard}`;
+}
+function skHat(rank, c){
+  if (rank==="K") return `<path d="M101,64 L102,38 L113,52 L119,32 L125,48 L131,32 L137,52 L148,38 L149,64Z" fill="${SK.gold}" stroke="${SK.goldLine}" stroke-width="1.5"/>
+    <path d="M105,62 C108,46 142,46 145,62Z" fill="${c.velvet}" opacity=".9"/>
+    <rect x="99" y="58" width="52" height="9" rx="2" fill="${SK.gold}" stroke="${SK.goldLine}" stroke-width="1.5"/>
+    ${[110,125,140].map((x,i)=>`<circle cx="${x}" cy="62.5" r="2.6" fill="${i===1?"#3d6fb6":"#c8262b"}"/>`).join("")}
+    ${[102,119,131,148].map(x=>`<circle cx="${x}" cy="${x===119||x===131?32:38}" r="2.6" fill="${SK.gold}" stroke="${SK.goldLine}"/>`).join("")}`;
+  if (rank==="Q") return `<path d="M106,62 L109,50 L115,57 L120,44 L125,54 L130,44 L135,57 L141,50 L144,62Z" fill="${SK.gold}" stroke="${SK.goldLine}" stroke-width="1.3"/>
+    <circle cx="125" cy="58" r="3" fill="#c8262b"/>`;
+  return `<path d="M92,64 C92,46 132,40 156,52 C160,58 156,64 150,64 C130,58 110,60 92,64Z" fill="${c.velvet}" stroke="#2a2622" stroke-width="1.3"/>
+    <path d="M146,52 C160,30 182,28 190,36 C176,36 164,44 154,58Z" fill="${c.sash}" stroke="#2a2622" stroke-width="1.2"/>
+    <circle cx="150" cy="56" r="4" fill="${SK.gold}" stroke="${SK.goldLine}"/>`;
+}
+function skProp(rank, c){
+  if (rank==="K") return `<path d="M168,175 L184,74" stroke="${SK.goldLine}" stroke-width="7" stroke-linecap="round"/><path d="M168,175 L184,74" stroke="${SK.gold}" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="185" cy="68" r="8" fill="${SK.gold}" stroke="${SK.goldLine}" stroke-width="1.5"/><path d="M185,59 v-9 M181,54 h8" stroke="${SK.goldLine}" stroke-width="2"/>
+    <ellipse cx="174" cy="142" rx="9" ry="7" fill="${SK.skin}" stroke="${SK.skinLine}" stroke-width="1.2"/>`;
+  if (rank==="Q") return `<path d="M150,150 L150,150 A34,34 0 0 1 184,118 Z" fill="${c.sash}" stroke="#2a2622" stroke-width="1.2"/>
+    ${[0,1,2,3,4].map(i=>{const a=-Math.PI/2+i*Math.PI/10;return `<path d="M150,150 L${(150+Math.cos(a-Math.PI/2+Math.PI/2)*34).toFixed(1)},${(150+Math.sin(a)*34).toFixed(1)}" stroke="#2a2622" stroke-width=".8" opacity=".6"/>`}).join("")}
+    <ellipse cx="150" cy="152" rx="8" ry="6.5" fill="${SK.skin}" stroke="${SK.skinLine}" stroke-width="1.2"/>`;
+  return `<path d="M176,175 L188,34" stroke="#6b4423" stroke-width="5" stroke-linecap="round"/>
+    <path d="M187,44 C204,40 212,52 210,66 C204,60 196,58 186,60Z" fill="#cfd6dc" stroke="#4a5058" stroke-width="1.5"/>
+    <path d="M188,34 L190,18 L184,34Z" fill="#cfd6dc" stroke="#4a5058" stroke-width="1.2"/>
+    <ellipse cx="180" cy="140" rx="8.5" ry="7" fill="${SK.skin}" stroke="${SK.skinLine}" stroke-width="1.2"/>`;
+}
+function skHalf(rank, suit, col){
+  const c = SK.suit[suit], hair = c.hair[{K:0,Q:1,J:2}[rank]];
+  const ermine = rank!=="J" ? `<path d="M84,124 C100,142 150,142 166,124 L176,136 C152,158 98,158 74,136Z" fill="${SK.ermine}" stroke="#2a2622" stroke-width="1.2"/>
+     ${[[92,140],[108,146],[125,148],[142,146],[158,140]].map(([x,y])=>`<path d="M${x},${y} l0,5 M${x-2},${y+1} l4,0" stroke="#2a2622" stroke-width="1.5"/>`).join("")}`
+   : `<path d="M100,116 C108,126 142,126 150,116 C146,110 104,110 100,116Z" fill="${SK.ermine}" stroke="#2a2622" stroke-width="1.2"/>
+      <path d="M104,118 l6,-4 l6,4 l6,-4 l6,4 l6,-4 l6,4 l6,-4" fill="none" stroke="#2a2622" stroke-width="1"/>`;
+  return `<g transform="translate(125,175) scale(1.2) translate(-125,-163)">
+    <path d="M-10,175 C0,140 50,118 96,114 L154,114 C200,118 250,140 260,175Z" fill="${c.robe}" stroke="#2a2622" stroke-width="1.5"/>
+    <path d="M60,140 C70,132 80,130 90,134 M170,134 C180,130 190,132 200,140" stroke="#00000040" stroke-width="3" fill="none"/>
+    <path d="M-10,166 L260,124 L260,146 L-10,188Z" fill="${c.sash}" stroke="#2a2622" stroke-width="1.3"/>
+    <path d="M-10,170 L260,130" stroke="#ffffff55" stroke-width="2"/>
+    <rect x="114" y="102" width="22" height="16" fill="${SK.skin}"/>
+    ${ermine}
+    <g transform="translate(125,${rank==="J"?150:160}) scale(.13)">${suitShape(suit,col)}</g>
+    ${skFace(rank, hair, "#3a2a1c")}${skHat(rank,c)}${skProp(rank,c)}</g>`;
+}
+function skJoker(){
+  return `<g>
+    <path d="M70,330 C66,280 84,250 125,244 C166,250 184,280 180,330Z" fill="#2a2622"/>
+    ${[0,1,2,3,4].flatMap(i=>[0,1,2].map(j=>`<path d="M${84+i*18},${262+j*24} l9,12 l-9,12 l-9,-12z" fill="#fbf8f1"/>`)).join("")}
+    <path d="M80,250 C60,256 48,276 50,296 L68,300 C70,284 80,270 92,262Z" fill="#c8262b" stroke="#2a2622" stroke-width="1.3"/>
+    <path d="M170,250 C190,256 202,276 200,296 L182,300 C180,284 170,270 158,262Z" fill="#2f7a4a" stroke="#2a2622" stroke-width="1.3"/>
+    ${[[-50,0],[-25,8],[0,10],[25,8],[50,0]].map(([x,y],i)=>`<path d="M${125+x},${242+y} l-12,-10 l12,26 l12,-26z" fill="${["#2f7a4a","#e2b23c","#c8262b","#e2b23c","#2f7a4a"][i]}" stroke="#2a2622" stroke-width="1"/>`).join("")}
+    <path d="M196,300 L214,190" stroke="#6b4423" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="216" cy="180" r="12" fill="${SK.skin}" stroke="${SK.skinLine}" stroke-width="1.3"/>
+    <path d="M204,176 C206,162 226,162 228,176 L222,170 L216,178 L210,170Z" fill="#c8262b" stroke="#2a2622" stroke-width="1"/>
+    <ellipse cx="190" cy="298" rx="9" ry="7.5" fill="${SK.skin}" stroke="${SK.skinLine}" stroke-width="1.2"/>
+    <rect x="114" y="208" width="22" height="22" fill="${SK.skin}"/>
+    <g transform="translate(0,118)">
+      <ellipse cx="125" cy="84" rx="23" ry="26" fill="${SK.skin}" stroke="${SK.skinLine}" stroke-width="1.5"/>
+      <path d="M110,96 C116,108 134,108 140,96" stroke="#8a2a22" stroke-width="2.4" fill="#fff" stroke-linecap="round"/>
+      <circle cx="116" cy="80" r="2.6" fill="#2a2622"/><circle cx="134" cy="80" r="2.6" fill="#2a2622"/>
+      <path d="M110,73 l9,-3 M131,70 l9,3" stroke="#3a2a1c" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M125,82 C121,88 122,92 126,92" fill="none" stroke="${SK.skinLine}" stroke-width="1.3"/>
+      <circle cx="110" cy="92" r="5" fill="#e89a8a" opacity=".6"/><circle cx="140" cy="92" r="5" fill="#e89a8a" opacity=".6"/>
+      <path d="M100,70 C96,40 70,24 50,30 C68,40 80,54 88,74Z" fill="#c8262b" stroke="#2a2622" stroke-width="1.4"/>
+      <path d="M150,70 C154,40 180,24 200,30 C182,40 170,54 162,74Z" fill="#2f7a4a" stroke="#2a2622" stroke-width="1.4"/>
+      <path d="M106,66 C104,34 116,14 125,6 C134,14 146,34 144,66Z" fill="#e2b23c" stroke="#2a2622" stroke-width="1.4"/>
+      <path d="M98,72 C108,60 142,60 152,72 L150,78 C140,70 110,70 100,78Z" fill="#3d6fb6" stroke="#2a2622" stroke-width="1.3"/>
+      ${[[50,30],[125,6],[200,30]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6.5" fill="${SK.gold}" stroke="${SK.goldLine}" stroke-width="1.4"/>`).join("")}
+    </g></g>`;
+}
+function classicCard(d, rank, suit, w, opt){
+  const h = w*350/250, L = LETTERS[opt.letters], col = color(d, suit, opt.four);
+  const label = rank==="JOKER" ? "joker" : `${SUIT_SV[suit]} ${({A:"ess",J:"knekt",Q:"dam",K:"kung"})[rank]??rank}`;
+  const frame = `<rect x="2" y="2" width="246" height="346" rx="16" fill="${d.face}" stroke="${d.edge}" stroke-width="3"/>`;
+  if (rank==="BACK") return `<svg class="card" width="${w}" height="${h}" viewBox="0 0 250 350" role="img" aria-label="kortets baksida">${frame}${d.back()}</svg>`;
+  const court = ["J","Q","K"].includes(rank);
+  const idx = rank==="JOKER" ? "" : (L[rank] ?? rank);
+  const two = idx.length>1;
+  const corner = (rot) => rank==="JOKER" ? (rot?"":`<text font-family="${d.idxFont}" font-weight="700" font-size="34" fill="#2a2622" letter-spacing="1"><tspan x="16" y="50">J</tspan><tspan x="16" y="82">O</tspan><tspan x="16" y="114">K</tspan><tspan x="16" y="146">E</tspan><tspan x="16" y="178">R</tspan></text>`)
+    : `<g ${rot?'transform="rotate(180 125 175)"':""}>
+      <text x="${two?34:30}" y="60" text-anchor="middle" font-family="${d.idxFont}" font-weight="700" font-size="${two?50:60}" fill="${col}" ${two?'textLength="48" lengthAdjust="spacingAndGlyphs"':""}>${idx}</text>
+      <g transform="translate(30,92) scale(.3)">${suitShape(suit,col)}</g>
+      ${court?`<g transform="translate(${two?82:72},44) scale(.36)">${suitShape(suit,col)}</g>`:""}</g>`;
+  let body;
+  if (rank==="JOKER") body = skJoker();
+  else if (court) body = `<clipPath id="cl${w}${rank}${suit}"><rect x="6" y="6" width="238" height="338" rx="13"/></clipPath>
+      <g clip-path="url(#cl${w}${rank}${suit})">${skHalf(rank,suit,col)}<g transform="rotate(180 125 175)">${skHalf(rank,suit,col)}</g></g>
+      <line x1="20" y1="175" x2="230" y2="175" stroke="#2a262233" stroke-width="1"/>`;
+  else if (rank==="A") body = `<g transform="translate(125,${suit==="H"?250:175}) scale(${suit==="H"?.55:.7})">${suitShape(suit,col)}</g>`
+      + (suit==="H" ? `<g transform="translate(150,150)" fill="none" stroke="${d.red}" stroke-width="2" opacity=".8">
+          <circle r="44"/><circle r="30"/><text text-anchor="middle" y="6" font-family="${d.idxFont}" font-weight="700" font-size="17" fill="${d.red}" stroke="none">2026</text>
+          <path id="arc" d="M-37,0 A37,37 0 0 1 37,0" stroke="none"/><text font-family="${d.ui}" font-weight="700" font-size="11" fill="${d.red}" stroke="none" letter-spacing="2"><textPath href="#arc" startOffset="50%" text-anchor="middle">KORT · SVENSK LEK</textPath></text></g>` : "");
+  else {
+    const X1=84,X2=125,X3=166,T=64,B=286,R=[T,138,212,B];
+    const P = {2:[[X2,T],[X2,B]],3:[[X2,T],[X2,175],[X2,B]],4:[[X1,T],[X3,T],[X1,B],[X3,B]],5:[[X1,T],[X3,T],[X2,175],[X1,B],[X3,B]],
+      6:[[X1,T],[X3,T],[X1,175],[X3,175],[X1,B],[X3,B]],7:[[X1,T],[X3,T],[X2,119],[X1,175],[X3,175],[X1,B],[X3,B]],
+      8:[[X1,T],[X3,T],[X2,119],[X1,175],[X3,175],[X2,231],[X1,B],[X3,B]],9:[...R.flatMap(y=>[[X1,y],[X3,y]]),[X2,175]],
+      10:[...R.flatMap(y=>[[X1,y],[X3,y]]),[X2,101],[X2,249]]};
+    body = P[+rank].map(([x,y])=>`<g transform="translate(${x},${y}) scale(.4)${y>175?" rotate(180)":""}">${suitShape(suit,col)}</g>`).join("");
+  }
+  return `<svg class="card" width="${w}" height="${h}" viewBox="0 0 250 350" role="img" aria-label="${label}">${frame}${body}${corner(false)}${corner(true)}</svg>`;
+}
+
+// ── The directions ─────────────────────────────────────────────────────
+const DIRS = [
+ { id:"S", name:"S · Svensk klassisk (förval)", tag:"Our own deck in the style of the classic Swedish pattern: cream cards, serif index, painted half-figures, a jester.",
+   text:"The look of the deck in grandmother's drawer: a warm cream face, a serif index with the pip below (E, Kn, D, K), generous classic pips, and double-ended court figures in Renaissance dress – crowns, ermine, sashes, a sceptre, a fan, a halberd – plus a grinning jester. All drawn here from simple shapes; no figure is traced from a real deck. On the classic green club felt.",
+   classic:true,
+   felt:["#0e4532","#1a6b4b"], rail:"#4a2c18", accent:"#e2b65c", ink:"#f4efe3", inkSoft:"#cdd9cf",
+   face:"#fbf1dc", edge:"#d9c9a6", red:"#d4202a", black:"#1c1b1b", blue:"#1f63b8", green:"#1d7a43",
+   idxFont:"'Source Serif 4',Georgia,serif", idxWeight:700, display:"'Playfair Display',Georgia,serif", ui:"'Source Sans 3',sans-serif",
+   back: () => `<rect x="10" y="10" width="230" height="330" rx="12" fill="#24427a"/>
+     <g stroke="#fbf1dc" stroke-opacity=".35" stroke-width="1.5">${Array.from({length:24},(_,i)=>`<line x1="${-150+i*20}" y1="10" x2="${-150+i*20+330}" y2="340"/><line x1="${400-i*20}" y1="10" x2="${400-i*20-330}" y2="340"/>`).join("")}</g>
+     <rect x="10" y="10" width="230" height="330" rx="12" fill="none" stroke="#fbf1dc" stroke-width="5"/>
+     <ellipse cx="125" cy="175" rx="58" ry="78" fill="#fbf1dc" stroke="#e2b23c" stroke-width="4"/>
+     <g transform="translate(0,140)">${skHat("K", SK.suit.H)}</g>
+     <text x="125" y="232" text-anchor="middle" font-family="'Playfair Display',serif" font-weight="700" font-size="30" fill="#24427a">KORT</text>`,
+   joker: () => "" },
+ { id:"A", name:"A · Klassisk klubb", tag:"Green club felt, walnut rail, ivory cards, a burgundy lattice back.",
+   text:"The card-club evening: deep green felt under a warm lamp, a dark walnut edge, brass details. Cards are ivory with a bookish serif and traditional red and black. The calmest, most familiar look.",
+   felt:["#0e4532","#1a6b4b"], rail:"#4a2c18", accent:"#e2b65c", ink:"#f4efe3", inkSoft:"#cdd9cf",
+   face:"#fbf8f1", edge:"#d8cfbd", red:"#c0262d", black:"#1c1b1b", blue:"#1f63b8", green:"#1d7a43",
+   court:"#efe5cf", courtLine:"#8a6a24",
+   idxFont:"'Source Serif 4',Georgia,serif", idxWeight:700, display:"'Playfair Display',Georgia,serif", ui:"'Source Sans 3',sans-serif",
+   back: (w,h) => `<rect x="10" y="10" width="230" height="330" rx="14" fill="#7a1f2b"/>
+     <g stroke="#f1dcc0" stroke-opacity=".55" stroke-width="2">${Array.from({length:14},(_,i)=>`<line x1="${-100+i*30}" y1="20" x2="${200+i*30-150}" y2="330"/><line x1="${350-i*30}" y1="20" x2="${50-i*30+150}" y2="330"/>`).join("")}</g>
+     <rect x="10" y="10" width="230" height="330" rx="14" fill="none" stroke="#f1dcc0" stroke-width="4"/>
+     <rect x="22" y="22" width="206" height="306" rx="9" fill="none" stroke="#f1dcc0" stroke-opacity=".7" stroke-width="2"/>
+     <circle cx="125" cy="175" r="34" fill="#7a1f2b" stroke="#f1dcc0" stroke-width="3"/>
+     <text x="125" y="188" text-anchor="middle" font-family="'Playfair Display',serif" font-weight="700" font-size="36" fill="#f1dcc0">K</text>`,
+   joker: (d) => jesterCap(d, "#c0262d", "#1c1b1b", "#e2b65c"),
+   clip:"inset(0)" },
+ { id:"B", name:"B · Midnattsblå", tag:"Deep-blue felt, black leather, crisp white cards, a navy and gold back.",
+   text:"Late evening: a deep-blue cloth, black leather edge and gold. Cards are cool white with a modern, very legible sans-serif index – the easiest to read on a small phone. Shown here with four-colour suits as an example.",
+   felt:["#14304d","#21507a"], rail:"#17151b", accent:"#f0c060", ink:"#f2f5fa", inkSoft:"#c7d4e3",
+   face:"#fdfdfb", edge:"#d5d9df", red:"#c8202f", black:"#15161a", blue:"#1f6fc5", green:"#17834a",
+   court:"#e9eef6", courtLine:"#3d5a80",
+   idxFont:"Inter,system-ui,sans-serif", idxWeight:800, display:"Fraunces,Georgia,serif", ui:"Inter,sans-serif",
+   back: () => `<rect x="10" y="10" width="230" height="330" rx="14" fill="#13284a"/>
+     <g fill="none" stroke="#f0c060" stroke-width="2" stroke-opacity=".85">${[0,1,2,3,4,5,6].map(i=>`<path d="M125,175 m-${20+i*18},0 a${20+i*18},${20+i*18} 0 0 1 ${2*(20+i*18)},0"/><path d="M125,175 m-${20+i*18},0 a${20+i*18},${20+i*18} 0 0 0 ${2*(20+i*18)},0"/>`).join("")}</g>
+     <g stroke="#f0c060" stroke-width="1.5" stroke-opacity=".5">${Array.from({length:24},(_,i)=>{const a=i*Math.PI/12;return `<line x1="125" y1="175" x2="${125+Math.cos(a)*150}" y2="${175+Math.sin(a)*150}"/>`}).join("")}</g>
+     <rect x="10" y="10" width="230" height="330" rx="14" fill="none" stroke="#f0c060" stroke-width="5"/>
+     <circle cx="125" cy="175" r="18" fill="#f0c060"/>`,
+   joker: (d) => crownStar(d, "#13284a", "#f0c060", "#c8202f"),
+   defaultFour:true },
+ { id:"C", name:"C · Köksbordet", tag:"A light wooden table with a moss-green cloth, warm cream cards, a folk-art back.",
+   text:"Sunday at the kitchen table: light oak, a moss-green cloth in the middle, warm cream cards with a friendly rounded index. The back and the joker borrow from Swedish folk painting (our own simple flowers and a rooster), without copying any real pattern.",
+   felt:["#4d6a47","#6a8a5f"], rail:"#b98a5c", accent:"#f0b44a", ink:"#fbf5e8", inkSoft:"#e6e9d9",
+   face:"#fff9ec", edge:"#e3d6bc", red:"#b8322c", black:"#2a2622", blue:"#2a62a8", green:"#2e7a3e",
+   court:"#f7ecd2", courtLine:"#b8322c",
+   idxFont:"Nunito,system-ui,sans-serif", idxWeight:900, display:"'Bree Serif',Georgia,serif", ui:"Nunito,sans-serif",
+   wood:true,
+   back: () => `<rect x="10" y="10" width="230" height="330" rx="14" fill="#9e2a2b"/>
+     <rect x="22" y="22" width="206" height="306" rx="9" fill="none" stroke="#f6e7c8" stroke-width="3"/>
+     ${folkFlower(125,120,1)}${folkFlower(125,230,-1)}
+     <g fill="#f6e7c8">${[60,190].flatMap(x=>[60,290].map(y=>`<circle cx="${x}" cy="${y}" r="7"/>`)).join("")}</g>
+     <path d="M125,40 v270" stroke="#f6e7c8" stroke-width="2" stroke-dasharray="2 8" opacity=".7"/>`,
+   joker: (d) => rooster(d) },
+];
+
+function folkFlower(x,y,dir){
+  const s=dir;
+  return `<g transform="translate(${x},${y}) scale(1,${s})">
+    <path d="M0,40 C0,10 0,0 0,-10" stroke="#3e6b3a" stroke-width="5" fill="none"/>
+    <path d="M0,22 C-25,20 -40,5 -44,-6 C-28,-6 -10,6 0,22Z" fill="#3e6b3a"/>
+    <path d="M0,22 C25,20 40,5 44,-6 C28,-6 10,6 0,22Z" fill="#3e6b3a"/>
+    <path d="M0,-10 C-30,-16 -34,-46 -22,-60 C-14,-44 -6,-40 0,-62 C6,-40 14,-44 22,-60 C34,-46 30,-16 0,-10Z" fill="#f6e7c8"/>
+    <path d="M0,-18 C-14,-22 -16,-38 -10,-46 C-6,-38 0,-40 0,-50 C0,-40 6,-38 10,-46 C16,-38 14,-22 0,-18Z" fill="#e3a93b"/>
+  </g>`;
+}
+function jesterCap(d, c1, c2, gold){
+  return `<g transform="translate(125,180)">
+    <path d="M-70,30 C-74,-10 -96,-40 -104,-70 C-70,-58 -40,-40 -22,-10 C-14,-50 -6,-80 0,-104 C6,-80 14,-50 22,-10 C40,-40 70,-58 104,-70 C96,-40 74,-10 70,30Z" fill="${c1}" stroke="${c2}" stroke-width="3"/>
+    <path d="M-22,-10 C-14,-50 -6,-80 0,-104 C6,-80 14,-50 22,-10 C10,-4 -10,-4 -22,-10Z" fill="${c2}"/>
+    <rect x="-76" y="26" width="152" height="22" rx="8" fill="${gold}" stroke="${c2}" stroke-width="3"/>
+    ${[[-104,-70],[0,-104],[104,-70]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="11" fill="${gold}" stroke="${c2}" stroke-width="3"/>`).join("")}
+    ${[-50,-25,0,25,50].map(x=>`<path d="M${x},37 m-6,0 l6,-6 l6,6 l-6,6z" fill="${c1}"/>`).join("")}
+  </g>`;
+}
+function crownStar(d, navy, gold, red){
+  const star = Array.from({length:16},(_,i)=>{const a=-Math.PI/2+i*Math.PI/8, r=i%2?42:96;return `${(Math.cos(a)*r).toFixed(1)},${(Math.sin(a)*r).toFixed(1)}`}).join(" ");
+  return `<g transform="translate(125,178)">
+    <polygon points="${star}" fill="${gold}" stroke="${navy}" stroke-width="3"/>
+    <circle r="46" fill="${navy}"/>
+    <path d="M-30,16 L-34,-18 L-16,-2 L0,-26 L16,-2 L34,-18 L30,16Z" fill="${gold}"/>
+    <rect x="-31" y="16" width="62" height="10" rx="3" fill="${gold}"/>
+    ${[-18,0,18].map(x=>`<circle cx="${x}" cy="21" r="3.5" fill="${red}"/>`).join("")}
+  </g>`;
+}
+function rooster(){
+  return `<g transform="translate(125,182)">
+    <path d="M-40,40 C-70,30 -76,-10 -56,-30 C-46,-8 -30,0 -20,0 C-22,-30 -6,-62 22,-66 C34,-68 46,-60 48,-48 L66,-40 L48,-34 C50,-20 46,-6 36,6 C60,0 74,20 70,40 C50,66 -10,70 -40,40Z" fill="#b8322c" stroke="#2a2622" stroke-width="3"/>
+    <path d="M22,-66 C24,-84 34,-90 38,-78 C44,-92 54,-86 50,-72 C58,-78 64,-68 52,-58Z" fill="#e3a93b" stroke="#2a2622" stroke-width="3"/>
+    <circle cx="34" cy="-48" r="5" fill="#2a2622"/>
+    <path d="M-56,-30 C-80,-40 -96,-20 -100,4 C-84,-10 -70,-10 -60,-2" fill="#3e6b3a" stroke="#2a2622" stroke-width="3"/>
+    <path d="M-60,-2 C-90,4 -100,30 -96,50 C-82,30 -66,24 -50,24" fill="#2a62a8" stroke="#2a2622" stroke-width="3"/>
+    <path d="M-10,20 C10,8 30,12 40,24 C20,24 6,30 -6,40" fill="#f6e7c8" stroke="#2a2622" stroke-width="2"/>
+    <path d="M-6,64 L-10,84 M14,66 L16,86" stroke="#2a2622" stroke-width="5" stroke-linecap="round"/>
+  </g>`;
+}
+
+// ── Court cards: our own simple double-ended emblems (no traditional court art) ──
+function courtEmblem(rank, col, d){
+  const line = d.courtLine;
+  const crown = `<path d="M-30,10 L-34,-22 L-16,-6 L0,-30 L16,-6 L34,-22 L30,10Z" fill="${col}"/><rect x="-31" y="10" width="62" height="9" rx="2" fill="${col}"/>`;
+  const coronet = `<path d="M-30,14 C-30,-4 -18,-14 0,-14 C18,-14 30,-4 30,14Z" fill="${col}"/>${[-20,0,20].map(x=>`<circle cx="${x}" cy="${x===0?-24:-16}" r="7" fill="${col}"/>`).join("")}`;
+  const cap = `<path d="M-32,14 C-30,-10 -10,-20 10,-18 C26,-16 34,-4 32,14Z" fill="${col}"/><path d="M16,-16 C30,-40 52,-44 60,-36 C44,-34 30,-26 24,-12Z" fill="${col}"/>`;
+  const em = rank==="K"?crown:rank==="Q"?coronet:cap;
+  return `<g stroke="${line}" stroke-width="0" >${em}</g>`;
+}
+
+function color(d, suit, four){
+  if (suit==="H") return d.red; if (suit==="S") return d.black;
+  if (four) return suit==="D" ? d.blue : d.green;
+  return suit==="D" ? d.red : d.black;
+}
+
+function cardSVG(d, rank, suit, w, opt){
+  if (d.classic) return classicCard(d, rank, suit, w, opt);
+  const h = w*350/250, four=opt.four, L=LETTERS[opt.letters];
+  const col = color(d, suit, four);
+  const label = rank==="JOKER" ? "joker" : `${SUIT_SV[suit]} ${({A:"ess",J:"knekt",Q:"dam",K:"kung"})[rank]??rank}`;
+  let body = "";
+  if (rank==="BACK") {
+    return `<svg class="card" width="${w}" height="${h}" viewBox="0 0 250 350" role="img" aria-label="kortets baksida"><rect x="2" y="2" width="246" height="346" rx="18" fill="${d.face}" stroke="${d.edge}" stroke-width="3"/>${d.back()}</svg>`;
+  }
+  const idx = rank==="JOKER" ? "★" : (L[rank] ?? rank);
+  const idxSize = idx.length>1 ? 64 : 84;
+  const corner = (rot) => `<g ${rot?'transform="rotate(180 125 175)"':""}>
+     <text x="40" y="${idx.length>1?72:80}" text-anchor="middle" font-family="${d.idxFont}" font-weight="${d.idxWeight}" font-size="${idxSize}" fill="${rank==="JOKER"?d.red:col}" letter-spacing="-5" textLength="${idx.length>1?66:""}" lengthAdjust="spacingAndGlyphs">${idx}</text>
+     ${rank==="JOKER"?"":`<g transform="translate(40,122) scale(.48)">${suitShape(suit,col)}</g>`}</g>`.replace(' textLength=""','');
+  if (rank==="JOKER") body = `<g transform="translate(125,175) scale(.62) translate(-125,-175)">${d.joker(d)}</g>` + `<text x="125" y="318" text-anchor="middle" font-family="${d.idxFont}" font-weight="${d.idxWeight}" font-size="24" letter-spacing="4" fill="${d.black}">JOKER</text>`;
+  else if (rank==="A") body = `<g transform="translate(125,175) scale(${suit==="S"?0.95:0.85})">${suitShape(suit,col)}</g>` + (suit==="S"?`<circle cx="125" cy="175" r="64" fill="none" stroke="${col}" stroke-width="3"/><circle cx="125" cy="175" r="57" fill="none" stroke="${col}" stroke-width="1.5"/>`:"");
+  else if (["J","Q","K"].includes(rank)) {
+    const half = `<g transform="translate(125,78) scale(1.05)">${courtEmblem(rank,col,d)}</g>
+                  <text x="125" y="160" text-anchor="middle" font-family="${d.display}" font-weight="700" font-size="${L[rank].length>1?40:50}" fill="${col}">${L[rank]}</text>
+                  <g transform="translate(100,130) scale(.22)">${suitShape(suit,col)}</g><g transform="translate(150,130) scale(.22)">${suitShape(suit,col)}</g>`;
+    body = `<rect x="80" y="30" width="90" height="290" rx="10" fill="${d.court}" stroke="${d.courtLine}" stroke-width="2.5"/>
+            <line x1="84" y1="175" x2="166" y2="175" stroke="${d.courtLine}" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <g>${half}</g><g transform="rotate(180 125 175)">${half}</g>`;
+  } else {
+    body = PIPS[+rank].map(([x,y])=>`<g transform="translate(${x},${y}) scale(.34)${y>175?" rotate(180)":""}">${suitShape(suit,col)}</g>`).join("");
+  }
+  return `<svg class="card" width="${w}" height="${h}" viewBox="0 0 250 350" role="img" aria-label="${label}">
+    <rect x="2" y="2" width="246" height="346" rx="18" fill="${d.face}" stroke="${d.edge}" stroke-width="3"/>
+    ${corner(false)}${corner(true)}${body}</svg>`;
+}
+
+function surface(d){
+  const felt = `radial-gradient(ellipse 90% 70% at 50% 30%, ${d.felt[1]}, ${d.felt[0]} 72%)`;
+  const weave = `repeating-linear-gradient(45deg, #0000000d 0 1px, transparent 1px 4px), repeating-linear-gradient(-45deg, #ffffff08 0 1px, transparent 1px 4px)`;
+  return `${weave}, ${felt}`;
+}
+function woodBg(){
+  return `repeating-linear-gradient(90deg, #00000014 0 2px, transparent 2px 46px), repeating-linear-gradient(0deg, #ffffff10 0 1px, transparent 1px 9px), linear-gradient(180deg,#d4a574,#b98a5c 55%,#9c6f45)`;
+}
+
+function phone(d, opt){
+  const c = (r,s,w)=>cardSVG(d,r,s,w,opt);
+  const hand = [["3","H"],["4","H"],["5","H"],["7","S"],["7","D"],["9","C"],["10","C"],["J","C"],["Q","D"],["K","S"],["JOKER",""]];
+  const opp = (n,cnt,m,p)=>`<div style="text-align:center;min-width:92px;padding:6px;border-radius:12px;background:#00000038;${n==="Bo"?`outline:3px solid ${d.accent}`:""}">
+      <div style="font-weight:800">${n}</div><div style="font-size:12px;color:${d.inkSoft}">${cnt} kort · ${p} p</div>
+      ${m?`<div style="display:inline-block;margin-top:3px;font-size:11px;font-weight:800;padding:1px 7px;border-radius:9px;background:${d.accent};color:#1b1a19">utlagd</div>`:""}</div>`;
+  const meld = (cards)=>`<div style="display:flex">${cards.map((x,i)=>`<div style="margin-left:${i?-20:0}px">${c(x[0],x[1],44)}</div>`).join("")}</div>`;
+  const bg = d.wood ? `background:${woodBg()}` : `background:${d.rail}`;
+  return `<div class="phone" style="${bg};font-family:${d.ui};color:${d.ink}">
+    <div style="position:absolute;inset:${d.wood?"10px":"8px"};border-radius:22px;background:${surface(d)};box-shadow:inset 0 0 0 2px #ffffff14, inset 0 0 40px #0006"></div>
+    <div style="position:relative;padding:22px 12px 0;display:flex;flex-direction:column;height:100%">
+      <div style="display:flex;justify-content:space-between;gap:6px">${opp("Bo",9,false,35)}${opp("Cyrillia",6,true,20)}${opp("Di",11,false,55)}</div>
+      <div style="align-self:center;margin:10px 0 4px;padding:4px 12px;border-radius:999px;background:#0005;border:1.5px solid ${d.accent};font-size:13px;font-weight:700">Omgång 3 · två stegar om fyra</div>
+      <div style="display:flex;justify-content:center;gap:22px;align-items:flex-end;margin:8px 0">
+        <div style="text-align:center">${c("BACK","",62)}<div class="cap">Högen · 41</div></div>
+        <div style="text-align:center">${c("8","S",62)}<div class="cap">Slänghögen</div></div>
+      </div>
+      <div style="font-size:12px;color:${d.inkSoft};margin:6px 0 4px">Cyrillias kombinationer</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${meld([["5","D"],["6","D"],["JOKER",""],["8","D"]])}${meld([["9","S"],["10","S"],["J","S"],["Q","S"]])}</div>
+      <div style="margin-top:auto;text-align:center;font-weight:800;color:${d.accent};margin-bottom:4px">Du är på tur – dra ett kort</div>
+      <div style="display:flex;justify-content:center;padding:0 0 18px;margin-left:32px">${hand.map((x,i)=>`<div style="margin-left:-32px;transform:rotate(${(i-5)*2.5}deg) translateY(${Math.abs(i-5)*2}px);transform-origin:bottom center">${c(x[0],x[1],56)}</div>`).join("")}</div>
+    </div></div>`;
+}
+
+function swatch(hex,name){return `<div class="sw"><i style="background:${hex}"></i><b>${name}</b>${hex}</div>`}
+
+function render(){
+  const opt = { four: document.getElementById("four").checked, letters: document.getElementById("letters").value };
+  const grey = document.getElementById("grey").checked;
+  document.getElementById("dirs").innerHTML = DIRS.map(d => {
+    const o = {...opt, four: opt.four || !!d.defaultFour};
+    const all = ["S","H","D","C"].map(s=>`<div class="row" style="gap:6px">${RANKS.map(r=>cardSVG(d,r,s,64,o)).join("")}</div>`).join("<div style='height:6px'></div>");
+    const tiny = [["A","S"],["10","H"],["Q","D"],["7","C"],["K","H"],["JOKER",""]].map(([r,s])=>cardSVG(d,r,s,44,o)).join("");
+    const bg = d.wood ? woodBg() : `linear-gradient(${d.rail},${d.rail})`;
+    return `<section class="dir ${grey?"mono":""}" style="background:${bg};color:${d.ink};font-family:${d.ui}">
+      <div style="position:absolute;inset:12px;border-radius:14px;background:${surface(d)};box-shadow:inset 0 0 50px #0007"></div>
+      <div style="position:relative">
+      <h2 style="font-family:${d.display};color:${d.accent}">${d.name}</h2>
+      <div class="tag">${d.tag}</div>
+      <p style="color:${d.inkSoft}">${d.text}</p>
+      <div class="grid"><div>
+        <div class="sec">Palette</div>
+        <div class="row">${swatch(d.felt[0],"felt")}${swatch(d.felt[1],"felt, lit")}${swatch(d.rail,d.wood?"table":"rail")}${swatch(d.accent,"accent")}${swatch(d.face,"card face")}${swatch(d.red,"red suits")}${swatch(d.black,"black suits")}${swatch(d.blue,"♦ four-colour")}${swatch(d.green,"♣ four-colour")}</div>
+        <div class="sec">Type</div>
+        <div style="font-family:${d.display};font-size:30px;color:${d.accent}">Kort – Hollywood</div>
+        <div style="font-family:${d.ui};font-size:16px">Du är på tur. Köp kortet (+1 straffkort) eller passa? · <b style="font-family:${d.idxFont};font-weight:${d.idxWeight}">E K D Kn 10 9 8 7</b></div>
+        <div class="sec">Back · joker · aces</div>
+        <div class="row">${cardSVG(d,"BACK","",110,o)}${cardSVG(d,"JOKER","",110,o)}${cardSVG(d,"A","S",110,o)}${cardSVG(d,"A","H",110,o)}${cardSVG(d,"K","D",110,o)}${cardSVG(d,"Q","C",110,o)}${cardSVG(d,"J","H",110,o)}</div>
+        <div class="sec">The whole deck</div>${all}
+        <div class="sec">At 44 px wide (smallest size in the app)</div><div class="row">${tiny}</div>
+      </div>
+      <div><div class="sec">Phone, Hollywood round 3</div>${phone(d,o)}</div></div>
+      </div></section>`;
+  }).join("");
+}
+for (const id of ["four","letters","grey"]) document.getElementById(id).addEventListener("change", render);
+document.fonts?.ready.then(render); render();
+</script>
+</body>
+</html>

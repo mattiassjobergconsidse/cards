@@ -787,17 +787,18 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 8 — Design system and card art
-**Status:** ⬜ · **Depends on:** 0 · **🧑 Needs:** the owner approves `docs/design/style-board.html`
+**Status:** ✅ Done 2026-12-24 · **Depends on:** 0 · **🧑 Needs:** the owner approves `docs/design/style-board.html`
 
-- [ ] `docs/design/STYLE_GUIDE.md`: tone, palette tokens, fonts, card anatomy and sizes, layout per screen size, motion, sound
-- [ ] Style board (rendered HTML) with 2–3 proposals: felt colour, card face style, card back, joker
-- [ ] 🧑 Owner approves a direction
-- [ ] Art-pack architecture ported (`ArtPack`, `useArt`, defs, gallery); `<Card face size selected dimmed faceDown>` generated from data: all 52 faces + joker + back, pips/indices legible at 44 px width, optional four-colour suits, ARIA label ("hjärter sju")
-- [ ] Components: `<Hand>` (overlapping fan, select, drag to reorder), `<Pile>` (stock/discard with count), `<Meld>` (set/run layout with joker meaning shown), `<ContractBadge>`, `<OpponentSeat>`, `<ScoreSheet>`
-- [ ] Tokens + felt/wood surfaces (CSS + SVG noise, no images); synthesised sounds: deal, draw, snap, shuffle, buy, go out
-- [ ] Gallery `#/gallery` with every component and state, greyscale and colour-blind simulations (port brew `colorBlind.ts`), contrast tests
+- [x] `docs/design/STYLE_GUIDE.md`: tone, palette tokens, fonts, card anatomy and sizes, layout per screen size, motion, sound
+- [x] Style board (rendered HTML) with 2–3 proposals: felt colour, card face style, card back, joker
+- [x] 🧑 Owner approves a direction (2026-12-24: S default, A/B/C selectable looks; letters by language; four-colour off by default)
+- [x] Art-pack architecture ported (`ArtPack`, `useArt`, defs, gallery); `<Card face size selected dimmed faceDown>` generated from data: all 52 faces + joker + back, pips/indices legible at 44 px width, optional four-colour suits, ARIA label ("hjärter sju")
+- [x] Components: `<Hand>` (overlapping fan, select, drag to reorder), `<Pile>` (stock/discard with count), `<Meld>` (set/run layout with joker meaning shown), `<ContractBadge>`, `<OpponentSeat>`, `<ScoreSheet>`
+- [x] Tokens + felt/wood surfaces (CSS + SVG noise, no images); synthesised sounds: deal, draw, snap, shuffle, buy, go out
+- [x] Gallery `#/gallery` with every component and state, greyscale and colour-blind simulations (port brew `colorBlind.ts`), contrast tests
 
 **Acceptance:** approved board; gallery renders everything; suits distinguishable without colour (four-colour mode and shapes); WCAG AA text contrast.
+*Checked 2026-12-24: the gallery draws all 54 faces and backs in all four looks (e2e on phone, iPhone and desktop); four distinct suit silhouettes and four-colour inks apart under three simulated deficiencies (tests); WCAG AA for every text pair and card ink in every look (tests).*
 
 ---
 
@@ -850,6 +851,23 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 - [ ] Performance: Lighthouse mobile ≥ 90; smooth hand fan with 18+ cards on a mid-range Android
 
 **Acceptance:** the owner signs off after a real play session.
+
+---
+
+### Phase 11b — Visual polish: lifelike cards and table
+**Status:** ⬜ · **Depends on:** 8, 9, 10 (polish what exists) · **🧑 Needs:** the owner approves a before/after board · *Owner request 2026-12-24*
+
+Make the cards and the whole UI more lifelike and pleasant to look at, behind the same art-pack and component APIs (no game or layout code changes), as brew's illustrated looks did.
+
+- [ ] Cards: paper texture and print grain on the face, a soft bevel and edge highlight, real-feeling shadows that follow the card's height (lying, lifted, held); richer court figures and joker in the S look (shading, costume detail, gilt), still our own drawings
+- [ ] Backs: finer engraving-like patterns and a subtle sheen
+- [ ] Table: felt with a real weave (SVG noise), a lamp-light pool and vignette, a wooden rail with grain and a polished edge; the same for each look's table
+- [ ] Motion: dealing, drawing, discarding and melding animate along natural arcs with a little rotation; selected cards lift; all respect *less motion*
+- [ ] Panels, buttons and badges in the same material language (wood, brass, felt, paper)
+- [ ] Performance: a 13-card hand fan and a full table stay smooth on a mid-range phone (no full-page repaints, filters cached or pre-rendered); budget measured in the e2e run
+- [ ] Before/after board (`docs/design/style-board-polish.html`) for the owner; gallery updated; contrast and colour-blind checks still pass
+
+**Acceptance:** owner approves the board; indices and pips stay legible at 44 px; WCAG AA text contrast; no frame drops in the hand fan on the test phone profile.
 
 ---
 
@@ -941,7 +959,8 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 | Phase 0 | Add TURN secrets to the new repo (brew's Metered credentials can be reused) | ✅ 2026-12-20 (owner) |
 | Phase 1 | Answer `docs/rules/hollywood/OPEN_QUESTIONS.md` (or accept defaults) | ✅ 2026-12-21 (all defaults accepted) |
 | Phase 5 | Confirm two Hollywood rules found by simulation: HW-30 (the stock is rebuilt at most 3 times per round, then the round ends) and HW-31 (no buy when there's no penalty card left), in `docs/rules/hollywood/OPEN_QUESTIONS.md` | ⬜ (proposed 2026-12-23) |
-| Phase 8 | Approve the style board (felt, card faces, back, joker) | ⬜ |
+| Phase 8 | Approve the style board (felt, card faces, back, joker) | ✅ 2026-12-24: **S · Svensk klassisk** is the default look; A, B, C selectable; index letters follow the language; four-colour suits a setting, off by default |
+| Phase 11b | Approve the polished look (before/after board) | ⬜ |
 | Phase 11 | Sign off after a real play session | ⬜ |
 | Phase 12 | Run the real-device test script with 4–6 phones | ⬜ |
 | Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | 🟡 |
@@ -954,6 +973,8 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ## 12. Plan change requests
 
 *Agents append proposals here (date, phase, proposal, reason). The owner accepts or rejects them by editing the plan.*
+
+- **2026-12-24, Phase 8:** four looks instead of one: **S · Svensk klassisk** (default; our own deck in the style of the classic Swedish pattern, from the owner's reference photos) plus A *Klassisk klubb*, B *Midnattsblå* and C *Köksbordet*, selectable in the settings like brew's looks. New Phase 11b *Visual polish* (owner request) makes cards and UI more lifelike after the game UI exists. Applied.
 
 - **2026-12-24, Phase 7:** no player colours, and only brew's device settings that card games use (sound, vibration, less motion; brew's art looks and scoring-story switch are left out). House-rule texts live in the web dictionaries as `hr.<game>.<rule>.title|help|<value>`, with a test that every rule and every non-boolean value of every game has them. A game may *feature* rules among the main settings (`apps/web/src/games.ts`; Hollywood: jokers); *Reset to standard* in the house-rules panel leaves those alone. Until the table exists (Phase 9) a started game shows the round and whose turn it is in the lobby page. Applied.
 

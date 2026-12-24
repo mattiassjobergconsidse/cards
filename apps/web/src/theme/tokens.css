@@ -1,19 +1,21 @@
 /*
- * Design tokens — the single source of truth for colours and fonts.
- * TEMPORARY (Phase 0): a felt-table starting point. Phase 8 replaces these with
- * the values from docs/design/STYLE_GUIDE.md once the owner approves a style board.
- * Change them here, never inline in components.
+ * Design tokens — the single source of truth for colours and fonts
+ * (docs/design/STYLE_GUIDE.md §3). The table follows the look chosen in the
+ * settings (`<html data-look>`); the default (S, Svensk klassisk) and A
+ * (Klassisk klubb) share the green club felt. Change colours here, never
+ * inline in components; theme/contrast.test.ts checks every text pair per look.
+ * Card colours live in the art packs (src/art), which draw the cards.
  */
 :root {
-  /* Table */
-  --felt-950: #082319;
-  --felt-900: #0f3b2c;
-  --felt-700: #14523c;
+  /* Table: S and A, green club felt and walnut */
+  --felt-950: #082a1e;
+  --felt-900: #0e4532;
+  --felt-700: #1a6b4b;
   --felt-500: #2a7556;
   --rail-900: #2b1b10;
-  --rail-700: #5a3a22;
+  --rail-700: #4a2c18;
 
-  /* Cards */
+  /* Cards in the UI (empty slots, previews) */
   --card-face: #fbf8f1;
   --card-edge: #d9d1c1;
   --card-ink: #1d1a17;
@@ -24,12 +26,38 @@
   --cream-100: #f7f2e6;
   --cream-300: #e2d8c2;
   --brass-300: #ecca7a;
-  --brass-400: #e0b85a;
+  --brass-400: #e2b65c;
   --brass-700: #8a6a24;
   --ok-400: #5fd08a;
 
-  /* Typography (system fonts until Phase 8 picks self-hosted ones) */
-  --font-display: "Georgia", "Times New Roman", serif;
-  --font-body: "Georgia", "Times New Roman", serif;
-  --font-ui: "Segoe UI", system-ui, -apple-system, "Roboto", sans-serif;
+  /* Typography (self-hosted through @fontsource, OFL; docs/design/CREDITS.md) */
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-body: "Source Sans 3", system-ui, sans-serif;
+  --font-ui: "Source Sans 3", system-ui, sans-serif;
+}
+
+/* B · Midnattsblå: deep-blue cloth, black leather, gold */
+[data-look="midnight"] {
+  --felt-950: #0b1d30;
+  --felt-900: #14304d;
+  --felt-700: #21507a;
+  --felt-500: #2f6a9e;
+  --rail-900: #0e0d11;
+  --rail-700: #2a2733;
+  --brass-300: #f5d48a;
+  --brass-400: #f0c060;
+  --brass-700: #8a6a24;
+}
+
+/* C · Köksbordet: moss-green cloth, light oak, mustard */
+[data-look="kitchen"] {
+  --felt-950: #26381f;
+  --felt-900: #3e5838;
+  --felt-700: #4f6c45;
+  --felt-500: #6a8a5f;
+  --rail-900: #7a5634;
+  --rail-700: #b98a5c;
+  --brass-300: #f6c873;
+  --brass-400: #f0b44a;
+  --brass-700: #8a5a14;
 }

@@ -1,3 +1,9 @@
+@import "@fontsource/source-sans-3/400.css";
+@import "@fontsource/source-sans-3/700.css";
+@import "@fontsource/source-serif-4/700.css";
+@import "@fontsource/playfair-display/700.css";
+@import "@fontsource/inter/800.css";
+@import "@fontsource/nunito/900.css";
 @import "tailwindcss";
 @import "./theme/tokens.css";
 
@@ -60,11 +66,78 @@
 @layer components {
   /* A panel resting on the felt, edged like a wooden table rail. */
   .rail-panel {
-    background: rgb(8 35 25 / 0.72);
+    background: color-mix(in srgb, var(--felt-950) 82%, transparent);
     border: 3px solid var(--rail-700);
     border-radius: 18px;
     box-shadow:
       inset 0 0 0 1px rgb(255 255 255 / 0.06),
       0 10px 30px rgb(0 0 0 / 0.35);
   }
+}
+
+/* ── Cards and the table (Phase 8; STYLE_GUIDE §5–6) ──────────────────────── */
+@layer components {
+  .card {
+    filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.45));
+  }
+  .card-selected {
+    filter: drop-shadow(0 0 0 var(--brass-400)) drop-shadow(0 0 3px var(--brass-400))
+      drop-shadow(0 6px 6px rgb(0 0 0 / 0.45));
+  }
+  .card-dimmed {
+    opacity: 0.45;
+  }
+  .pile-layer {
+    background: var(--card-edge);
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.4);
+  }
+  .pile-ready,
+  .meld-target {
+    outline: 3px solid var(--brass-400);
+    outline-offset: 3px;
+  }
+  .joker-tag {
+    background: var(--card-face);
+    color: var(--card-ink);
+  }
+  .contract-badge {
+    background: color-mix(in srgb, var(--felt-950) 75%, transparent);
+    border: 1.5px solid var(--brass-400);
+    color: var(--cream-100);
+  }
+  .seat {
+    background: color-mix(in srgb, var(--felt-950) 55%, transparent);
+  }
+  .seat-turn {
+    outline: 3px solid var(--brass-400);
+  }
+  .melded-badge {
+    background: var(--brass-400);
+    color: var(--felt-950);
+  }
+  .score-sheet {
+    color: var(--cream-100);
+  }
+  .score-sheet thead th,
+  .score-sheet tfoot th,
+  .score-sheet tfoot td {
+    border-color: color-mix(in srgb, var(--cream-100) 25%, transparent);
+    border-style: solid;
+    border-width: 0;
+  }
+  .score-sheet thead th {
+    border-bottom-width: 1px;
+  }
+  .score-sheet tfoot th,
+  .score-sheet tfoot td {
+    border-top-width: 2px;
+  }
+  .score-best {
+    color: var(--brass-300);
+  }
+}
+
+/* Less motion: cards move without sliding. */
+.reduce-motion [data-testid="hand"] li {
+  transition: none;
 }

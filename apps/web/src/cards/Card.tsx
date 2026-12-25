@@ -7,6 +7,7 @@
 import type { StandardFace } from "@cards/cardlib";
 import { memo, type ReactNode, useId } from "react";
 import { useArt } from "../art/context";
+import { BACK_FINISH, backSymbol, ensureCardDefs, FACE_FINISH } from "../art/material";
 import { CARD_H, CARD_W, type Letters } from "../art/types";
 import { type Translate, useT } from "../i18n";
 import { useSetting } from "../settings/settings";
@@ -54,7 +55,15 @@ export const Card = memo(function Card({
   const fourColor = useSetting("fourColor");
   const uid = `c${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const hidden = faceDown || face === null;
-  const markup = hidden ? art.back() : art.face({ face, letters: lang as Letters, fourColor, uid });
+  // Every look gets the same material on top: paper, grain and bevel; a sheen on backs (Phase 11b).
+  // A back is drawn once into the page and referred to (`backSymbol`); faces are drawn per card.
+  ensureCardDefs();
+  const backId = hidden ? backSymbol(art.id, art.back) : null;
+  const markup = hidden
+    ? backId
+      ? `<use href="#${backId}" width="250" height="350"/>`
+      : art.back() + BACK_FINISH
+    : art.face({ face, letters: lang as Letters, fourColor, uid }) + FACE_FINISH;
   const name = label ?? (hidden ? t("card.back") : cardName(t, face));
   return (
     <svg

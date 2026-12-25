@@ -8,9 +8,8 @@ import type { ComponentProps, ReactNode } from "react";
 type Variant = "primary" | "secondary" | "quiet" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-brass-400 text-felt-950 shadow-md hover:bg-brass-300 disabled:opacity-50",
-  secondary:
-    "border-2 border-brass-400 bg-transparent text-brass-400 hover:bg-brass-400/10 disabled:opacity-50",
+  primary: "btn-brass disabled:opacity-50",
+  secondary: "btn-outline disabled:opacity-50",
   quiet: "bg-transparent text-brass-400 underline underline-offset-4 hover:text-brass-300",
   danger: "bg-transparent text-suit-red underline underline-offset-4",
 };

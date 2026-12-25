@@ -859,19 +859,20 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 11b — Visual polish: lifelike cards and table
-**Status:** ⬜ · **Depends on:** 8, 9, 10 (polish what exists) · **🧑 Needs:** the owner approves a before/after board · *Owner request 2026-12-24*
+**Status:** ✅ Done 2026-12-25 (owner approved the board) · **Depends on:** 8, 9, 10 (polish what exists) · **🧑 Needs:** the owner approves a before/after board · *Owner request 2026-12-24*
 
 Make the cards and the whole UI more lifelike and pleasant to look at, behind the same art-pack and component APIs (no game or layout code changes), as brew's illustrated looks did.
 
-- [ ] Cards: paper texture and print grain on the face, a soft bevel and edge highlight, real-feeling shadows that follow the card's height (lying, lifted, held); richer court figures and joker in the S look (shading, costume detail, gilt), still our own drawings
-- [ ] Backs: finer engraving-like patterns and a subtle sheen
-- [ ] Table: felt with a real weave (SVG noise), a lamp-light pool and vignette, a wooden rail with grain and a polished edge; the same for each look's table
-- [ ] Motion: dealing, drawing, discarding and melding animate along natural arcs with a little rotation; selected cards lift; all respect *less motion*
-- [ ] Panels, buttons and badges in the same material language (wood, brass, felt, paper)
-- [ ] Performance: a 13-card hand fan and a full table stay smooth on a mid-range phone (no full-page repaints, filters cached or pre-rendered); budget measured in the e2e run
-- [ ] Before/after board (`docs/design/style-board-polish.html`) for the owner; gallery updated; contrast and colour-blind checks still pass
+- [x] Cards: paper texture and print grain on the face, a soft bevel and edge highlight, real-feeling shadows that follow the card's height (lying, lifted, held); richer court figures and joker in the S look (shading, costume detail, gilt), still our own drawings
+- [x] Backs: finer engraving-like patterns and a subtle sheen
+- [x] Table: felt with a real weave (SVG noise), a lamp-light pool and vignette, a wooden rail with grain and a polished edge; the same for each look's table
+- [x] Motion: dealing, drawing, discarding and melding animate along natural arcs with a little rotation; selected cards lift; all respect *less motion*
+- [x] Panels, buttons and badges in the same material language (wood, brass, felt, paper)
+- [x] Performance: a 13-card hand fan and a full table stay smooth on a mid-range phone (no full-page repaints, filters cached or pre-rendered); budget measured in the e2e run
+- [x] Before/after board (`docs/design/style-board-polish.html`) for the owner; gallery updated; contrast and colour-blind checks still pass
 
 **Acceptance:** owner approves the board; indices and pips stay legible at 44 px; WCAG AA text contrast; no frame drops in the hand fan on the test phone profile.
+*Checked 2026-12-25: the owner approved `docs/design/style-board-polish.html` (screenshots of the app before and after, every look). Indices and pips unchanged (the material lies over them, light); contrast and colour-blind tests pass; axe scans pass on every screen. `e2e/perf.spec.ts` now drags the 18-card hand next to the full table panel with the CPU slowed 4×: 25–34 ms per frame, the same as before the polish when the two builds are measured alternately (the machine's own speed drifts between runs). What it took: no per-shape transforms in repeated art (each engraving is one path), each look's back drawn once into the page and reused (`<use>`), box-shadows with the card's corners instead of drop-shadow filters, the felt as the page's own background.*
 
 ---
 
@@ -964,7 +965,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 | Phase 1 | Answer `docs/rules/hollywood/OPEN_QUESTIONS.md` (or accept defaults) | ✅ 2026-12-21 (all defaults accepted) |
 | Phase 5 | Confirm two Hollywood rules found by simulation: HW-30 (the stock is rebuilt at most 3 times per round, then the round ends) and HW-31 (no buy when there's no penalty card left), in `docs/rules/hollywood/OPEN_QUESTIONS.md` | ✅ 2026-12-24 (owner confirmed both) |
 | Phase 8 | Approve the style board (felt, card faces, back, joker) | ✅ 2026-12-24: **S · Svensk klassisk** is the default look; A, B, C selectable; index letters follow the language; four-colour suits a setting, off by default |
-| Phase 11b | Approve the polished look (before/after board) | ⬜ |
+| Phase 11b | Approve the polished look (before/after board) | ✅ 2026-12-25 (owner: "looks ok") |
 | Phase 11 | Sign off after a real play session (built 2026-12-25: try the menu, the rules, sound and vibration, and a long hand on your own phone) | ⬜ |
 | Phase 12 | Run the real-device test script with 4–6 phones | ⬜ |
 | Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | 🟡 |
@@ -981,6 +982,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 - **2026-12-24, Phase 10:** the round summary is shown to each player when a round ends and closes on a tap or after 20 s, while the next round has already started underneath, instead of a *Next round* step the host (or a timer) must pass. *Reason:* no game state is needed for it, nobody waits for anybody, and the player who starts the next round can close it and play. If the owner wants everyone to pause, a "ready" reaction at round end can be added to the module later. Applied. The module now shows every counted hand (faces only) as the view extra `lastRound` (R-HW-SCORE).
 - **2026-12-25, Phase 10b:** the TV shows only what is public (melds, the discard pile, card counts, who has melded, scores, the contract, whose turn it is, the buy question and the counted hands at round end) and never a hand, even with everyone in one room (owner question, answered in chat). *Reason:* a TV in the room would otherwise show everyone's cards to everyone. The TV table is scaled up on big screens (CSS `zoom` 1.5 from 1600 px wide, 2.25 from 2400 px), so the phone components can be reused as they are. Applied.
 - **2026-12-25, Phase 11:** (1) The in-game *Regler* button became a *Meny*: the contract table (current round marked), the card points, this room's house rules, this device's settings (sound, vibration, motion, look, language) and the rules in brief; the contract badge opens it too. *Reason:* without it a player had to leave the game to turn the sound off. (2) The axe "label in name" check (WCAG 2.5.3) is skipped for card controls (`data-card-control`): the letters drawn on a card face are part of a picture, and the spoken name already names the card in full ("hjärter tre"); every other check runs on them. (3) Vibration: your turn, a buy question for you, a round's end, the game's end. Applied.
+- **2026-12-25, Phase 11b:** the polish is a shared material (`art/material.tsx`) laid over every look's cards, plus richer S-look figures and engraved backs, all behind the same art-pack API; the shared gradients and patterns, and each look's back, are put into the page once and referred to by id (each reference names a flat fallback colour, so a card drawn without them still looks right). Held cards keep a fairly tight shadow, as every card in the hand is its own layer. Raster art was not needed. Applied.
 
 - **2026-12-24, Phase 9:** laying off is tap-based (select a card, tap a highlighted meld; a chooser appears when the card fits both ends or can swap a joker) instead of dragging a card onto a meld. *Reason:* the hand already uses drag for reordering, and on a phone a drag from the fan up to a small meld is easy to miss; tapping works the same with a keyboard and a screen reader. Dragging onto melds can come with Phase 11b's motion work if wanted.
 

@@ -133,7 +133,8 @@ Also, by design (code review, not a script):
 - **Browser tests:** tabs in one context only animate in the front tab, so `bringToFront()` before screenshots.
 - **Card controls** (a button or tap target showing a card face) carry `data-card-control` and draw their cards with `decorative`; the control's own `aria-label` names the card. The axe scans skip only "label in name" for them.
 - **Modal sheets** use `components/useDialog.ts` (focus in, Escape closes, focus back) with `role="dialog"`, `aria-modal` and a labelled heading.
-- **Moving cards:** position with `transform` only (never `left`/`top`), so a drag repaints nothing; `e2e/perf.spec.ts` guards an 18-card hand.
+- **Moving cards:** position with `transform` only (never `left`/`top`), so a drag repaints nothing; `e2e/perf.spec.ts` guards an 18-card hand next to a full table.
+- **Card art stays cheap:** no transform per repeated shape (draw engravings as one path), shared fills from `art/material.tsx` with a fallback colour, shadows as box-shadows (never filters). Compare a change's speed by running the old and new builds alternately; this machine's timings drift.
 - **Computer players run on the host** and are lobby seats, never engine state.
 - **Host migration:** anything new in the host snapshot must survive backup/adopt; never send a token in clear to another player.
 

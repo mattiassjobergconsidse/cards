@@ -218,6 +218,9 @@ export function Hand({
                 transformOrigin: "50% 120%",
                 zIndex: dragging ? 100 : i,
                 transition: dragging ? "none" : undefined,
+                // A new deal (many cards at once) comes one card after another.
+                animationDelay:
+                  fresh?.has(c.id) && (fresh?.size ?? 0) >= 5 ? `${i * 45}ms` : undefined,
               }}
             >
               <button

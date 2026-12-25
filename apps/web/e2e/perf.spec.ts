@@ -2,8 +2,9 @@
  * Phase 11: the hand fan stays smooth with 18 cards on a slow phone. The CPU
  * is slowed 4× (roughly a mid-range Android) and a card is dragged across the
  * gallery's 18-card hand; the frames the browser paints meanwhile are timed.
- * The gallery's other panels (about a hundred more cards) are removed first,
- * so the page holds about what a game table does. This container draws
+ * The gallery's other panels are removed first, keeping the hand and the
+ * table panel (seats, piles, melds), so the page holds about what a game
+ * table does (PLAN.md Phase 11b: the fan and a full table stay smooth). This container draws
  * without a GPU, which a phone has, so the numbers are on the safe side.
  */
 import { expect, test } from "@playwright/test";
@@ -16,9 +17,11 @@ test("an 18-card hand drags smoothly on a 4× slower CPU", async ({ page }, info
   await expect(hand.getByRole("button")).toHaveCount(18);
   await page.evaluate(`(() => {
     const hand = document.querySelector('[data-testid="hand"]');
+    const table = document.querySelector('[data-testid="pile-stock"]');
     let panel = hand;
     while (panel.parentElement && panel.parentElement.children.length < 3) panel = panel.parentElement;
-    for (const el of [...panel.parentElement.children]) if (!el.contains(hand)) el.remove();
+    for (const el of [...panel.parentElement.children])
+      if (!el.contains(hand) && !el.contains(table)) el.remove();
   })()`);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });

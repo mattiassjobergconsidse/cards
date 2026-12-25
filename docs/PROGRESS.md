@@ -290,3 +290,16 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 **Waiting for**
 - The owner's sign-off after a real play session (PLAN §11).
 
+## 2026-12-25 — Phase 11b (visual polish)
+
+**Done** (owner approved the before/after board, `docs/design/style-board-polish.html`)
+- Card material for every look (`art/material.tsx`): paper light and shade, print grain, a bevelled edge; a sheen on backs. Laid over each pack's drawing in `Card`, so no pack had to change for it.
+- S look: folds and brocade on the robes, stitched sashes, gilt (gradient) crowns, sceptres and bells, shaded faces and jester; a guilloche rosette back with a wave-engraved border. The other looks' backs got a finer engraved layer each (lattice, rosette, linen).
+- Table and UI: woven felt (SVG noise tile), lamp pool and vignette as the page background; panels framed in grained wood with a polished rim; brass buttons (`btn-brass`, `btn-outline`), brass plaques and badges, seats pressed into the felt.
+- Shadows by height (lying, held, lifted) as box-shadows with the card's corners. Motion: arcs with a little turn and overshoot; a new deal staggered card by card; *less motion* unchanged.
+- Tests: the material (every shared reference has a fallback, mutation-checked; a back draws itself in full outside a browser; rosette geometry). The perf test keeps the table panel too.
+
+**Found and fixed on the way**
+- The first polished build dragged a big hand clearly slower (about 43 against 26 ms per frame at 4×). Traces showed the browser's layer work growing, not paint: the engraved backs were dozens of separately rotated loops, repeated in every mini back in the seats. Each engraving is now one path (rotated elliptical arcs), each look's back is drawn once into the page and reused, and shadows are box-shadows instead of filters. Afterwards the two builds measure the same.
+- Timings on this machine drift between runs (the same build measured 25 and 41 ms half an hour apart), so before/after comparisons were made alternately, run by run.
+

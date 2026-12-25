@@ -27,7 +27,8 @@ Don't:
 - **Art packs** (`apps/web/src/art/`), as in brew: components take data props only and ask the active pack (`useArt()`) for the drawing. A pack implements `face({ face, letters, fourColor, uid })` and `back()` and returns SVG markup in a fixed box. Game and layout code never draws a card itself.
 - **Fixed slots:** card viewBox `0 0 250 350` (poker ratio 63 × 88), corner radius 16, the corner index in the left ~80 units and its mirror (rotated 180°) in the right ~80 units, so a held fan always shows the index.
 - Ids inside a card (clip paths, text paths) are prefixed with the card's `uid`.
-- Phase 11b may add texture, shading and raster art behind the same API; the UI must never depend on it.
+- **Material (Phase 11b, `art/material.tsx`):** every card gets the same finish over its pack's drawing — paper light and shade, print grain, a bevelled edge, a sheen on backs. Packs may use the shared fills `GILT`, `FOLD`, `DEPTH` and `BROCADE_FILL`; every `url(#cards-…)` names a flat fallback (`url(#…) none` or a colour), so a card drawn without the page's definitions still looks right.
+- **Cheap to draw:** repeated art (engravings, hatching) is one path, never one transformed shape per line or loop; a back is drawn once per look and reused. Card shadows are box-shadows with the card's corners (`border-radius: 6.4% / 4.57%`), never filters.
 
 ## 3. The looks
 
@@ -76,7 +77,7 @@ Card inks (on each look's face): red, black, and for four-colour suits blue (♦
 
 ## 7. Motion
 
-- Short and physical: 150 ms for lifts and reflows in the hand; dealing and moving cards (Phase 9) follow a gentle arc with a little rotation, about 250–350 ms.
+- Short and physical: 150 ms for lifts and reflows in the hand; cards arriving follow a gentle arc with a little turn, overshoot and settle (about 340–420 ms); a new deal comes card by card (45 ms apart).
 - *Less motion* (the setting, or the system's) removes slides and arcs: cards appear in place (`html.reduce-motion`).
 - No looping or full-screen animation (battery, repaint cost on phones).
 

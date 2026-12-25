@@ -5,6 +5,7 @@
  * feathered cap) and each look's own back and joker. All drawn here.
  */
 import { isJoker, type Rank, type Suit } from "@cards/cardlib";
+import { hatch, rosette } from "./material";
 import { pipLayout, suitSvg } from "./suits";
 import type { ArtPack, FaceArt, Letters, Look } from "./types";
 
@@ -191,6 +192,7 @@ export const CLUB: DeckStyle = {
   rail: "#4a2c18",
   accent: "#e2b65c",
   back: () => `<rect x="10" y="10" width="230" height="330" rx="14" fill="#7a1f2b"/>
+     <g stroke="#f1dcc0" stroke-opacity=".14" stroke-width=".7">${hatch(5, 26)}${hatch(5, -26)}</g>
      <g stroke="#f1dcc0" stroke-opacity=".55" stroke-width="2">${Array.from(
        { length: 14 },
        (_, i) =>
@@ -220,6 +222,7 @@ export const MIDNIGHT: DeckStyle = {
   rail: "#17151b",
   accent: "#f0c060",
   back: () => `<rect x="10" y="10" width="230" height="330" rx="14" fill="#13284a"/>
+     <g fill="none" stroke="#f0c060" stroke-opacity=".16" stroke-width=".7">${rosette(125, 175, 120, 44, 36)}</g>
      <g fill="none" stroke="#f0c060" stroke-width="2" stroke-opacity=".85">${[0, 1, 2, 3, 4, 5, 6]
        .map((i) => {
          const r = 20 + i * 18;
@@ -255,6 +258,7 @@ export const KITCHEN: DeckStyle = {
   rail: "#b98a5c",
   accent: "#f0b44a",
   back: () => `<rect x="10" y="10" width="230" height="330" rx="14" fill="#9e2a2b"/>
+     <g stroke="#f6e7c8" stroke-opacity=".1" stroke-width="1">${hatch(6, 0)}${hatch(6, 90)}</g>
      <rect x="22" y="22" width="206" height="306" rx="9" fill="none" stroke="#f6e7c8" stroke-width="3"/>
      ${folkFlower(125, 120, 1)}${folkFlower(125, 230, -1)}
      <g fill="#f6e7c8">${[60, 190].flatMap((x) => [60, 290].map((y) => `<circle cx="${x}" cy="${y}" r="7"/>`)).join("")}</g>

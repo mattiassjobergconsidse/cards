@@ -846,7 +846,7 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 11 — Polish: sound, haptics, accessibility, i18n, rules screen
-**Status:** 🧑 Built 2026-12-25; waiting for the owner's sign-off after a real play session · **Depends on:** 10
+**Status:** ✅ Done 2026-12-25 (owner signed off after playing) · **Depends on:** 10
 
 - [x] All strings sv + en; sound and vibration toggles; reduced-motion class (as brew)
 - [x] Accessibility: focus order, screen-reader names for cards and melds, keyboard play on desktop (select with arrows/space), axe scans
@@ -966,7 +966,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 | Phase 5 | Confirm two Hollywood rules found by simulation: HW-30 (the stock is rebuilt at most 3 times per round, then the round ends) and HW-31 (no buy when there's no penalty card left), in `docs/rules/hollywood/OPEN_QUESTIONS.md` | ✅ 2026-12-24 (owner confirmed both) |
 | Phase 8 | Approve the style board (felt, card faces, back, joker) | ✅ 2026-12-24: **S · Svensk klassisk** is the default look; A, B, C selectable; index letters follow the language; four-colour suits a setting, off by default |
 | Phase 11b | Approve the polished look (before/after board) | ✅ 2026-12-25 (owner: "looks ok") |
-| Phase 11 | Sign off after a real play session (built 2026-12-25: try the menu, the rules, sound and vibration, and a long hand on your own phone) | ⬜ |
+| Phase 11 | Sign off after a real play session | ✅ 2026-12-25 (owner: "11 is ok") |
 | Phase 12 | Run the real-device test script with 4–6 phones | ⬜ |
 | Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | 🟡 |
 | Phases 14b–14d | Rules given for Vändåtta, Hjärter and Plump (✅ 2026-12-21); answer their open questions in §9e–§9g | 🟡 |

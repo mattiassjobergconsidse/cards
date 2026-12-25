@@ -303,3 +303,7 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - The first polished build dragged a big hand clearly slower (about 43 against 26 ms per frame at 4×). Traces showed the browser's layer work growing, not paint: the engraved backs were dozens of separately rotated loops, repeated in every mini back in the seats. Each engraving is now one path (rotated elliptical arcs), each look's back is drawn once into the page and reused, and shadows are box-shadows instead of filters. Afterwards the two builds measure the same.
 - Timings on this machine drift between runs (the same build measured 25 and 41 ms half an hour apart), so before/after comparisons were made alternately, run by run.
 
+## 2026-12-25 — Phase 11 signed off
+
+- The owner signed off Phase 11 after playing ("11 is ok"). PLAN: Phase 11 ✅; §11 row ✅.
+

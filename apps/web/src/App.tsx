@@ -9,6 +9,9 @@ import { type Route, useLocation } from "./router";
 const HostPage = lazy(() => import("./pages/HostPage").then((m) => ({ default: m.HostPage })));
 const JoinPage = lazy(() => import("./pages/JoinPage").then((m) => ({ default: m.JoinPage })));
 
+/** TV mode: a spectator screen, loaded when opened. */
+const TablePage = lazy(() => import("./pages/TablePage").then((m) => ({ default: m.TablePage })));
+
 /** Past games and stats: only loaded when opened. */
 const HistoryPage = lazy(() =>
   import("./pages/HistoryPage").then((m) => ({ default: m.HistoryPage })),
@@ -28,15 +31,8 @@ const SAFE_TO_UPDATE: ReadonlySet<Route> = new Set([
   "notFound",
 ]);
 
-/** Pages that arrive with later phases (rules 11, TV 10b). */
-const LATER: ReadonlySet<Route> = new Set([
-  "rules",
-  "history",
-  "table",
-  "gallery",
-  "game",
-  "notFound",
-]);
+/** Pages that arrive with later phases (the rules screen, Phase 11); anything else is not found. */
+const LATER: ReadonlySet<Route> = new Set(["rules"]);
 
 export function App(): ReactNode {
   return (
@@ -67,6 +63,12 @@ function Page(): ReactNode {
       return (
         <Suspense fallback={null}>
           <JoinPage params={params} />
+        </Suspense>
+      );
+    case "table":
+      return (
+        <Suspense fallback={null}>
+          <TablePage params={params} />
         </Suspense>
       );
     case "history":

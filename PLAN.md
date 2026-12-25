@@ -834,13 +834,14 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 10b — TV mode
-**Status:** ⬜ · **Depends on:** 10 · *Port:* brew Phase 11b
+**Status:** ✅ Done 2026-12-25 · **Depends on:** 10 · *Port:* brew Phase 11b
 
-- [ ] `#/table` join by its own QR; takes no seat; spectator views only
-- [ ] Landscape: all table melds large, opponents with card counts and "has melded", piles, contract, score sheet, round-end reveal animation
-- [ ] Protocol test: a TV never receives a hand, a stock card or a buyer's penalty card
+- [x] `#/table` join by its own QR; takes no seat; spectator views only
+- [x] Landscape: all table melds large, opponents with card counts and "has melded", piles, contract, score sheet, round-end reveal animation
+- [x] Protocol test: a TV never receives a hand, a stock card or a buyer's penalty card
 
 **Acceptance:** a TV follows a real game live and the protocol test passes.
+*Checked 2026-12-25: Playwright opens the host's TV link in its own tab; the TV shows the join QR code, takes no seat (the host sees "En TV visar spelet", still 1 of 6 players), then follows the game: contract, seats, piles, the buy question (read only) and the next player's turn, with no hand and no button to play (`e2e/tv.spec.ts`). `integration.test.ts` checks every raw message to the TV in a six-player game: no hand or stock card is shown or named, and every buy's penalty card reaches the TV as a count only; giving the TV a player's events makes it fail. On a real TV over the internet: the owner's check.*
 
 ---
 
@@ -977,6 +978,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 *Agents append proposals here (date, phase, proposal, reason). The owner accepts or rejects them by editing the plan.*
 
 - **2026-12-24, Phase 10:** the round summary is shown to each player when a round ends and closes on a tap or after 20 s, while the next round has already started underneath, instead of a *Next round* step the host (or a timer) must pass. *Reason:* no game state is needed for it, nobody waits for anybody, and the player who starts the next round can close it and play. If the owner wants everyone to pause, a "ready" reaction at round end can be added to the module later. Applied. The module now shows every counted hand (faces only) as the view extra `lastRound` (R-HW-SCORE).
+- **2026-12-25, Phase 10b:** the TV shows only what is public (melds, the discard pile, card counts, who has melded, scores, the contract, whose turn it is, the buy question and the counted hands at round end) and never a hand, even with everyone in one room (owner question, answered in chat). *Reason:* a TV in the room would otherwise show everyone's cards to everyone. The TV table is scaled up on big screens (CSS `zoom` 1.5 from 1600 px wide, 2.25 from 2400 px), so the phone components can be reused as they are. Applied.
 
 - **2026-12-24, Phase 9:** laying off is tap-based (select a card, tap a highlighted meld; a chooser appears when the card fits both ends or can swap a joker) instead of dragging a card onto a meld. *Reason:* the hand already uses drag for reordering, and on a phone a drag from the fan up to a small meld is easy to miss; tapping works the same with a keyboard and a screen reader. Dragging onto melds can come with Phase 11b's motion work if wanted.
 

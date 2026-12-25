@@ -260,3 +260,14 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - The round summary doesn't pause the game (PLAN §12).
 - The browser tests' UI bot moved to `e2e/play.ts` (shared by the round and whole-game tests).
 
+## 2026-12-25 — Phase 10b (TV mode)
+
+**Done**
+- `#/table` (ported from brew's `TablePage`): the TV opens the host's TV link (*Visa spelet på en TV* → QR or *Kopiera TV-länk*) and joins as a spectator through `watchRoom`; it takes no seat and gets the spectator view only. Before the start: the join QR code and the code for players, and who is ready. In the game: sound and full-screen buttons and the game's TV table.
+- Hollywood TV table (`game/hollywood/HollywoodTv.tsx`, built on the phones' table model): the contract, whose turn it is, the piles, the buy question as it runs (no buttons), every meld large and grouped by player, a short line of what just happened, every seat with card count, *utlagd*, dealer, turn and score, and the score sheet. At round end the summary turns each hand face up card by card (`card-reveal`; off with less motion); the end screen without *Spela igen*. Scaled up on big screens.
+- Only the rules screen (Phase 11) is still a placeholder page.
+- Tests: TV render tests (connecting, lobby, a game in progress from bots: every seat, the melds, one button, no hand); the protocol test now also checks that a buy's penalty card reaches the TV as a count only (mutation-checked: a TV given a player's events fails it); Playwright `tv.spec.ts`.
+
+**Deviations / notes**
+- The TV never shows hands (PLAN §12).
+

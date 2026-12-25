@@ -197,7 +197,7 @@ export const en: Record<StringKey, string> = {
 
   "tv.invite": "Show the game on a TV",
   "tv.inviteNote":
-    "Open the link on a TV, computer or tablet. It shows the table to everyone, with no hidden cards. (TV mode is finished in Phase 10b.)",
+    "Open the link on a TV, computer or tablet. It shows the table to everyone, with no hidden cards.",
   "tv.qr": "QR code for TV mode",
   "tv.copy": "Copy TV link",
   "tv.copied": "TV link copied",
@@ -446,14 +446,24 @@ export const en: Record<StringKey, string> = {
   "history.clear": "Clear the history",
   "history.clearConfirm": "Remove every saved game from this device?",
 
+  "tv.connecting": "Connecting to the game …",
+  "tv.badLink": "This TV link isn't valid. Show the TV link from the host's phone again.",
+  "tv.lobby": "Waiting for the game to start",
+  "tv.join": "Scan to join as a player",
+  "tv.ready": "ready",
+  "tv.notReady": "not ready yet",
+  "tv.fullscreen": "Full screen",
+  "tv.soundOn": "Sound on",
+  "tv.soundOff": "Sound off",
+  "tv.players": "The players",
+  "tv.melds": "Melds on the table",
+  "tv.turn": "{name} to play",
+  "tv.buy": "{name} drew from the stock – the buy question is open",
+
   "soon.rules.title": "Game rules",
   "soon.rules.note": "The rules in brief arrive in Phase 11.",
-  "soon.table.title": "TV mode",
-  "soon.table.note": "TV mode is built in Phase 10b.",
   "soon.gallery.title": "Style gallery",
   "soon.gallery.note": "The look of the cards is worked out in Phase 8.",
-  "soon.game.title": "The game table",
-  "soon.game.note": "The game table is built in Phase 9.",
   "soon.notFound.title": "Page not found",
   "soon.notFound.note": "Check the link or go to the start page.",
 };

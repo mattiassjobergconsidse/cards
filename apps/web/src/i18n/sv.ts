@@ -203,7 +203,7 @@ export const sv = {
 
   "tv.invite": "Visa spelet på en TV",
   "tv.inviteNote":
-    "Öppna länken på en TV, dator eller surfplatta. Den visar bordet för alla, utan några dolda kort. (TV-läget byggs klart i fas 10b.)",
+    "Öppna länken på en TV, dator eller surfplatta. Den visar bordet för alla, utan några dolda kort.",
   "tv.qr": "QR-kod för TV-läget",
   "tv.copy": "Kopiera TV-länk",
   "tv.copied": "TV-länken är kopierad",
@@ -452,14 +452,24 @@ export const sv = {
   "history.clear": "Rensa historiken",
   "history.clearConfirm": "Ta bort alla sparade spel från den här enheten?",
 
+  "tv.connecting": "Ansluter till spelet …",
+  "tv.badLink": "TV-länken fungerar inte. Visa TV-länken från värdens telefon igen.",
+  "tv.lobby": "Väntar på att spelet startar",
+  "tv.join": "Skanna för att gå med som spelare",
+  "tv.ready": "redo",
+  "tv.notReady": "inte redo än",
+  "tv.fullscreen": "Helskärm",
+  "tv.soundOn": "Ljud på",
+  "tv.soundOff": "Ljud av",
+  "tv.players": "Spelarna",
+  "tv.melds": "Kombinationer på bordet",
+  "tv.turn": "{name} spelar",
+  "tv.buy": "{name} drog från högen – köpfrågan pågår",
+
   "soon.rules.title": "Spelregler",
   "soon.rules.note": "Reglerna i korthet kommer i fas 11.",
-  "soon.table.title": "TV-läge",
-  "soon.table.note": "TV-läget byggs i fas 10b.",
   "soon.gallery.title": "Stilgalleri",
   "soon.gallery.note": "Kortens utseende tas fram i fas 8.",
-  "soon.game.title": "Spelbordet",
-  "soon.game.note": "Spelbordet byggs i fas 9.",
   "soon.notFound.title": "Sidan finns inte",
   "soon.notFound.note": "Kontrollera länken eller gå till startsidan.",
 } as const;

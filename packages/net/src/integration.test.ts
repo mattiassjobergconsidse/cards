@@ -286,6 +286,22 @@ describe("Phase 6 acceptance: whole Hollywood games over the loopback", () => {
     }
     // And the TV did see cards: the discard pile and every meld.
     expect(seenFaceUp.size).toBeGreaterThan(50);
+
+    // Buys: the TV learns who bought which (public) discard, but the penalty card
+    // drawn from the stock reaches it only as a count, never as a card.
+    let buys = 0;
+    for (const m of states) {
+      const events = m.events as GameEvent[];
+      if (!events.some((e) => e.type === "bought")) continue;
+      buys++;
+      const fromStock = events.filter((e) => e.type === "cardsMoved" && e["from"] === "stock");
+      expect(fromStock.length).toBeGreaterThan(0);
+      for (const e of fromStock) {
+        expect(e["cards"], "a penalty card was named to the TV").toBeUndefined();
+        expect(typeof e["count"]).toBe("number");
+      }
+    }
+    expect(buys).toBeGreaterThan(0);
   }, 120_000);
 
   it("host migration mid-question: the successor takes over from its backup and the game ends", async () => {

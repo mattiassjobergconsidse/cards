@@ -24,6 +24,8 @@ export function RoundEnd({
   next,
   onClose,
   autoClose = true,
+  reveal = false,
+  cardSize = 34,
 }: {
   summary: RoundSummary;
   names: (p: PlayerId) => string;
@@ -32,6 +34,10 @@ export function RoundEnd({
   next: { readonly round: number; readonly rounds: number; readonly contract: Contract } | null;
   onClose?: () => void;
   autoClose?: boolean;
+  /** Turn the hands face up one card after another (the TV). */
+  reveal?: boolean;
+  /** Card width (larger on the TV). */
+  cardSize?: number;
 }): ReactNode {
   const { t } = useT();
   const [left, setLeft] = useState(ROUND_END_SECONDS);
@@ -59,7 +65,7 @@ export function RoundEnd({
           : t("round.nobodyOut")}
       </p>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {players.map((p) => (
+        {players.map((p, row) => (
           <li
             key={p.id}
             className={`flex flex-col gap-1 rounded-xl px-2 py-1.5 ${p.id === me ? "bg-brass-400/15" : "bg-cream-100/5"}`}
@@ -83,10 +89,11 @@ export function RoundEnd({
                   <span
                     // biome-ignore lint/suspicious/noArrayIndexKey: two decks may hold the same face twice
                     key={i}
-                    className="flex flex-col items-center"
+                    className={`flex flex-col items-center ${reveal ? "card-reveal" : ""}`}
+                    style={reveal ? { animationDelay: `${row * 400 + i * 90}ms` } : undefined}
                     title={cardName(t, c.face)}
                   >
-                    <Card face={c.face} size={34} />
+                    <Card face={c.face} size={cardSize} />
                     <span
                       className={`font-ui text-[11px] tabular-nums ${isJoker(c.face) ? "font-bold" : ""}`}
                     >

@@ -181,6 +181,31 @@
 .card-drop {
   animation: card-drop 260ms ease-out both;
 }
+/* The TV table (#/table) is read from across the room: scale it with the screen. */
+@media (min-width: 1600px) {
+  .tv-zoom {
+    zoom: 1.5;
+  }
+}
+@media (min-width: 2400px) {
+  .tv-zoom {
+    zoom: 2.25;
+  }
+}
+/* The TV turns the counted hands face up one by one. */
+@keyframes card-reveal {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateY(90deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(600px) rotateY(0deg);
+  }
+}
+.card-reveal {
+  animation: card-reveal 420ms ease-out both;
+}
 .feed-line {
   animation: fade-in 200ms ease-out both;
 }
@@ -190,6 +215,7 @@
   transition: none;
 }
 .reduce-motion .card-arrive,
-.reduce-motion .card-drop {
+.reduce-motion .card-drop,
+.reduce-motion .card-reveal {
   animation: fade-in 200ms ease-out both;
 }

@@ -16,6 +16,8 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4173/cards/",
     trace: "retain-on-failure",
+    // No single action may wait forever (an unbounded isEnabled once froze a test for 10 min).
+    actionTimeout: 15_000,
     ...(executablePath ? { launchOptions: { executablePath } } : {}),
   },
   projects: [

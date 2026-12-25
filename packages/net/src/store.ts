@@ -17,6 +17,8 @@ export interface HostPlayerRecord {
   readonly host: boolean;
   /** A computer player run by the host ; absent for people. */
   readonly bot?: BotLevel;
+  /** A person who is away, played by a computer at this level until they're back. */
+  readonly standIn?: BotLevel;
 }
 
 export interface HostGameRecord {

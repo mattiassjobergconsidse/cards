@@ -99,6 +99,14 @@ export interface HostOptions {
   readonly botDelayMs?: number;
   /** Pause before a computer player answers a reaction (default 300 ms). */
   readonly botReactDelayMs?: number;
+  /** How long a person must be away mid-game before the host may let a computer stand in (default 2 min). */
+  readonly standInAfterMs?: number;
+  /**
+   * A seated player's device that sends nothing (not even its pings, every 3 s)
+   * for this long counts as gone (default 12 s, the same limit players use for
+   * the host). A frozen phone can keep its connection open while sending nothing.
+   */
+  readonly playerTimeoutMs?: number;
   /**
    * Host migration: another device took over this room as host while this
    * one was away. This runtime has stopped; the app should rejoin the room
@@ -183,6 +191,13 @@ export class HostRuntime {
   private epoch = 0;
   private backupTimer: unknown = null;
   private backupTo: PeerId | null = null;
+  /** Mid-game: when each absent person went away (host clock), for stand-ins. */
+  private readonly away = new Map<PlayerId, number>();
+  private standInTimer: unknown = null;
+  /** When the host last heard from each peer, and the peers that have gone silent. */
+  private readonly lastHeard = new Map<PeerId, number>();
+  private readonly silent = new Set<PeerId>();
+  private readonly livenessTimer: unknown;
 
   constructor(
     private readonly options: HostOptions,
@@ -201,13 +216,21 @@ export class HostRuntime {
       t.onMessage((peer, data) => this.enqueue(() => this.onMessage(peer, data))),
       t.onPeerJoin((peer) => {
         this.peers.set(peer, this.peers.get(peer) ?? null);
+        this.lastHeard.set(peer, this.timers.now());
         // A device that hosted this room before (and is back) learns it was replaced.
         // (Host to host, so it's a client-side message: sent on the transport directly.)
         if (this.epoch > 0) t.send(peer, { t: "takeover", epoch: this.epoch });
       }),
       t.onPeerLeave((peer) => this.enqueue(() => this.onLeave(peer))),
     ];
+    this.livenessTimer = this.timers.setInterval(
+      () => this.enqueue(() => this.checkSilence()),
+      3000,
+    );
     // A restored game carries on by itself: computer moves, and an open reaction's timer.
+    // Nobody is connected yet, so every person's away-time starts now.
+    if (this.game)
+      for (const p of this.players.values()) if (!p.host && !p.bot) this.markAway(p.id);
     this.scheduleReactionTimer();
     this.scheduleBots();
   }
@@ -243,9 +266,16 @@ export class HostRuntime {
 
   close(): void {
     this.closed = true;
-    for (const t of [this.botTimer, this.backupTimer, this.reactionTimer?.handle])
+    for (const t of [
+      this.botTimer,
+      this.backupTimer,
+      this.reactionTimer?.handle,
+      this.standInTimer,
+    ])
       if (t !== null && t !== undefined) this.timers.clearTimeout(t);
+    this.timers.clearInterval(this.livenessTimer);
     this.botTimer = null;
+    this.standInTimer = null;
     this.backupTimer = null;
     this.reactionTimer = null;
     for (const u of this.unsubs) u();
@@ -263,6 +293,15 @@ export class HostRuntime {
   private async onMessage(peer: PeerId, data: unknown): Promise<void> {
     const msg = parseClientMessage(data);
     if (!msg) return; // Not ours or malformed: drop.
+    this.lastHeard.set(peer, this.timers.now());
+    if (this.silent.delete(peer)) {
+      // A silent device speaks again (a phone unlocked): its player is back.
+      const player = this.peers.get(peer);
+      if (player) {
+        this.comeBack(player);
+        await this.commit({ lobby: true, persist: false });
+      }
+    }
     if (msg.t === "takeover") {
       if (msg.epoch > this.epoch) {
         this.close();
@@ -317,6 +356,7 @@ export class HostRuntime {
       }
     }
     this.peers.set(peer, record.id);
+    this.comeBack(record.id);
     const lastSeq = this.acks[record.id]?.at(-1)?.seq ?? 0;
     this.send(peer, { t: "welcome", seat: record.id, lobby: this.lobbyView(), lastSeq });
     if (this.game) this.sendState(peer, record.id, []);
@@ -350,6 +390,9 @@ export class HostRuntime {
   private async onLeave(peer: PeerId): Promise<void> {
     const player = this.peers.get(peer);
     this.peers.delete(peer);
+    this.lastHeard.delete(peer);
+    this.silent.delete(peer);
+    if (player && this.game && !this.isConnected(player)) this.markAway(player);
     const watcher = this.spectators.delete(peer);
     if (player || watcher) await this.commit({ lobby: true, persist: false });
   }
@@ -357,6 +400,7 @@ export class HostRuntime {
   private async onLobby(player: PlayerId, change: LobbyChange): Promise<void> {
     const me = this.players.get(player) as HostPlayerRecord;
     if (change.kind === "playAgain") return this.playAgain(me);
+    if (change.kind === "standIn") return this.setStandIn(me, change.player, change.on);
     if (this.game) return; // The lobby is closed once the game has started.
     const set = (patch: Partial<HostPlayerRecord>) => this.players.set(player, { ...me, ...patch });
     switch (change.kind) {
@@ -438,8 +482,101 @@ export class HostRuntime {
     if (!me.host || this.game?.state.status !== "finished") return;
     this.game = null;
     this.acks = {};
-    for (const p of this.players.values())
-      this.players.set(p.id, { ...p, ready: p.host || p.bot !== undefined });
+    this.away.clear();
+    for (const p of this.players.values()) {
+      const { standIn: _, ...own } = p;
+      this.players.set(p.id, { ...own, ready: p.host || p.bot !== undefined });
+    }
+    await this.commit({ lobby: true });
+  }
+
+  // ── Liveness and stand-ins (Phase 12) ───────────────────────────────────────
+
+  /** Whether some live (not silent) device holds this player's seat. */
+  private isConnected(player: PlayerId): boolean {
+    for (const [peer, id] of this.peers) if (id === player && !this.silent.has(peer)) return true;
+    return false;
+  }
+
+  /** Seated devices that have sent nothing for too long count as gone (a frozen phone). */
+  private async checkSilence(): Promise<void> {
+    const now = this.timers.now();
+    const limit = this.options.playerTimeoutMs ?? 12_000;
+    let changed = false;
+    for (const [peer, player] of this.peers) {
+      if (!player || this.silent.has(peer)) continue;
+      if (now - (this.lastHeard.get(peer) ?? now) <= limit) continue;
+      this.silent.add(peer);
+      changed = true;
+      if (this.game && !this.isConnected(player)) this.markAway(player);
+    }
+    if (changed) await this.commit({ lobby: true, persist: false });
+  }
+
+  /** A person is back: a computer standing in for them stops, and the seat is theirs again. */
+  private comeBack(player: PlayerId): void {
+    this.away.delete(player);
+    const record = this.players.get(player);
+    if (record?.standIn) {
+      const { standIn: _, ...own } = record;
+      this.players.set(player, own);
+    }
+  }
+
+  private standInAfter(): number {
+    return this.options.standInAfterMs ?? 120_000;
+  }
+
+  /** A person lost their connection mid-game: start their away-time (once). */
+  private markAway(player: PlayerId): void {
+    if (!this.away.has(player)) this.away.set(player, this.timers.now());
+    this.scheduleStandInCheck();
+  }
+
+  /** Whether the host may let a computer play for this person now. */
+  private canStandIn(id: PlayerId): boolean {
+    const p = this.players.get(id);
+    const since = this.away.get(id);
+    return (
+      this.game?.state.status === "playing" &&
+      p !== undefined &&
+      !p.host &&
+      !p.bot &&
+      !p.standIn &&
+      since !== undefined &&
+      this.timers.now() - since >= this.standInAfter()
+    );
+  }
+
+  /** Tell everyone when the next absent person passes the limit (the host's button appears). */
+  private scheduleStandInCheck(): void {
+    if (this.closed || this.standInTimer !== null) return;
+    const now = this.timers.now();
+    const due = [...this.away.values()]
+      .map((since) => since + this.standInAfter())
+      .filter((at) => at > now);
+    if (due.length === 0) return;
+    this.standInTimer = this.timers.setTimeout(
+      () => {
+        this.standInTimer = null;
+        this.enqueue(() => this.commit({ lobby: true, persist: false }));
+        this.scheduleStandInCheck();
+      },
+      Math.min(...due) - now,
+    );
+  }
+
+  private async setStandIn(me: HostPlayerRecord, id: PlayerId, on: boolean): Promise<void> {
+    const target = this.players.get(id);
+    if (!me.host || !target || target.host || target.bot) return;
+    if (on) {
+      if (!this.canStandIn(id)) return;
+      this.players.set(id, { ...target, standIn: "normal" });
+    } else {
+      if (!target.standIn) return;
+      const { standIn: _, ...own } = target;
+      this.players.set(id, own);
+    }
     await this.commit({ lobby: true });
   }
 
@@ -581,7 +718,8 @@ export class HostRuntime {
     for (const id of this.seatOrder) {
       const p = this.players.get(id);
       if (!p || p.host || p.bot) continue;
-      for (const [peer, player] of this.peers) if (player === id) return { player: id, peer };
+      for (const [peer, player] of this.peers)
+        if (player === id && !this.silent.has(peer)) return { player: id, peer };
     }
     return null;
   }
@@ -620,7 +758,7 @@ export class HostRuntime {
     if (state?.status !== "playing") return [];
     return this.seatOrder
       .map((id) => this.players.get(id) as HostPlayerRecord)
-      .filter((p) => p.bot)
+      .filter((p) => p.bot || p.standIn)
       .map((p) => ({ player: p, actions: legalActions(state, p.id, this.options.registry) }))
       .filter((b) => b.actions.some(isMove))
       .map((b) => ({ player: b.player, reacting: b.actions.some((a) => a.type === "react") }));
@@ -648,7 +786,9 @@ export class HostRuntime {
     const busy = this.busyBots();
     const bot = (busy.find((b) => b.reacting) ?? busy[0])?.player;
     const state = this.game?.state;
-    if (!bot?.bot || !state || !this.options.botMove) return;
+    // A computer player, or a computer standing in for a person who is away.
+    const level = bot?.bot ?? bot?.standIn;
+    if (!bot || !level || !state || !this.options.botMove) return;
     const registry = this.options.registry;
     const actions = legalActions(state, bot.id, registry);
     let action: Action | null = null;
@@ -657,7 +797,7 @@ export class HostRuntime {
         game: state.game,
         view: viewFor(state, bot.id, registry),
         player: bot.id,
-        level: bot.bot,
+        level,
         actions,
       });
     } catch {
@@ -719,7 +859,6 @@ export class HostRuntime {
   }
 
   private lobbyView(): LobbyView {
-    const connected = new Set(this.peers.values());
     const { min, max } = this.range();
     return {
       players: this.seatOrder.map((id) => {
@@ -728,9 +867,11 @@ export class HostRuntime {
           id,
           name: p.name,
           ready: p.ready,
-          connected: p.bot ? true : connected.has(id),
+          connected: p.bot ? true : this.isConnected(id),
           host: p.host,
           bot: p.bot ?? null,
+          ...(p.standIn ? { standIn: true } : {}),
+          ...(this.canStandIn(id) ? { canStandIn: true } : {}),
         };
       }),
       settings: this.settings,

@@ -152,3 +152,20 @@ export function resetPwa(): void {
   deferred = null;
   registration = null;
 }
+
+/**
+ * Pages where switching to a new version can't interrupt a game: never the
+ * lobby, the game or the TV (`host`, `join`, `game`, `table`), whatever their state.
+ */
+const SAFE_TO_UPDATE: ReadonlySet<string> = new Set([
+  "home",
+  "rules",
+  "history",
+  "gallery",
+  "notFound",
+]);
+
+/** Whether the app may offer a downloaded update on this page. */
+export function mayOfferUpdate(route: string): boolean {
+  return SAFE_TO_UPDATE.has(route);
+}

@@ -6,11 +6,16 @@
 
 import type { PlayerView } from "@cards/engine";
 import type { LobbyView } from "@cards/protocol";
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Button, Notice, Panel } from "../components/ui";
 import { type StringKey, useT } from "../i18n";
 import { applyUpdate } from "../pwa/pwa";
-import { useClientSnapshot, useLeaveWarning, useWakeLock } from "../session/hooks";
+import {
+  useClientSnapshot,
+  useHostSaveError,
+  useLeaveWarning,
+  useWakeLock,
+} from "../session/hooks";
 import { saveSettings } from "../session/prefs";
 import type { Session } from "../session/session";
 import { AddBot } from "./AddBot";
@@ -20,15 +25,6 @@ import { InvitePanel } from "./InvitePanel";
 import { canStart } from "./model";
 import { PlayerList } from "./PlayerList";
 import { SettingsPanel } from "./SettingsPanel";
-
-function useHostSaveError(session: Session): string | null {
-  const host = session.kind === "host" ? session.host : null;
-  return useSyncExternalStore(
-    (l) => host?.subscribe(l) ?? (() => {}),
-    () => host?.status.saveError ?? null,
-    () => null,
-  );
-}
 
 /** Shows "taking a while" after `ms` of `active`. */
 function useSlow(active: boolean, ms = 8000): boolean {

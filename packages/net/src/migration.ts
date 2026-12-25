@@ -76,9 +76,12 @@ export async function adoptBackup(
   const mine = await hashToken(myToken);
   if (!s.players.some((p) => p.token === mine))
     throw new Error("this device has no seat in the backup");
-  const players: HostPlayerRecord[] = s.players.map((p) =>
-    p.token === mine ? { ...p, token: myToken, host: true } : { ...p, host: false },
-  );
+  const players: HostPlayerRecord[] = s.players.map((p) => {
+    if (p.token !== mine) return { ...p, host: false };
+    // The new host plays its own seat: never a computer standing in for it.
+    const { standIn: _, ...own } = p;
+    return { ...own, token: myToken, host: true };
+  });
   const game = s.game
     ? { ...s.game, state: replay(s.game.setup, s.game.seed, s.game.log, registry) }
     : null;

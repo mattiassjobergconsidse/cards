@@ -45,6 +45,21 @@ export function clientBuild(net: NetMode, hash: string = globalThis.location?.ha
   return new URLSearchParams(query).get("build") || BUILD_ID;
 }
 
+/**
+ * The stand-in limit (Phase 12): 2 minutes away, as in the host runtime. Only
+ * the test transport (`net=tabs`) lets `&standIn=<ms>` in the host page's link
+ * shorten it, so the browser tests needn't wait.
+ */
+export function standInAfterMs(
+  net: NetMode,
+  hash: string = globalThis.location?.hash ?? "",
+): number | undefined {
+  if (net !== "tabs") return undefined;
+  const query = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
+  const ms = Number(new URLSearchParams(query).get("standIn"));
+  return Number.isFinite(ms) && ms > 0 ? ms : undefined;
+}
+
 export interface Diagnostics {
   readonly net: NetMode;
   /** Signaling strategies in use ("tabs" for BroadcastChannel). */
@@ -161,6 +176,7 @@ export async function startHosting(opts: HostStart): Promise<HostSession> {
   const hostToken = snapshot?.hostToken ?? playerToken(opts.net);
   const network = await networkTransport(opts.net, room, "host");
   const loop = new LoopbackNetwork();
+  const shortStandIn = standInAfterMs(opts.net);
   const hostOptions = {
     transport: combineTransports([network, loop.connect("host")]),
     registry: REGISTRY,
@@ -170,6 +186,7 @@ export async function startHosting(opts: HostStart): Promise<HostSession> {
     store,
     initialSettings: await initialSettings(opts.game ?? GAME_IDS[0] ?? ""),
     botMove: computerPlayers(room.roomId),
+    ...(shortStandIn !== undefined ? { standInAfterMs: shortStandIn } : {}),
     // Another device took over while this one was away: play on as a player.
     onSuperseded: () => void yieldHosting(room, opts.net, store),
   };

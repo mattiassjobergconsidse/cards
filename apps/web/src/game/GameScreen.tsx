@@ -4,11 +4,12 @@
  * a refusal comes back as its message for the table to show.
  */
 import type { Action } from "@cards/engine";
-import { type ReactNode, useEffect, useRef } from "react";
-import { Notice } from "../components/ui";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Button, Notice } from "../components/ui";
 import { recordOf, saveGame } from "../history/history";
 import { useT } from "../i18n";
-import { useClientSnapshot, useWakeLock } from "../session/hooks";
+import { DiagnosticsPanel } from "../lobby/DiagnosticsPanel";
+import { useClientSnapshot, useHostSaveError, useWakeLock } from "../session/hooks";
 import type { Session } from "../session/session";
 import { GenericTable } from "./GenericTable";
 import { HollywoodTable } from "./hollywood/HollywoodTable";
@@ -18,7 +19,7 @@ const TABLES = { hollywood: HollywoodTable } as const;
 export function GameScreen({ session }: { session: Session }): ReactNode {
   const { t } = useT();
   const snap = useClientSnapshot(session.client);
-  useWakeLock(true);
+  const wakeLock = useWakeLock(true);
   const act = async (action: Action): Promise<string | null> => {
     const r = await session.client.act(action);
     return r.ok ? null : (r.error?.message ?? "?");
@@ -37,13 +38,39 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
     if (view?.status === "playing") saved.current = false;
   }, [view?.status]);
 
+  // A host handover usually happens mid-game (Phase 12): say so here, not only in the lobby.
+  const [noteSeen, setNoteSeen] = useState(false);
+  const saveError = useHostSaveError(session);
+
   if (!snap.view) return null;
   const Table = TABLES[snap.view.game as keyof typeof TABLES] ?? GenericTable;
+  const note = session.note && !noteSeen ? session.note : null;
   return (
     <>
-      {snap.status === "reconnecting" ? (
-        <div className="fixed inset-x-2 top-2 z-40 mx-auto max-w-md">
-          <Notice tone="warn">{t("join.reconnecting")}</Notice>
+      {snap.status === "reconnecting" || note || saveError ? (
+        <div className="fixed inset-x-2 top-2 z-40 mx-auto flex max-w-md flex-col gap-2">
+          {snap.status === "reconnecting" ? (
+            <Notice tone="warn">{t("join.reconnecting")}</Notice>
+          ) : null}
+          {note ? (
+            <div data-testid="handover">
+              <Notice>
+                <span className="flex items-center justify-between gap-3">
+                  <span>{t(note === "tookOver" ? "host.tookOver" : "host.replaced")}</span>
+                  <Button
+                    variant="secondary"
+                    className="min-h-10 px-3 text-base"
+                    onClick={() => setNoteSeen(true)}
+                  >
+                    {t("notice.ok")}
+                  </Button>
+                </span>
+              </Notice>
+            </div>
+          ) : null}
+          {saveError ? (
+            <Notice tone="error">{t("host.saveFailed", { error: saveError })}</Notice>
+          ) : null}
         </div>
       ) : null}
       <Table
@@ -51,6 +78,13 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
         act={act}
         isHost={session.kind === "host"}
         onPlayAgain={() => session.client.lobbyChange({ kind: "playAgain" })}
+        menuExtra={<DiagnosticsPanel session={session} status={snap.status} wakeLock={wakeLock} />}
+        {...(session.kind === "host"
+          ? {
+              onStandIn: (player: string, on: boolean) =>
+                session.client.lobbyChange({ kind: "standIn", player, on }),
+            }
+          : {})}
       />
     </>
   );

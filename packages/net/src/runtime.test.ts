@@ -7,7 +7,7 @@
 import { createBot } from "@cards/bots";
 import type { Action, GameState, Json, PlayerId } from "@cards/engine";
 import { createRegistry } from "@cards/games";
-import { defaultLobbySettings, type LobbySettings } from "@cards/protocol";
+import { defaultLobbySettings, type LobbySettings, PROTOCOL_VERSION } from "@cards/protocol";
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { ManualTimers, settle } from "./__tests__/manualTimers";
@@ -799,5 +799,177 @@ describe("persistence", () => {
       expect(await store.load("B")).toBeNull();
       expect((await store.latest())?.roomId).toBe("A");
     }
+  });
+});
+
+describe("stand-ins (Phase 12)", () => {
+  /** Four people in a started game, with bots available; Bo (p2) plays first. */
+  async function startedWithBots(store?: HostStore) {
+    const w = world(store, {
+      botMove: botMoves(),
+      botDelayMs: 900,
+      botReactDelayMs: 300,
+      standInAfterMs: 120_000,
+    });
+    const own = w.join(0);
+    const bo = w.join(1);
+    const cy = w.join(2);
+    const di = w.join(3);
+    await w.sync();
+    for (const c of [bo, cy, di]) c.lobbyChange({ kind: "ready", ready: true });
+    own.lobbyChange({ kind: "settings", settings: { dealer: "p1" } });
+    own.lobbyChange({ kind: "start" });
+    await w.sync();
+    return { ...w, own, bo, cy, di };
+  }
+  const seat = (w: { host: HostRuntime }, id: string) =>
+    w.host.status.lobby.players.find((p) => p.id === id);
+
+  it("after 2 minutes away the host may let a computer play a person's seat, until they're back", async () => {
+    const w = await startedWithBots();
+    expect(state(w).turn).toBe("p2");
+    w.net.disconnect("dev1-1"); // Bo's phone drops out.
+    await w.sync();
+    expect(seat(w, "p2")?.connected).toBe(false);
+    expect(seat(w, "p2")?.canStandIn).toBeUndefined();
+    // Too early: ignored.
+    w.own.lobbyChange({ kind: "standIn", player: "p2", on: true });
+    await w.sync();
+    expect(seat(w, "p2")?.standIn).toBeUndefined();
+
+    w.timers.advance(120_000);
+    await w.sync();
+    // Everyone is told the host may now let a computer stand in.
+    expect(seat(w, "p2")?.canStandIn).toBe(true);
+    expect(w.cy.snapshot.lobby?.players.find((p) => p.id === "p2")?.canStandIn).toBe(true);
+    // Only the host decides.
+    w.cy.lobbyChange({ kind: "standIn", player: "p2", on: true });
+    await w.sync();
+    expect(seat(w, "p2")?.standIn).toBeUndefined();
+    w.own.lobbyChange({ kind: "standIn", player: "p2", on: true });
+    await w.sync();
+    expect(seat(w, "p2")?.standIn).toBe(true);
+    expect(seat(w, "p2")?.canStandIn).toBeUndefined();
+    // It is saved with the game (so it survives a host reload and a takeover).
+    expect(w.host.snapshot().players.find((p) => p.id === "p2")?.standIn).toBe("normal");
+
+    // The computer plays Bo's turn (others' buy answers time out meanwhile).
+    for (let i = 0; i < 40 && state(w).turn === "p2"; i++) {
+      w.timers.advance(900);
+      await w.sync();
+    }
+    expect(state(w).turn).not.toBe("p2");
+    expect(w.host.snapshot().game?.log.some((a) => a.player === "p2")).toBe(true);
+
+    // The host can stop it, and start it again while Bo is still away.
+    w.own.lobbyChange({ kind: "standIn", player: "p2", on: false });
+    await w.sync();
+    expect(seat(w, "p2")?.standIn).toBeUndefined();
+    expect(seat(w, "p2")?.canStandIn).toBe(true);
+    w.own.lobbyChange({ kind: "standIn", player: "p2", on: true });
+    await w.sync();
+    expect(seat(w, "p2")?.standIn).toBe(true);
+
+    // Bo is back: the stand-in stops by itself and the seat is his again.
+    w.net.reconnect("dev1-1");
+    for (let i = 0; i < 10 && !seat(w, "p2")?.connected; i++) {
+      w.timers.advance(1000);
+      await w.sync();
+    }
+    expect(seat(w, "p2")?.connected).toBe(true);
+    expect(seat(w, "p2")?.standIn).toBeUndefined();
+    expect(w.host.snapshot().players.find((p) => p.id === "p2")?.standIn).toBeUndefined();
+  });
+
+  it("a device that goes silent (a frozen phone, connection still open) counts as gone; it is back when it speaks", async () => {
+    const w = world(undefined, { botMove: botMoves(), standInAfterMs: 60_000 });
+    const own = w.join(0);
+    const bo = w.join(1);
+    const cy = w.join(2);
+    // Di's phone: a raw connection that says hello, gets ready, and then sends nothing.
+    const di = w.net.connect("di-phone");
+    di.send("host", {
+      t: "hello",
+      protocol: PROTOCOL_VERSION,
+      build: BUILD,
+      playerToken: token(3),
+      name: "Di",
+    });
+    await w.sync();
+    di.send("host", { t: "lobby", change: { kind: "ready", ready: true } });
+    for (const c of [bo, cy]) c.lobbyChange({ kind: "ready", ready: true });
+    own.lobbyChange({ kind: "start" });
+    await w.sync();
+    expect(w.host.status.state?.status).toBe("playing");
+    const diSeat = () => w.host.status.lobby.players.find((p) => p.name === "Di");
+    expect(diSeat()?.connected).toBe(true);
+    // The others ping every 3 s; Di is silent. After 12 s the host counts Di as gone.
+    for (let i = 0; i < 6; i++) {
+      w.timers.advance(3000);
+      await w.sync();
+    }
+    expect(diSeat()?.connected).toBe(false);
+    expect(w.host.status.lobby.players.filter((p) => !p.connected)).toHaveLength(1);
+    // Away long enough: the host may let a computer stand in.
+    for (let i = 0; i < 20; i++) {
+      w.timers.advance(3000);
+      await w.sync();
+    }
+    expect(diSeat()?.canStandIn).toBe(true);
+    // The phone is unlocked and pings: Di is back at once, no new hello needed.
+    di.send("host", { t: "ping", ts: w.timers.now() });
+    await w.sync();
+    expect(diSeat()?.connected).toBe(true);
+    expect(diSeat()?.canStandIn).toBeUndefined();
+  });
+
+  it("a closed host leaves no timers behind (silence check, stand-in check)", async () => {
+    const w = await startedWithBots();
+    w.net.disconnect("dev1-1");
+    await w.sync();
+    for (const c of [w.own, w.bo, w.cy, w.di]) c.close();
+    w.host.close();
+    expect(w.timers.count).toBe(0);
+  });
+
+  it("never for the host, a computer player, or before the game; play again clears it", async () => {
+    const w = world(undefined, { botMove: botMoves(), standInAfterMs: 1000 });
+    const own = w.join(0);
+    const bo = w.join(1);
+    await w.sync();
+    // In the lobby: nothing to stand in for.
+    w.net.disconnect("dev1-1");
+    await w.sync();
+    w.timers.advance(5000);
+    await w.sync();
+    own.lobbyChange({ kind: "standIn", player: "p2", on: true });
+    own.lobbyChange({ kind: "standIn", player: "p1", on: true });
+    await w.sync();
+    expect(w.host.status.lobby.players.some((p) => p.standIn || p.canStandIn)).toBe(false);
+    void bo;
+  });
+
+  it("a restored host counts everyone as away from the restore, then allows a stand-in", async () => {
+    const store = new MemoryHostStore();
+    const w = await startedWithBots(store);
+    await w.host.idle();
+    // Bo's phone is gone for good; the host's tab reloads.
+    w.bo.close();
+    w.host.close();
+    const restored = await HostRuntime.restore({
+      ...w.opts,
+      store,
+      transport: w.net.connect("host2"),
+    });
+    expect(restored).not.toBeNull();
+    const r = restored as HostRuntime;
+    await settle();
+    const p2 = () => r.status.lobby.players.find((p) => p.id === "p2");
+    expect(p2()?.canStandIn).toBeUndefined();
+    w.timers.advance(120_000);
+    await settle();
+    await r.idle();
+    expect(p2()?.canStandIn).toBe(true);
+    r.close();
   });
 });

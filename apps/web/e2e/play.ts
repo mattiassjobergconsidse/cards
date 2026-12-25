@@ -23,6 +23,8 @@ export const visible = (p: Page, name: string) =>
  * One move by a tab, if it has one, chosen only from the buttons on its
  * screen. The table changes under the test (a buy question can close by
  * itself), so a click that can't happen soon is given up, as a person would.
+ * Every wait has a short limit: `isEnabled`/`isDisabled` without one wait
+ * forever for an element that has just gone (it froze a whole test once).
  */
 export async function uiMove(p: Page): Promise<Move> {
   try {
@@ -68,7 +70,7 @@ async function tryMove(p: Page): Promise<Move> {
     const n = await cards.count();
     for (let i = 0; i < n; i++) {
       const card = cards.nth(i);
-      if (await card.isDisabled()) continue;
+      if (await card.isDisabled(QUICK)) continue;
       await card.press("Enter", QUICK);
       if ((await targets.count()) > 0) {
         await targets.first().click(QUICK);
@@ -84,10 +86,10 @@ async function tryMove(p: Page): Promise<Move> {
     const n = await cards.count();
     for (let i = n - 1; i >= 0; i--) {
       const card = cards.nth(i);
-      if (await card.isDisabled()) continue;
+      if (await card.isDisabled(QUICK)) continue;
       // Keyboard selection: a tilted card's corner can lie over its neighbour.
       await card.press("Enter", QUICK);
-      if (await discard.isEnabled()) {
+      if (await discard.isEnabled(QUICK)) {
         await discard.click(QUICK);
         return "discard";
       }

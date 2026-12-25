@@ -94,6 +94,7 @@ export const sv = {
 
   "host.restoreFailed": "Det här spelrummet finns inte längre på den här enheten.",
   "host.saveFailed": "Kunde inte spara spelet på den här enheten: {error}",
+  "notice.ok": "Okej",
   "host.tookOver": "Värden försvann, så den här telefonen håller nu i spelet.",
   "host.replaced":
     "En annan telefon tog över som värd medan du var borta. Du spelar vidare som spelare.",
@@ -308,6 +309,11 @@ export const sv = {
   "seat.label": "{name}: {count} kort, {score} poäng",
   "seat.cards": "{count} kort",
   "seat.points": "{score} p",
+  "seat.standIn": "datorn spelar",
+  "standIn.away": "{name} har varit borta i över 2 minuter.",
+  "standIn.start": "Låt datorn spela för {name}",
+  "standIn.playing": "Datorn spelar för {name} tills {name} är tillbaka.",
+  "standIn.stop": "Sluta",
   "seat.melded": "utlagd",
   "seat.dealer": "Giver",
   "seat.dealerShort": "G",

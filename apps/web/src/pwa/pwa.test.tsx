@@ -3,7 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../i18n";
 import { InstallOffer, UpdateNotice } from "./PwaUi";
-import { applyUpdate, initPwa, isIosBrowser, resetPwa, watchRegistration } from "./pwa";
+import {
+  applyUpdate,
+  initPwa,
+  isIosBrowser,
+  mayOfferUpdate,
+  resetPwa,
+  watchRegistration,
+} from "./pwa";
 
 type Listener = (e: Event) => void;
 
@@ -106,5 +113,14 @@ describe("install", () => {
     expect(renderToStaticMarkup(<InstallOffer userAgent="iPhone" />)).toBe("");
     expect(isIosBrowser("iPad", false)).toBe(true);
     expect(isIosBrowser("Android", false)).toBe(false);
+  });
+});
+
+describe("updates never interrupt a game", () => {
+  it("are offered only on pages outside a room", () => {
+    for (const route of ["host", "join", "game", "table"])
+      expect(mayOfferUpdate(route)).toBe(false);
+    for (const route of ["home", "rules", "history", "gallery", "notFound"])
+      expect(mayOfferUpdate(route)).toBe(true);
   });
 });

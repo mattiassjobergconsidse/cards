@@ -160,6 +160,7 @@ export function HollywoodTv({ snap }: { snap: ClientSnapshot }): ReactNode {
               turn={s.turn}
               dealer={s.dealer}
               connected={snap.lobby?.players.find((p) => p.id === s.id)?.connected ?? true}
+              standIn={snap.lobby?.players.find((p) => p.id === s.id)?.standIn === true}
             />
           ))}
         </div>

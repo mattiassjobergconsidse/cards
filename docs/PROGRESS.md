@@ -307,3 +307,26 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 
 - The owner signed off Phase 11 after playing ("11 is ok"). PLAN: Phase 11 ✅; §11 row ✅.
 
+## 2026-12-25 — Phase 12 (PWA and device robustness)
+
+**Done**
+- Verified the ported PWA: manifest and icons are Kort's own, the app starts offline once loaded; the "update only outside a room" rule moved into `pwa.ts` (`mayOfferUpdate`) and got a test.
+- `e2e/resilience.spec.ts` (ported from brew, for Hollywood): another version turned away; a player's and the host's tab reloading during a buy question; the host frozen during a buy question; the host reloading while a player has the meld builder open; host migration mid-game.
+- Game screen: the handover notices (with *Okej*) and the host's save error are shown during a game. **Anslutning** is in the game menu.
+- `docs/testing/DEVICE_TEST.md` for Hollywood: 4–6 phones, one on mobile data, the host put away during a buy question and during a meld, Wi-Fi drops, host migration, updates, TV.
+
+**Found on the way**
+- The handover notices were only in the lobby, so after a mid-game takeover nobody would have seen them. Fixed.
+- The meld-reload test stalled for 10 minutes in about half its runs. The game was fine: the shared UI bot (`e2e/play.ts`) called `isEnabled`/`isDisabled` with no time limit on a *Kasta* button or card that had just gone, and Playwright then waits forever. Those checks now have the bot's 3-second limit, and the config gives every action a 15-second ceiling (`actionTimeout`). Then 4 of 4 runs passed.
+- A turn-based game waits for a player whose phone is gone for good. The owner said yes to a computer stand-in, so it is built (below).
+
+**Waiting for**
+- The owner's device test (PLAN §11).
+
+### Phase 12, continued — stand-ins (owner: yes)
+- Host runtime: a person away for 2 minutes mid-game (`standInAfterMs`) can, on the host's say, be played by a computer at the normal level (`standIn` on the player record, saved and backed up); it stops when they're back, or when the host says so. Protocol: `standIn`/`canStandIn` on lobby players, a `standIn` lobby change (host only).
+- The host now treats a seated device that has sent nothing for 12 s as gone (`playerTimeoutMs`), and as back the moment it speaks. Found while writing the browser test: a tab that left without a word was never noticed, and a frozen phone with an open connection would have looked present forever.
+- UI: the host sees *… har varit borta i över 2 minuter.* with *Låt datorn spela för …*, then *Datorn spelar för … tills … är tillbaka.* with *Sluta*; seats show *datorn spelar* (phones and TV).
+- Tests: four runtime tests (limit, host-only, stop and restart, back on reconnect, a silent device, a restored host; mutation-checked), a handover test, and a browser test where Cyrillia's tab leaves, the computer plays her turn and she takes over again. `&standIn=<ms>` in the host page's link shortens the limit, test transport only.
+- Also fixed: a scripted edit to the browser test had silently not matched after the formatter rewrapped the code, so a rerun tested the old version. Edits now assert that they matched.
+

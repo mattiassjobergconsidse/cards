@@ -88,6 +88,10 @@ export interface LobbyPlayer {
   readonly host: boolean;
   /** A computer player and its level, or null for a person. */
   readonly bot: BotLevel | null;
+  /** A person who is away: a computer is playing for them until they're back (Phase 12). */
+  readonly standIn?: boolean;
+  /** A person away long enough (mid-game) that the host may let a computer stand in. */
+  readonly canStandIn?: boolean;
 }
 
 export const lobbyPlayerSchema = z
@@ -98,6 +102,8 @@ export const lobbyPlayerSchema = z
     connected: z.boolean(),
     host: z.boolean(),
     bot: botLevelSchema.nullable(),
+    standIn: z.boolean().optional(),
+    canStandIn: z.boolean().optional(),
   })
   .strict();
 
@@ -164,7 +170,12 @@ export type LobbyChange =
   /** Add a computer player (before the start; kick removes it). */
   | { readonly kind: "addBot"; readonly name: string; readonly level: BotLevel }
   /** After the game is over: back to the lobby with the same players and settings. */
-  | { readonly kind: "playAgain" };
+  | { readonly kind: "playAgain" }
+  /**
+   * Mid-game, host only: let a computer play for a person who has been away a
+   * while (on), or stop (off). It also stops by itself when they're back.
+   */
+  | { readonly kind: "standIn"; readonly player: PlayerId; readonly on: boolean };
 
 export const lobbyChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("name"), name: playerNameSchema }).strict(),
@@ -177,4 +188,5 @@ export const lobbyChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("start") }).strict(),
   z.object({ kind: z.literal("addBot"), name: playerNameSchema, level: botLevelSchema }).strict(),
   z.object({ kind: z.literal("playAgain") }).strict(),
+  z.object({ kind: z.literal("standIn"), player: playerIdSchema, on: z.boolean() }).strict(),
 ]);

@@ -1,7 +1,8 @@
 /**
  * Another player at the table (PLAN.md §7): name, cards in hand (a small
  * fan of backs and the number), whether they have laid down their contract,
- * their score, and whose turn it is.
+ * their score, whose turn it is, and whether a computer is standing in for
+ * them while they're away (Phase 12).
  */
 import type { ReactNode } from "react";
 import { StatusDot } from "../components/ui";
@@ -19,6 +20,7 @@ export function OpponentSeat({
   turn = false,
   dealer = false,
   connected = true,
+  standIn = false,
 }: {
   name: string;
   cards: number;
@@ -27,6 +29,8 @@ export function OpponentSeat({
   turn?: boolean;
   dealer?: boolean;
   connected?: boolean;
+  /** A computer is playing this seat until the person is back. */
+  standIn?: boolean;
 }): ReactNode {
   const { t } = useT();
   const shown = Math.min(cards, 5);
@@ -64,6 +68,11 @@ export function OpponentSeat({
       <span className="font-ui text-xs text-cream-300" aria-hidden>
         {t("seat.cards", { count: cards })} · {t("seat.points", { score })}
       </span>
+      {standIn ? (
+        <span className="rounded-full bg-cream-100/85 px-2 font-ui text-[11px] font-bold text-felt-950">
+          {t("seat.standIn")}
+        </span>
+      ) : null}
       {melded ? (
         <span className="melded-badge rounded-full px-2 font-ui text-[11px] font-bold">
           {t("seat.melded")}

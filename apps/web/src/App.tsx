@@ -3,7 +3,8 @@ import { useT } from "./i18n";
 import { HomePage } from "./pages/HomePage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { UpdateNotice } from "./pwa/PwaUi";
-import { type Route, useLocation } from "./router";
+import { mayOfferUpdate } from "./pwa/pwa";
+import { useLocation } from "./router";
 
 /** Hosting and joining bring the engine and the network code: loaded when opened. */
 const HostPage = lazy(() => import("./pages/HostPage").then((m) => ({ default: m.HostPage })));
@@ -22,15 +23,6 @@ const GalleryPage = lazy(() =>
   import("./pages/GalleryPage").then((m) => ({ default: m.GalleryPage })),
 );
 
-/** Pages where switching to a new version can't interrupt a game. */
-const SAFE_TO_UPDATE: ReadonlySet<Route> = new Set([
-  "home",
-  "rules",
-  "history",
-  "gallery",
-  "notFound",
-]);
-
 /** The rules in brief, loaded when opened (it brings the game data). */
 const RulesPage = lazy(() => import("./pages/RulesPage").then((m) => ({ default: m.RulesPage })));
 
@@ -44,7 +36,7 @@ export function App(): ReactNode {
 }
 
 function Updates(): ReactNode {
-  return SAFE_TO_UPDATE.has(useLocation().route) ? <UpdateNotice /> : null;
+  return mayOfferUpdate(useLocation().route) ? <UpdateNotice /> : null;
 }
 
 function Page(): ReactNode {

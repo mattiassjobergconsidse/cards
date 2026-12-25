@@ -43,9 +43,20 @@ export interface TableProps {
   /** This device hosts the game (it may start a new one at the end). */
   readonly isHost: boolean;
   readonly onPlayAgain: () => void;
+  /** Shown at the end of the in-game menu (the connection diagnostics). */
+  readonly menuExtra?: ReactNode;
+  /** The host only: let a computer play for a person who is away, or stop (Phase 12). */
+  readonly onStandIn?: (player: string, on: boolean) => void;
 }
 
-export function HollywoodTable({ snap, act, isHost, onPlayAgain }: TableProps): ReactNode {
+export function HollywoodTable({
+  snap,
+  act,
+  isHost,
+  onPlayAgain,
+  menuExtra,
+  onStandIn,
+}: TableProps): ReactNode {
   const { t } = useT();
   // biome-ignore lint/style/noNonNullAssertion: the screen is shown only with a view
   const view = snap.view!;
@@ -221,9 +232,12 @@ export function HollywoodTable({ snap, act, isHost, onPlayAgain }: TableProps): 
             turn={s.turn}
             dealer={s.dealer}
             connected={snap.lobby?.players.find((p) => p.id === s.id)?.connected ?? true}
+            standIn={snap.lobby?.players.find((p) => p.id === s.id)?.standIn === true}
           />
         ))}
       </div>
+
+      {onStandIn ? <StandIns snap={snap} onStandIn={onStandIn} /> : null}
 
       <div className="flex items-center justify-between gap-2">
         <ContractBadge
@@ -258,7 +272,9 @@ export function HollywoodTable({ snap, act, isHost, onPlayAgain }: TableProps): 
           rules={snap.lobby?.settings.houseRules ?? {}}
           round={table.round}
           onClose={() => setHelp(false)}
-        />
+        >
+          {menuExtra}
+        </HelpSheet>
       ) : null}
 
       {table.finished ? (
@@ -531,6 +547,43 @@ export function HollywoodTable({ snap, act, isHost, onPlayAgain }: TableProps): 
           </>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The host's choices for people who are away (Phase 12): after 2 minutes, let
+ * a computer play their seat; while it does, stop it. It stops by itself when
+ * they're back, and their seat and hand stay theirs.
+ */
+function StandIns({
+  snap,
+  onStandIn,
+}: {
+  snap: ClientSnapshot;
+  onStandIn: (player: string, on: boolean) => void;
+}): ReactNode {
+  const { t } = useT();
+  const away = (snap.lobby?.players ?? []).filter(
+    (p) => p.id !== snap.seat && (p.canStandIn || p.standIn),
+  );
+  if (away.length === 0) return null;
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-2" data-testid="stand-ins">
+      {away.map((p) => (
+        <Notice key={p.id} tone="warn">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span>{t(p.standIn ? "standIn.playing" : "standIn.away", { name: p.name })}</span>
+            <Button
+              variant="secondary"
+              className="min-h-10 px-3 text-base"
+              onClick={() => onStandIn(p.id, !p.standIn)}
+            >
+              {t(p.standIn ? "standIn.stop" : "standIn.start", { name: p.name })}
+            </Button>
+          </span>
+        </Notice>
+      ))}
     </div>
   );
 }

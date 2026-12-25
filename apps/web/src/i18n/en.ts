@@ -89,6 +89,7 @@ export const en: Record<StringKey, string> = {
 
   "host.restoreFailed": "This game room no longer exists on this device.",
   "host.saveFailed": "Couldn't save the game on this device: {error}",
+  "notice.ok": "OK",
   "host.tookOver": "The host disappeared, so this phone now runs the game.",
   "host.replaced": "Another phone took over as host while you were away. You play on as a player.",
 
@@ -301,6 +302,11 @@ export const en: Record<StringKey, string> = {
   "seat.label": "{name}: {count} cards, {score} points",
   "seat.cards": "{count} cards",
   "seat.points": "{score} pts",
+  "seat.standIn": "computer playing",
+  "standIn.away": "{name} has been away for over 2 minutes.",
+  "standIn.start": "Let the computer play for {name}",
+  "standIn.playing": "The computer is playing for {name} until {name} is back.",
+  "standIn.stop": "Stop",
   "seat.melded": "laid down",
   "seat.dealer": "Dealer",
   "seat.dealerShort": "D",

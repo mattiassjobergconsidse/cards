@@ -184,11 +184,14 @@ export function HelpSheet({
   rules,
   round,
   onClose,
+  children,
 }: {
   game: string;
   rules: Readonly<Record<string, Json>>;
   round: number;
   onClose: () => void;
+  /** Added after the settings (the game screen puts the connection diagnostics here). */
+  children?: ReactNode;
 }): ReactNode {
   const { t } = useT();
   const ref = useDialog<HTMLDivElement>(true, onClose);
@@ -215,6 +218,7 @@ export function HelpSheet({
         <PointsTable game={game} />
         <ChangedRules game={game} rules={rules} />
         <SettingsPanel />
+        {children}
         <section aria-labelledby="help-rules" className="flex flex-col gap-3">
           <h3 id="help-rules" className="m-0 font-display text-2xl font-normal text-cream-100">
             {t("help.rules")}

@@ -877,14 +877,16 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 ---
 
 ### Phase 12 — PWA and device robustness
-**Status:** ⬜ · **Depends on:** 7 (finish after 10)
+**Status:** 🧑 Built 2026-12-25; waiting for the owner's device test · **Depends on:** 7 (finish after 10)
 
-- [ ] Verify the ported service worker, install prompt, update flow (never mid-game) with the new app's own name and icons
-- [ ] Verify host survival paths (screen off/on, app switch, reload, Wi-Fi drop) during a claim window and during a meld
-- [ ] TURN configured; diagnostics show relayed vs direct
-- [ ] `docs/testing/DEVICE_TEST.md` adapted (4–6 phones; one on cellular; host backgrounding; host migration)
+- [x] Verify the ported service worker, install prompt, update flow (never mid-game) with the new app's own name and icons
+- [x] Verify host survival paths (screen off/on, app switch, reload, Wi-Fi drop) during a claim window and during a meld
+- [x] TURN configured; diagnostics show relayed vs direct
+- [x] `docs/testing/DEVICE_TEST.md` adapted (4–6 phones; one on cellular; host backgrounding; host migration)
+- [x] Stand-ins (owner decision 2026-12-25, §12): a computer plays the seat of a person away for 2 minutes, when the host chooses, until they're back; the host notices silent devices
 
 **Acceptance:** 🧑 the owner runs DEVICE_TEST on real phones and records the results in PROGRESS.md.
+*Checked 2026-12-25 in the browser tests: the manifest says Kort with its own icons and the app starts offline (`pwa.spec`); updates are offered only outside a room (`mayOfferUpdate`, unit-tested). `resilience.spec`: a device on another version is turned away; a player's tab and the host's tab reload during a buy question and play goes on in the same seats; the host's page frozen during a buy question (as Android does) settles it on return; the host reloads while a player has the meld builder open, the meld still lands and survives another reload; the host's tab closes for good and the successor's phone takes over mid-game, says so on the game screen, and the others reconnect; a player's tab leaves without a word, the host notices the silence, lets the computer play her seat through her turn, and hands it back when she returns. Unit tests cover the 2-minute limit, host-only, stopping, a silent-but-connected device, a restored host and a handover. A real Wi-Fi drop, TURN routes and screen-off on a real phone: the owner's device test. TURN servers come from the GitHub secrets at build time (`deploy.yml`); the route (direct or relayed) is in **Anslutning**, now also in the game menu.*
 
 ---
 
@@ -967,7 +969,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 | Phase 8 | Approve the style board (felt, card faces, back, joker) | ✅ 2026-12-24: **S · Svensk klassisk** is the default look; A, B, C selectable; index letters follow the language; four-colour suits a setting, off by default |
 | Phase 11b | Approve the polished look (before/after board) | ✅ 2026-12-25 (owner: "looks ok") |
 | Phase 11 | Sign off after a real play session | ✅ 2026-12-25 (owner: "11 is ok") |
-| Phase 12 | Run the real-device test script with 4–6 phones | ⬜ |
+| Phase 12 | Run the real-device test script with 4–6 phones (`docs/testing/DEVICE_TEST.md`, ready 2026-12-25) | ⬜ |
 | Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | 🟡 |
 | Phases 14b–14d | Rules given for Vändåtta, Hjärter and Plump (✅ 2026-12-21); answer their open questions in §9e–§9g | 🟡 |
 
@@ -983,6 +985,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 - **2026-12-25, Phase 10b:** the TV shows only what is public (melds, the discard pile, card counts, who has melded, scores, the contract, whose turn it is, the buy question and the counted hands at round end) and never a hand, even with everyone in one room (owner question, answered in chat). *Reason:* a TV in the room would otherwise show everyone's cards to everyone. The TV table is scaled up on big screens (CSS `zoom` 1.5 from 1600 px wide, 2.25 from 2400 px), so the phone components can be reused as they are. Applied.
 - **2026-12-25, Phase 11:** (1) The in-game *Regler* button became a *Meny*: the contract table (current round marked), the card points, this room's house rules, this device's settings (sound, vibration, motion, look, language) and the rules in brief; the contract badge opens it too. *Reason:* without it a player had to leave the game to turn the sound off. (2) The axe "label in name" check (WCAG 2.5.3) is skipped for card controls (`data-card-control`): the letters drawn on a card face are part of a picture, and the spoken name already names the card in full ("hjärter tre"); every other check runs on them. (3) Vibration: your turn, a buy question for you, a round's end, the game's end. Applied.
 - **2026-12-25, Phase 11b:** the polish is a shared material (`art/material.tsx`) laid over every look's cards, plus richer S-look figures and engraved backs, all behind the same art-pack API; the shared gradients and patterns, and each look's back, are put into the page once and referred to by id (each reference names a flat fallback colour, so a card drawn without them still looks right). Held cards keep a fairly tight shadow, as every card in the hand is its own layer. Raster art was not needed. Applied.
+- **2026-12-25, Phase 12:** (1) The host-handover notices ("this phone now holds the game", "another phone took over") and a failed save are shown on the game screen too, not only in the lobby — a handover nearly always happens mid-game. (2) **Anslutning** (diagnostics) is in the in-game menu as well. Applied. (3) **Stand-ins (owner: yes, 2026-12-25):** in a turn-based game a player whose phone is gone for good would stall the game on their turn. After a person has been away for 2 minutes mid-game, the host gets *Låt datorn spela för …*; a computer (normal level) then plays that seat until the person is back, when it stops by itself (their seat and hand stay theirs); the host can also stop it. The seat shows *datorn spelar* on every screen and the TV. It is saved with the game and survives a host reload and a handover. (4) **The host now notices a silent player:** a seated device that sends nothing for 12 s (players ping every 3 s) counts as gone, and is back the moment it speaks again; before, the host relied on the connection reporting a leave, which a frozen phone with an open connection never does. Applied.
 
 - **2026-12-24, Phase 9:** laying off is tap-based (select a card, tap a highlighted meld; a chooser appears when the card fits both ends or can swap a joker) instead of dragging a card onto a meld. *Reason:* the hand already uses drag for reordering, and on a phone a drag from the fan up to a small meld is easy to miss; tapping works the same with a keyboard and a screen reader. Dragging onto melds can come with Phase 11b's motion work if wanted.
 

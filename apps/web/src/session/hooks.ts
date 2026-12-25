@@ -1,6 +1,7 @@
 /** React glue for the session: client snapshots, wake lock and the leave warning. */
 import type { ClientRuntime, ClientSnapshot } from "@cards/net";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import type { Session } from "./session";
 
 export function useClientSnapshot(client: ClientRuntime): ClientSnapshot {
   return useSyncExternalStore(
@@ -73,5 +74,15 @@ export function useInGame(client: ClientRuntime | null): boolean {
     (l) => client?.subscribe(l) ?? (() => {}),
     () => !!client?.snapshot.lobby?.started && !!client.snapshot.view,
     () => false,
+  );
+}
+
+/** The host's latest failure to save the game on this device, or null (host sessions only). */
+export function useHostSaveError(session: Session): string | null {
+  const host = session.kind === "host" ? session.host : null;
+  return useSyncExternalStore(
+    (l) => host?.subscribe(l) ?? (() => {}),
+    () => host?.status.saveError ?? null,
+    () => null,
   );
 }

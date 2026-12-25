@@ -135,7 +135,7 @@ Also, by design (code review, not a script):
 - **Modal sheets** use `components/useDialog.ts` (focus in, Escape closes, focus back) with `role="dialog"`, `aria-modal` and a labelled heading.
 - **Moving cards:** position with `transform` only (never `left`/`top`), so a drag repaints nothing; `e2e/perf.spec.ts` guards an 18-card hand next to a full table.
 - **Card art stays cheap:** no transform per repeated shape (draw engravings as one path), shared fills from `art/material.tsx` with a fallback colour, shadows as box-shadows (never filters). Compare a change's speed by running the old and new builds alternately; this machine's timings drift.
-- **Computer players run on the host** and are lobby seats, never engine state.
+- **Computer players run on the host** and are lobby seats, never engine state; so do stand-ins for absent people (`standIn` on the player record).
 - **Host migration:** anything new in the host snapshot must survive backup/adopt; never send a token in clear to another player.
 
 ## 8. How to add a game module (from Phase 4 on)

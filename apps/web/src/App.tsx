@@ -1,5 +1,5 @@
 import { lazy, type ReactNode, Suspense } from "react";
-import { type StringKey, useT } from "./i18n";
+import { useT } from "./i18n";
 import { HomePage } from "./pages/HomePage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { UpdateNotice } from "./pwa/PwaUi";
@@ -31,8 +31,8 @@ const SAFE_TO_UPDATE: ReadonlySet<Route> = new Set([
   "notFound",
 ]);
 
-/** Pages that arrive with later phases (the rules screen, Phase 11); anything else is not found. */
-const LATER: ReadonlySet<Route> = new Set(["rules"]);
+/** The rules in brief, loaded when opened (it brings the game data). */
+const RulesPage = lazy(() => import("./pages/RulesPage").then((m) => ({ default: m.RulesPage })));
 
 export function App(): ReactNode {
   return (
@@ -83,14 +83,13 @@ function Page(): ReactNode {
           <GalleryPage />
         </Suspense>
       );
-    default: {
-      const page = LATER.has(route) ? route : "notFound";
+    case "rules":
       return (
-        <PlaceholderPage
-          title={t(`soon.${page}.title` as StringKey)}
-          note={t(`soon.${page}.note` as StringKey)}
-        />
+        <Suspense fallback={null}>
+          <RulesPage />
+        </Suspense>
       );
-    }
+    default:
+      return <PlaceholderPage title={t("soon.notFound.title")} note={t("soon.notFound.note")} />;
   }
 }

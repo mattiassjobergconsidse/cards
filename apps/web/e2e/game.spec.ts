@@ -5,6 +5,7 @@
  * discard. Layout checks on a small phone and a tablet.
  */
 import { expect, type Page, test } from "@playwright/test";
+import { scan } from "./axe";
 import { endRoundOnEmptyStock, playUntil, start, visible } from "./play";
 
 test("@long four players play a whole Hollywood round through the UI", async ({ context }) => {
@@ -22,6 +23,7 @@ test("@long four players play a whole Hollywood round through the UI", async ({ 
   const summary = second.getByTestId("round-end");
   await expect(summary).toContainText("Omgång 1 är slut");
   await expect(summary).toContainText("Nästa: Omgång 2 av 6 · en triss och en stege om fyra");
+  await scan(second, "round summary");
   await summary.getByRole("button", { name: "Till nästa omgång" }).click();
   await expect(summary).toBeHidden();
   await second.getByRole("button", { name: "Poäng" }).click();

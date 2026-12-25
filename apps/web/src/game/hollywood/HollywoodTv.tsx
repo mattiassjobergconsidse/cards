@@ -111,7 +111,7 @@ export function HollywoodTv({ snap }: { snap: ClientSnapshot }): ReactNode {
 
         <section
           aria-label={t("tv.melds")}
-          className="flex min-h-0 flex-col gap-3 overflow-y-auto"
+          className="flex min-h-0 flex-wrap content-start gap-x-8 gap-y-4 overflow-y-auto"
           data-testid="tv-melds"
         >
           {owners.length === 0 ? (
@@ -145,7 +145,10 @@ export function HollywoodTv({ snap }: { snap: ClientSnapshot }): ReactNode {
         </div>
       </main>
 
-      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto" aria-label={t("tv.players")}>
+      <aside
+        className="flex min-h-0 flex-col gap-3 overflow-y-auto [&>*]:shrink-0"
+        aria-label={t("tv.players")}
+      >
         <div className="grid grid-cols-2 gap-2" data-testid="tv-players">
           {table.seats.map((s) => (
             <OpponentSeat

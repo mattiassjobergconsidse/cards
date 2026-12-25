@@ -1,0 +1,190 @@
+/**
+ * The rules in brief (PLAN.md Phase 11; ported from brew), in our own words
+ * from docs/rules/<game>/RULES_SPEC.md — never a published rulebook's text.
+ * Each section is a title and a few short points. The contract table and the
+ * card points are built from the game's data (`Help.tsx`), so they can't drift
+ * from the code; these texts describe the standard rules, and the in-game
+ * help lists the house rules a room has changed.
+ */
+import type { Language } from "../i18n";
+
+export interface RuleSection {
+  /** Stable ID (for links and tests). */
+  readonly id: string;
+  readonly title: string;
+  readonly points: readonly string[];
+}
+
+const HOLLYWOOD_SV: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "Målet",
+    points: [
+      "Sex omgångar, var och en med ett kontrakt: de kombinationer du måste lägga ut innan du får göra något annat på bordet.",
+      "Kort som är kvar på handen när omgången tar slut ger straffpoäng. Lägst summa efter sex omgångar vinner.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Kort och giv",
+    points: [
+      "4–6 spelare. Två kortlekar blandas ihop med lika många jokrar som spelare.",
+      "Alla får tio kort. Resten blir draghögen, och dess översta kort vänds upp och börjar slänghögen.",
+      "Given går vidare åt vänster varje omgång, och spelaren till vänster om given börjar.",
+    ],
+  },
+  {
+    id: "melds",
+    title: "Kombinationer",
+    points: [
+      "En triss är minst tre kort av samma valör. Med två lekar får samma kort finnas två gånger i en triss.",
+      "En stege är kort i följd i samma färg, minst så många som kontraktet säger. Esset får ligga under tvåan eller över kungen, men stegen går inte runt hörnet (K-E-2).",
+    ],
+  },
+  {
+    id: "turn",
+    title: "Din tur",
+    points: [
+      "Ta ett kort: det översta i slänghögen eller det översta i draghögen.",
+      "Lägg ut kontraktet om du har det, och lägg sedan till kort på kombinationer som redan ligger på bordet.",
+      "Avsluta med att slänga ett kort. Kortet du just tog från slänghögen får du inte slänga direkt igen, om det inte är ditt enda kort.",
+    ],
+  },
+  {
+    id: "buy",
+    title: "Köpa",
+    points: [
+      "När någon drar från draghögen får de andra köpa det uppvända kortet i slänghögen. Köparen får då också nästa kort i draghögen, som straff.",
+      "Vill flera köpa går kortet till den som sitter närmast efter spelaren som drog.",
+      "Den som slängde kortet får inte köpa tillbaka det. Kan draghögen inte ge något straffkort blir det inget köp.",
+      "I appen har ni några sekunder på er att svara. Den som inte svarar passar.",
+    ],
+  },
+  {
+    id: "layDown",
+    title: "Lägga ut och lägga till",
+    points: [
+      "Kontraktet läggs ut en gång per omgång, på din tur: en kombination för varje del, och de får vara längre än minimum.",
+      "När du har lagt ut får du lägga till kort på alla kombinationer på bordet, dina och andras. Nya egna kombinationer får du inte lägga.",
+    ],
+  },
+  {
+    id: "jokers",
+    title: "Jokrar",
+    points: [
+      "En joker kan stå för vilket kort som helst. Den som lägger den bestämmer vad den betyder, och sedan gäller det.",
+      "Högst en joker i en triss, aldrig två jokrar bredvid varandra i en stege, och minst två riktiga kort i varje kombination.",
+      "En joker som ligger på bordet kan inte tas tillbaka.",
+    ],
+  },
+  {
+    id: "out",
+    title: "Gå ut",
+    points: [
+      "Omgången tar slut så fort någon blir av med sitt sista kort, genom att lägga ut, lägga till eller slänga. Den spelaren får 0 poäng.",
+      "I sista omgången måste hela handen läggas ut i kontraktet på en gång: du drar, lägger ut allt och går ut utan att slänga.",
+      "Tar draghögen slut blandas slänghögen (utom översta kortet) till en ny, högst tre gånger per omgång. Går det inte längre tar omgången slut utan att någon gått ut.",
+    ],
+  },
+  {
+    id: "score",
+    title: "Poäng",
+    points: [
+      "Alla andra räknar korten på handen som straffpoäng enligt tabellen. Kort på bordet räknas inte.",
+      "Efter sex omgångar vinner den som har lägst summa. Lika summa delar placering.",
+    ],
+  },
+];
+
+const HOLLYWOOD_EN: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "The goal",
+    points: [
+      "Six rounds, each with a contract: the melds you must lay down before you may do anything else on the table.",
+      "Cards left in your hand when a round ends are penalty points. The lowest total after six rounds wins.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Cards and deal",
+    points: [
+      "4–6 players. Two packs are shuffled together with as many jokers as there are players.",
+      "Everyone gets ten cards. The rest is the stock, and its top card is turned up to start the discard pile.",
+      "The deal moves to the left each round, and the player to the dealer's left starts.",
+    ],
+  },
+  {
+    id: "melds",
+    title: "Melds",
+    points: [
+      "A set is at least three cards of the same rank. With two packs, the same card may appear twice in a set.",
+      "A run is cards in sequence in one suit, at least as many as the contract says. The ace may sit below the 2 or above the king, but a run doesn't turn the corner (K-A-2).",
+    ],
+  },
+  {
+    id: "turn",
+    title: "Your turn",
+    points: [
+      "Take one card: the top of the discard pile or the top of the stock.",
+      "Lay down your contract if you hold it, then add cards to melds already on the table.",
+      "End by discarding one card. You may not throw away the card you just took from the discard pile, unless it is your only card.",
+    ],
+  },
+  {
+    id: "buy",
+    title: "Buying",
+    points: [
+      "When someone draws from the stock, the others may buy the face-up discard. The buyer also gets the next stock card, as a penalty.",
+      "If several want it, it goes to the one sitting nearest after the player who drew.",
+      "Whoever discarded the card can't buy it back. If the stock can't give a penalty card, there is no buy.",
+      "In the app you have a few seconds to answer. Anyone who doesn't answer passes.",
+    ],
+  },
+  {
+    id: "layDown",
+    title: "Laying down and adding",
+    points: [
+      "The contract is laid down once per round, on your turn: one meld for each part, and they may be longer than the minimum.",
+      "Once you have laid down, you may add cards to every meld on the table, yours and other players'. You may not lay down new melds of your own.",
+    ],
+  },
+  {
+    id: "jokers",
+    title: "Jokers",
+    points: [
+      "A joker can stand for any card. Whoever lays it decides what it means, and that holds from then on.",
+      "At most one joker in a set, never two jokers next to each other in a run, and at least two real cards in every meld.",
+      "A joker on the table can't be taken back.",
+    ],
+  },
+  {
+    id: "out",
+    title: "Going out",
+    points: [
+      "The round ends as soon as someone plays their last card, by laying down, adding or discarding. That player scores 0.",
+      "In the last round the whole hand must go down in the contract at once: you draw, lay down everything and go out without discarding.",
+      "If the stock runs out, the discard pile (but its top card) is shuffled into a new one, at most three times per round. When that isn't possible, the round ends with nobody out.",
+    ],
+  },
+  {
+    id: "score",
+    title: "Scoring",
+    points: [
+      "Everyone else counts the cards in their hand as penalty points from the table. Cards on the table don't count.",
+      "After six rounds the lowest total wins. Equal totals share a place.",
+    ],
+  },
+];
+
+const REFS: Readonly<Record<string, Readonly<Record<Language, readonly RuleSection[]>>>> = {
+  hollywood: { sv: HOLLYWOOD_SV, en: HOLLYWOOD_EN },
+};
+
+/** The rules in brief for `game` in `lang`; empty for a game without one yet. */
+export function quickRef(game: string, lang: Language): readonly RuleSection[] {
+  return REFS[game]?.[lang] ?? [];
+}
+
+/** Games that have a quick reference. */
+export const GAMES_WITH_RULES: readonly string[] = Object.keys(REFS);

@@ -39,12 +39,31 @@ export function ContractBadge({
   round,
   rounds,
   contract,
+  onOpen,
 }: {
   round: number;
   rounds: number;
   contract: Contract;
+  /** Makes the badge a button (in a game: open the contract table and the rules). */
+  onOpen?: () => void;
 }): ReactNode {
   const { t } = useT();
+  if (onOpen)
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        className="contract-badge m-0 inline-flex min-h-10 cursor-pointer flex-wrap items-baseline gap-x-2 rounded-full border-0 px-4 py-1 text-left font-ui text-sm"
+        data-testid="contract"
+      >
+        <span className="font-bold">{t("contract.round", { round, rounds })}</span>
+        <span>{contractText(t, contract)}</span>
+        <span aria-hidden className="font-bold">
+          ⓘ
+        </span>
+        <span className="sr-only">{t("help.contractMore")}</span>
+      </button>
+    );
   return (
     <p
       className="contract-badge m-0 inline-flex flex-wrap items-baseline gap-x-2 rounded-full px-4 py-1 font-ui text-sm"

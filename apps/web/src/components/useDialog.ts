@@ -1,6 +1,6 @@
 /**
  * Keyboard behaviour for a modal sheet: focus moves into it when it opens,
- * Escape closes it, and focus returns to where it was (PLAN.md Phase 12).
+ * Escape closes it, and focus returns to where it was (PLAN.md Phase 11; ported from brew).
  */
 import { type RefObject, useEffect, useRef } from "react";
 

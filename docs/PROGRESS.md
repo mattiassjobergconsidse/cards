@@ -271,3 +271,22 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 **Deviations / notes**
 - The TV never shows hands (PLAN §12).
 
+## 2026-12-25 — Phase 11 (polish: rules, menu, haptics, accessibility, performance)
+
+**Done**
+- Rules in brief (`rules/quickRef.ts`, sv + en, our own words from RULES_SPEC) on `#/rules`, with the contract table and the card points built from the game's data (`help/Help.tsx`). The last placeholder page is gone.
+- In the game, *Meny* (and a tap on the contract badge) opens a modal sheet: the contracts with the current round marked, the points, the house rules this room changed, this device's settings and the rules in brief. Focus moves into it; Escape or *Stäng* closes it and focus goes back (`components/useDialog.ts`, brew's).
+- Vibration (with the setting on) on your turn, a buy question for you, a round's end and the game's end.
+- Keyboard play: the hand is one tab stop (roving tabindex); arrows, Home and End move between cards, Space/Enter chooses, Alt+arrows reorder. Dimmed cards stay reachable (`aria-disabled`).
+- Screen readers: the card drawings inside buttons and melds are hidden, so each control is read once by its name; the card buttons in a prompt got names; the contract badge reads as a button with what it opens.
+- axe-core scans (`e2e/a11y.spec.ts`, brew's `axe.ts`) on every screen, also the round summary and end screen inside the round and whole-game tests.
+- Performance: hand cards move by transform only, each on its own layer; a dragged card follows the pointer without a React render; `Card` is memoised. The gallery hand has 18 cards; `e2e/perf.spec.ts` drags one with the CPU slowed 4×. Lighthouse figures in PLAN.
+
+**Found and fixed on the way**
+- Taps in an 18-card fan: the first card is tilted so far that the corner of its box is empty felt. The browser tests now find a point that really lands on a card (`visiblePoint`).
+- Phase 10b's TV: the meld groups were meant to sit side by side but were still stacked (an edit had not applied), and its side column lacked the `[&>*]:shrink-0` that AGENTS asks of scrolling columns. Both fixed; the new menu sheet follows the rule too.
+- A profile of the drag first blamed the app, but the time went to Playwright's own page walking for each mouse step; the perf test sends raw input events instead.
+
+**Waiting for**
+- The owner's sign-off after a real play session (PLAN §11).
+

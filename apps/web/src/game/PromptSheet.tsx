@@ -7,6 +7,7 @@ import { asFace } from "@cards/cardlib";
 import type { Json, Prompt, PromptAnswer, ZoneView } from "@cards/engine";
 import { type ReactNode, useState } from "react";
 import { Card } from "../cards/Card";
+import { cardName } from "../cards/names";
 import { Button } from "../components/ui";
 import { useT } from "../i18n";
 
@@ -72,13 +73,18 @@ export function PromptSheet({
             const on = picked.includes(id);
             return (
               <button
+                data-card-control
                 key={id}
                 type="button"
                 aria-pressed={on}
+                aria-label={(() => {
+                  const face = faceOf(id);
+                  return face ? cardName(t, face) : t("card.back");
+                })()}
                 className="border-0 bg-transparent p-0"
                 onClick={() => setPicked((p) => (on ? p.filter((x) => x !== id) : [...p, id]))}
               >
-                <Card face={faceOf(id)} size={48} selected={on} />
+                <Card face={faceOf(id)} size={48} selected={on} decorative />
               </button>
             );
           })}

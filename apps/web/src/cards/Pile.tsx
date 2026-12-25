@@ -68,6 +68,7 @@ export function Pile({
     <div className="flex flex-col items-center gap-1" data-testid={`pile-${kind}`}>
       {onTake ? (
         <button
+          data-card-control
           type="button"
           onClick={onTake}
           aria-label={t("pile.take", { pile: name })}

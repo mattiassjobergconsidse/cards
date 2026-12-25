@@ -56,6 +56,25 @@ export function slotAtX(x: number, count: number, spacing: number): number {
   return Math.max(0, Math.min(count - 1, Math.round(x / spacing)));
 }
 
+/** Where an arrow, Home or End key moves the focus in a hand of `count` cards, or null. */
+export function keyTarget(key: string, index: number, count: number): number | null {
+  if (count === 0) return null;
+  switch (key) {
+    case "ArrowLeft":
+    case "ArrowUp":
+      return Math.max(0, index - 1);
+    case "ArrowRight":
+    case "ArrowDown":
+      return Math.min(count - 1, index + 1);
+    case "Home":
+      return 0;
+    case "End":
+      return count - 1;
+    default:
+      return null;
+  }
+}
+
 export function Hand({
   cards,
   selected = new Set<string>(),
@@ -83,6 +102,10 @@ export function Hand({
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(360);
   const [drag, setDrag] = useState<{ id: string; startX: number; dx: number } | null>(null);
+  // Keyboard: the hand is one tab stop; arrows move between its cards (roving tabindex).
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const items = useRef(new Map<string, HTMLLIElement>());
 
   useEffect(() => {
     const el = box.current;
@@ -103,29 +126,63 @@ export function Hand({
   const to = drag ? slotAtX(from * spacing + drag.dx, cards.length, spacing) : -1;
   const shown = drag && from !== to ? moved(cards, from, to) : cards;
   const lift = Math.round(cardWidth * 0.22);
+  const mid = (cards.length - 1) / 2;
+  const slotOf = (id: string) => shown.findIndex((c) => c.id === id);
+  const tiltOf = (id: string) => (slotOf(id) - mid) * step;
+  const liftOf = (id: string) => {
+    const i = slotOf(id);
+    const sag = fan ? Math.abs(i - mid) ** 1.6 * 0.9 : 0;
+    return lift + sag - (selected.has(id) ? lift : 0);
+  };
+  const placed = (x: number, y: number, tilt: number) =>
+    `translate(${x}px, ${y}px) rotate(${tilt}deg)`;
 
   const down = (id: string) => (e: PointerEvent) => {
     if (!onReorder) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     setDrag({ id, startX: e.clientX, dx: 0 });
   };
+  // While dragging, the card follows the pointer without a React render: its transform
+  // is set directly, and the hand re-renders only when the card enters another slot.
   const move = (e: PointerEvent) => {
-    if (drag) setDrag({ ...drag, dx: e.clientX - drag.startX });
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    const li = items.current.get(drag.id);
+    if (li) li.style.transform = placed(from * spacing + dx, liftOf(drag.id), tiltOf(drag.id));
+    if (
+      slotAtX(from * spacing + dx, cards.length, spacing) !== to ||
+      Math.abs(dx) > 6 !== Math.abs(drag.dx) > 6
+    )
+      setDrag({ ...drag, dx });
+    else drag.dx = dx;
+  };
+  const choose = (id: string) => {
+    if (!dimmed.has(id)) onToggle?.(id);
   };
   const up = (id: string) => () => {
     if (drag && Math.abs(drag.dx) > 6) {
       if (from !== to) onReorder?.(moved(ids, from, to));
-    } else onToggle?.(id);
+    } else choose(id);
     setDrag(null);
   };
+  const tabStop = focusId && ids.includes(focusId) ? focusId : ids[0];
   const key = (id: string) => (e: KeyboardEvent) => {
-    if (!e.altKey || !onReorder) return;
     const i = ids.indexOf(id);
-    const j = e.key === "ArrowLeft" ? i - 1 : e.key === "ArrowRight" ? i + 1 : i;
-    if (j !== i && j >= 0 && j < ids.length) {
-      e.preventDefault();
-      onReorder(moved(ids, i, j));
+    if (e.altKey) {
+      if (!onReorder) return;
+      const j = e.key === "ArrowLeft" ? i - 1 : e.key === "ArrowRight" ? i + 1 : i;
+      if (j !== i && j >= 0 && j < ids.length) {
+        e.preventDefault();
+        onReorder(moved(ids, i, j));
+      }
+      return;
     }
+    const j = keyTarget(e.key, i, ids.length);
+    if (j === null) return;
+    e.preventDefault();
+    const next = ids[j] as string;
+    setFocusId(next);
+    buttons.current.get(next)?.focus();
   };
 
   return (
@@ -139,40 +196,61 @@ export function Hand({
           // The list keeps its order while dragging (moving a DOM node would drop the
           // pointer capture); only the positions follow the new order.
           const i = shown.indexOf(c);
-          const mid = (cards.length - 1) / 2;
-          const tilt = (i - mid) * step;
-          const sag = fan ? Math.abs(i - mid) ** 1.6 * 0.9 : 0;
           const isSel = selected.has(c.id);
           const dragging = drag?.id === c.id;
           return (
             <li
               key={c.id}
-              className={`absolute top-0 transition-transform duration-150 ${fresh?.has(c.id) ? "card-arrive" : ""}`}
+              ref={(el) => {
+                if (el) items.current.set(c.id, el);
+                else items.current.delete(c.id);
+              }}
+              className={`absolute top-0 left-0 transition-transform duration-150 ${fresh?.has(c.id) ? "card-arrive" : ""}`}
               style={{
-                left: dragging ? from * spacing + (drag?.dx ?? 0) : i * spacing,
-                transform: `translateY(${lift + sag - (isSel ? lift : 0)}px) rotate(${tilt}deg)`,
+                // Only transforms move the cards: each card is its own compositor layer, so a
+                // drag repaints nothing (the shadows are filters; PLAN.md Phase 11, 18-card fan).
+                transform: placed(
+                  dragging ? from * spacing + (drag?.dx ?? 0) : i * spacing,
+                  liftOf(c.id),
+                  tiltOf(c.id),
+                ),
+                willChange: "transform",
                 transformOrigin: "50% 120%",
                 zIndex: dragging ? 100 : i,
                 transition: dragging ? "none" : undefined,
               }}
             >
               <button
+                data-card-control
                 type="button"
+                ref={(el) => {
+                  if (el) buttons.current.set(c.id, el);
+                  else buttons.current.delete(c.id);
+                }}
+                tabIndex={c.id === tabStop ? 0 : -1}
+                onFocus={() => setFocusId(c.id)}
                 aria-pressed={isSel}
                 aria-label={cardName(t, c.face)}
-                disabled={dimmed.has(c.id)}
+                // Dimmed cards stay focusable (arrows reach every card) but can't be chosen.
+                aria-disabled={dimmed.has(c.id) || undefined}
                 onPointerDown={down(c.id)}
                 onPointerMove={move}
                 onPointerUp={up(c.id)}
                 onPointerCancel={() => setDrag(null)}
                 onClick={(e) => {
                   // Pointer users are handled on pointer-up; this is for keyboards.
-                  if (e.detail === 0) onToggle?.(c.id);
+                  if (e.detail === 0) choose(c.id);
                 }}
                 onKeyDown={key(c.id)}
-                className="block cursor-pointer touch-none rounded-[10%] border-0 bg-transparent p-0 disabled:cursor-default"
+                className="block cursor-pointer touch-none rounded-[10%] border-0 bg-transparent p-0 aria-disabled:cursor-default"
               >
-                <Card face={c.face} size={cardWidth} selected={isSel} dimmed={dimmed.has(c.id)} />
+                <Card
+                  face={c.face}
+                  size={cardWidth}
+                  selected={isSel}
+                  dimmed={dimmed.has(c.id)}
+                  decorative
+                />
               </button>
             </li>
           );

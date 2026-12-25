@@ -38,6 +38,14 @@ const START_HAND: HandCard[] = [
   f("D", 12),
   f("S", 13),
   JOKER,
+  // A long hand (after buys): the fan must stay smooth with 18 cards (PLAN.md Phase 11).
+  f("S", 2),
+  f("H", 8),
+  f("D", 1),
+  f("C", 6),
+  f("S", 11),
+  f("H", 12),
+  f("D", 9),
 ].map((face, i) => ({ id: `h${i}`, face }));
 
 const VISIONS = ["none", "greyscale", "protanopia", "deuteranopia", "tritanopia"] as const;

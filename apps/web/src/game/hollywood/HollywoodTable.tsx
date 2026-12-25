@@ -15,6 +15,7 @@ import { OpponentSeat } from "../../cards/OpponentSeat";
 import { Pile } from "../../cards/Pile";
 import { ScoreSheet } from "../../cards/ScoreSheet";
 import { Button, Notice } from "../../components/ui";
+import { HelpSheet } from "../../help/Help";
 import { useT } from "../../i18n";
 import { vibrate } from "../../settings/settings";
 import { playSound } from "../../sound/sounds";
@@ -62,6 +63,22 @@ export function HollywoodTable({ snap, act, isHost, onPlayAgain }: TableProps): 
   // The last round's summary shows once when it ends (not again after a reload).
   const last = lastRoundOf(view);
   const [seenRound, setSeenRound] = useState(() => last?.round ?? 0);
+  const [help, setHelp] = useState(false);
+
+  // Vibration (with the *Vibration* setting): a buy question for me, a round's end, the game's end.
+  const askedMe = table.buy?.canAnswer === true;
+  useEffect(() => {
+    if (askedMe) vibrate([20, 40, 20]);
+  }, [askedMe]);
+  const lastScored = last?.round ?? 0;
+  const firstScored = useRef(lastScored);
+  useEffect(() => {
+    if (lastScored > firstScored.current) vibrate(60);
+  }, [lastScored]);
+  const finished = table.finished;
+  useEffect(() => {
+    if (finished) vibrate([60, 80, 60]);
+  }, [finished]);
 
   // Cards that just arrived in the hand slide in; the rest stay put.
   const handIds = table.hand.map((c) => c.id);
@@ -209,16 +226,40 @@ export function HollywoodTable({ snap, act, isHost, onPlayAgain }: TableProps): 
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <ContractBadge round={table.round} rounds={table.rounds} contract={table.contract} />
-        <Button
-          variant="quiet"
-          className="min-h-10 px-2 text-base"
-          onClick={() => setScores((x) => !x)}
-          aria-expanded={scores}
-        >
-          {t("game.scores")}
-        </Button>
+        <ContractBadge
+          round={table.round}
+          rounds={table.rounds}
+          contract={table.contract}
+          onOpen={() => setHelp(true)}
+        />
+        <div className="flex shrink-0 gap-1">
+          <Button
+            variant="quiet"
+            className="min-h-10 px-2 text-base"
+            onClick={() => setHelp(true)}
+            aria-haspopup="dialog"
+          >
+            {t("help.open")}
+          </Button>
+          <Button
+            variant="quiet"
+            className="min-h-10 px-2 text-base"
+            onClick={() => setScores((x) => !x)}
+            aria-expanded={scores}
+          >
+            {t("game.scores")}
+          </Button>
+        </div>
       </div>
+
+      {help ? (
+        <HelpSheet
+          game={view.game}
+          rules={snap.lobby?.settings.houseRules ?? {}}
+          round={table.round}
+          onClose={() => setHelp(false)}
+        />
+      ) : null}
 
       {table.finished ? (
         <EndScreen view={view} me={me} names={name} isHost={isHost} onPlayAgain={onPlayAgain} />

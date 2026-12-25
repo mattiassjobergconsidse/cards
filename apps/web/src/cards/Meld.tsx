@@ -55,9 +55,12 @@ export function Meld({
           className="flex flex-col items-center"
           style={{ marginLeft: i ? -size * 0.48 : 0, zIndex: i }}
         >
-          <Card face={c.face} size={size} dimmed={dimmed} />
+          <Card face={c.face} size={size} dimmed={dimmed} decorative />
           {c.standsFor ? (
-            <span className="joker-tag mt-0.5 rounded px-1 font-ui text-[11px] leading-tight font-bold">
+            <span
+              aria-hidden
+              className="joker-tag mt-0.5 rounded px-1 font-ui text-[11px] leading-tight font-bold"
+            >
               = {jokerMeaning(c, lang as Letters)}
             </span>
           ) : null}
@@ -67,6 +70,7 @@ export function Meld({
   );
   return onDrop ? (
     <button
+      data-card-control
       type="button"
       aria-label={t("meld.layOff", { meld: label })}
       onClick={onDrop}

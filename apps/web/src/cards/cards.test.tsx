@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage, translate } from "../i18n";
 import { ContractBadge, contractText } from "./ContractBadge";
-import { fanOverhang, fanStep, Hand, handSpacing, slotAtX } from "./Hand";
+import { fanOverhang, fanStep, Hand, handSpacing, keyTarget, slotAtX } from "./Hand";
 import { Meld } from "./Meld";
 import { OpponentSeat } from "./OpponentSeat";
 import { Pile } from "./Pile";
@@ -83,8 +83,23 @@ describe("hand", () => {
       />,
     );
     expect(html).toContain('aria-label="Din hand, 2 kort"');
-    expect(html).toMatch(/aria-pressed="true" aria-label="hjärter sju"/);
-    expect(html).toMatch(/aria-pressed="false" aria-label="spader ess" disabled=""/);
+    // One tab stop: the first card; a dimmed card is still reachable but marked.
+    expect(html).toMatch(/tabindex="0" aria-pressed="true" aria-label="hjärter sju"/);
+    expect(html).toMatch(
+      /tabindex="-1" aria-pressed="false" aria-label="spader ess" aria-disabled="true"/,
+    );
+  });
+
+  it("arrows, Home and End move along the hand and stop at its ends", () => {
+    expect(keyTarget("ArrowRight", 0, 5)).toBe(1);
+    expect(keyTarget("ArrowRight", 4, 5)).toBe(4);
+    expect(keyTarget("ArrowLeft", 0, 5)).toBe(0);
+    expect(keyTarget("ArrowUp", 3, 5)).toBe(2);
+    expect(keyTarget("ArrowDown", 3, 5)).toBe(4);
+    expect(keyTarget("Home", 3, 5)).toBe(0);
+    expect(keyTarget("End", 1, 5)).toBe(4);
+    expect(keyTarget(" ", 1, 5)).toBeNull();
+    expect(keyTarget("ArrowRight", 0, 0)).toBeNull();
   });
 });
 

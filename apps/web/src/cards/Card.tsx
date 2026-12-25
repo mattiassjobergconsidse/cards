@@ -26,6 +26,8 @@ export interface CardProps {
   readonly className?: string;
   /** Overrides the spoken name (e.g. a joker that stands for a card). */
   readonly label?: string;
+  /** Hidden from screen readers: the button or group around it carries the name. */
+  readonly decorative?: boolean;
 }
 
 /** Height for a card `width` pixels wide. */
@@ -37,7 +39,7 @@ const Drawing = memo(function Drawing({ markup }: { markup: string }): ReactNode
   return <g dangerouslySetInnerHTML={{ __html: markup }} />;
 });
 
-export function Card({
+export const Card = memo(function Card({
   face,
   size = 64,
   selected = false,
@@ -45,6 +47,7 @@ export function Card({
   faceDown = false,
   className = "",
   label,
+  decorative = false,
 }: CardProps): ReactNode {
   const art = useArt();
   const { lang, t } = useT();
@@ -55,8 +58,9 @@ export function Card({
   const name = label ?? (hidden ? t("card.back") : cardName(t, face));
   return (
     <svg
-      role="img"
-      aria-label={name}
+      role={decorative ? "presentation" : "img"}
+      aria-label={decorative ? undefined : name}
+      aria-hidden={decorative || undefined}
       viewBox={`0 0 ${CARD_W} ${CARD_H}`}
       width={size}
       height={cardHeight(size)}
@@ -67,6 +71,6 @@ export function Card({
       <Drawing markup={markup} />
     </svg>
   );
-}
+});
 
 export type { Translate };

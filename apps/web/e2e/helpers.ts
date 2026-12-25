@@ -4,7 +4,7 @@
  * BroadcastChannel (`net=tabs`), which only reaches tabs of the same browser
  * profile, so each "device" is its own tab with its own player token.
  */
-import { type BrowserContext, expect, type Page } from "@playwright/test";
+import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 
 export const NAMES = ["Ada", "Bo", "Cyrillia", "Di", "Eva", "Fred"] as const;
 
@@ -45,4 +45,25 @@ export async function fullRoom(context: BrowserContext, players = 4): Promise<Pa
   for (let i = 1; i < players; i++) pages.push(await join(context, link, NAMES[i] as string));
   await expect(host.getByRole("heading", { name: `Spelare (${players} av 6)` })).toBeVisible();
   return pages;
+}
+
+/**
+ * A point (page coordinates) where a tap really lands on this element: in a
+ * fanned hand the cards are tilted and overlap, so most of a card's bounding
+ * box is its neighbours or empty felt.
+ */
+export async function visiblePoint(el: Locator): Promise<{ x: number; y: number }> {
+  const point = await el.evaluate((target) => {
+    const box = target.getBoundingClientRect();
+    for (let fy = 0.5; fy < 1; fy += 0.1)
+      for (let fx = 0.05; fx < 1; fx += 0.05) {
+        const x = box.left + box.width * fx;
+        const y = box.top + box.height * fy;
+        const hit = target.ownerDocument.elementFromPoint(x, y);
+        if (hit && target.contains(hit)) return { x, y };
+      }
+    return null;
+  });
+  if (!point) throw new Error("no visible point on the element");
+  return point;
 }

@@ -846,14 +846,15 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 11 — Polish: sound, haptics, accessibility, i18n, rules screen
-**Status:** ⬜ · **Depends on:** 10
+**Status:** 🧑 Built 2026-12-25; waiting for the owner's sign-off after a real play session · **Depends on:** 10
 
-- [ ] All strings sv + en; sound and vibration toggles; reduced-motion class (as brew)
-- [ ] Accessibility: focus order, screen-reader names for cards and melds, keyboard play on desktop (select with arrows/space), axe scans
-- [ ] Rules quick reference from our RULES_SPEC wording; the contract table always one tap away
-- [ ] Performance: Lighthouse mobile ≥ 90; smooth hand fan with 18+ cards on a mid-range Android
+- [x] All strings sv + en; sound and vibration toggles; reduced-motion class (as brew)
+- [x] Accessibility: focus order, screen-reader names for cards and melds, keyboard play on desktop (select with arrows/space), axe scans
+- [x] Rules quick reference from our RULES_SPEC wording; the contract table always one tap away
+- [x] Performance: Lighthouse mobile ≥ 90; smooth hand fan with 18+ cards on a mid-range Android
 
 **Acceptance:** the owner signs off after a real play session.
+*Checked 2026-12-25: axe-core (WCAG 2 A/AA) finds nothing on any screen (start, rules, gallery, history, host form, lobby, join form, game table, menu, round summary, end screen, TV lobby and game) on phone, iPhone and desktop. One exception, scoped: the "label in name" check is skipped for card controls, whose drawn rank letters are a picture (§12). Keyboard: the hand is one tab stop, arrows/Home/End move, Space/Enter chooses, Alt+arrows reorder; the menu takes the focus, Escape closes it and focus returns. Lighthouse mobile (simulated slow 4G and CPU): start 94, host 92, rules 96 (accessibility 100 on all); the gallery, a design-check page that draws ~130 cards at once, 89. An 18-card hand dragged with the CPU slowed 4× averages 40–50 fps (`e2e/perf.spec.ts`; this container has no GPU, so a phone should do better). On a real mid-range Android: the owner's play session.*
 
 ---
 
@@ -964,7 +965,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 | Phase 5 | Confirm two Hollywood rules found by simulation: HW-30 (the stock is rebuilt at most 3 times per round, then the round ends) and HW-31 (no buy when there's no penalty card left), in `docs/rules/hollywood/OPEN_QUESTIONS.md` | ✅ 2026-12-24 (owner confirmed both) |
 | Phase 8 | Approve the style board (felt, card faces, back, joker) | ✅ 2026-12-24: **S · Svensk klassisk** is the default look; A, B, C selectable; index letters follow the language; four-colour suits a setting, off by default |
 | Phase 11b | Approve the polished look (before/after board) | ⬜ |
-| Phase 11 | Sign off after a real play session | ⬜ |
+| Phase 11 | Sign off after a real play session (built 2026-12-25: try the menu, the rules, sound and vibration, and a long hand on your own phone) | ⬜ |
 | Phase 12 | Run the real-device test script with 4–6 phones | ⬜ |
 | Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | 🟡 |
 | Phases 14b–14d | Rules given for Vändåtta, Hjärter and Plump (✅ 2026-12-21); answer their open questions in §9e–§9g | 🟡 |
@@ -979,6 +980,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 
 - **2026-12-24, Phase 10:** the round summary is shown to each player when a round ends and closes on a tap or after 20 s, while the next round has already started underneath, instead of a *Next round* step the host (or a timer) must pass. *Reason:* no game state is needed for it, nobody waits for anybody, and the player who starts the next round can close it and play. If the owner wants everyone to pause, a "ready" reaction at round end can be added to the module later. Applied. The module now shows every counted hand (faces only) as the view extra `lastRound` (R-HW-SCORE).
 - **2026-12-25, Phase 10b:** the TV shows only what is public (melds, the discard pile, card counts, who has melded, scores, the contract, whose turn it is, the buy question and the counted hands at round end) and never a hand, even with everyone in one room (owner question, answered in chat). *Reason:* a TV in the room would otherwise show everyone's cards to everyone. The TV table is scaled up on big screens (CSS `zoom` 1.5 from 1600 px wide, 2.25 from 2400 px), so the phone components can be reused as they are. Applied.
+- **2026-12-25, Phase 11:** (1) The in-game *Regler* button became a *Meny*: the contract table (current round marked), the card points, this room's house rules, this device's settings (sound, vibration, motion, look, language) and the rules in brief; the contract badge opens it too. *Reason:* without it a player had to leave the game to turn the sound off. (2) The axe "label in name" check (WCAG 2.5.3) is skipped for card controls (`data-card-control`): the letters drawn on a card face are part of a picture, and the spoken name already names the card in full ("hjärter tre"); every other check runs on them. (3) Vibration: your turn, a buy question for you, a round's end, the game's end. Applied.
 
 - **2026-12-24, Phase 9:** laying off is tap-based (select a card, tap a highlighted meld; a chooser appears when the card fits both ends or can swap a joker) instead of dragging a card onto a meld. *Reason:* the hand already uses drag for reordering, and on a phone a drag from the fan up to a small meld is easy to miss; tapping works the same with a keyboard and a screen reader. Dragging onto melds can come with Phase 11b's motion work if wanted.
 

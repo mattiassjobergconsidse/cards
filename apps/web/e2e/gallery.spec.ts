@@ -1,5 +1,6 @@
 /** The style gallery (PLAN.md Phase 8): every card renders, looks and four colours switch. */
 import { expect, test } from "@playwright/test";
+import { visiblePoint } from "./helpers";
 
 test("the gallery draws the whole deck and switches look and four colours", async ({ page }) => {
   const errors: string[] = [];
@@ -43,13 +44,16 @@ test("the hand: tap selects, drag reorders", async ({ page }) => {
   const three = hand.getByRole("button", { name: "hjärter tre" });
   await expect(three).toHaveAttribute("aria-pressed", "false");
   // Tap the visible edge of the card, as a player would (the next card covers the rest).
-  await three.click({ position: { x: 6, y: 30 } });
+  await three.scrollIntoViewIfNeeded();
+  const at = await visiblePoint(three);
+  await page.mouse.click(at.x, at.y);
   await expect(three).toHaveAttribute("aria-pressed", "true");
-  const box = await three.boundingBox();
-  if (!box) throw new Error("no box");
-  await page.mouse.move(box.x + 8, box.y + 30);
+  // A chosen card is lifted: find it again before dragging it.
+  await page.waitForTimeout(200);
+  const from = await visiblePoint(three);
+  await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.mouse.move(box.x + 120, box.y + 30, { steps: 8 });
+  await page.mouse.move(from.x + 120, from.y, { steps: 8 });
   await page.mouse.up();
   const names = await hand
     .getByRole("button")

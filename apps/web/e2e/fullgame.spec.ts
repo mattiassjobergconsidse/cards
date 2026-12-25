@@ -4,6 +4,7 @@
  * screen, *Spela igen* back to the lobby, and the game in the history.
  */
 import { expect, type Page, test } from "@playwright/test";
+import { scan } from "./axe";
 import { endRoundOnEmptyStock, playUntil, start } from "./play";
 
 test("@long a whole six-round game, the end screen, play again and the history", async ({
@@ -23,6 +24,7 @@ test("@long a whole six-round game, the end screen, play again and the history",
     await expect(end.getByTestId("score-sheet")).toBeVisible();
   }
   await expect(player.getByTestId("end-screen")).toContainText("Värden kan starta ett nytt spel");
+  await scan(player, "end screen");
   expect(made.get("meld") ?? 0).toBeGreaterThan(0);
 
   // Play again: everyone is back in the lobby with the same players.

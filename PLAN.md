@@ -891,13 +891,14 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 ---
 
 ### Phase 13 — End-to-end test suite
-**Status:** ⬜ · **Depends on:** 10 · *Port:* brew `apps/web/e2e/**`
+**Status:** ✅ Done 2026-12-25 (the first CI run after the push confirms the time) · **Depends on:** 10 · *Port:* brew `apps/web/e2e/**`
 
-- [ ] Port helpers (rooms, join, `net=tabs`, UI bot) and adapt the UI bot to play Hollywood from visible buttons (draw, buy sometimes, meld when suggested, lay off, discard)
-- [ ] Suites: smoke, lobby + game picker, computer players, a whole 4-player game (`@long`), claim window contested by two tabs, round-6 go-out, TV, accessibility, resilience (version mismatch, player reload, host reload, host takeover)
-- [ ] Pixel- and iPhone-class projects + desktop; `e2e.yml` enabled in CI with traces on failure
+- [x] Port helpers (rooms, join, `net=tabs`, UI bot) and adapt the UI bot to play Hollywood from visible buttons (draw, buy sometimes, meld when suggested, lay off, discard)
+- [x] Suites: smoke, lobby + game picker, computer players, a whole 4-player game (`@long`), claim window contested by two tabs, round-6 go-out, TV, accessibility, resilience (version mismatch, player reload, host reload, host takeover)
+- [x] Pixel- and iPhone-class projects + desktop; `e2e.yml` enabled in CI with traces on failure
 
 **Acceptance:** green in CI in < 10 min.
+*Checked 2026-12-25: the suite without `@long` takes 5.9 min locally with CI's settings (two workers, one retry), all three profiles; `e2e.yml` runs it on every push to main and every pull request, and the `@long` tests (a whole round, the six-round game, the host reloading mid-meld, the takeover) nightly and by hand. New: `buy.spec` (Di and Cyrillia both buy; the seat order decides), `round6.spec` (the whole hand goes down and the game ends), `bots.spec` (three computer players play their turns). Round 6 and the contested buy start from a saved game built by the engine's bots and restored by the host page (`e2e/scenario.ts`), so they take seconds instead of a whole game. The UI bot buys on every fourth question.*
 
 ---
 

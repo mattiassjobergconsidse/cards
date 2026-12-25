@@ -91,13 +91,15 @@ test("a buy through the UI: the buyer gets the discard and a penalty card", asyn
   for (const p of pages) if (await visible(p, "Dra från högen")) drawer = p;
   if (!drawer) throw new Error("nobody may draw");
   await drawer.getByRole("button", { name: "Dra från högen" }).click();
+  // Wait for the question on every other tab before looking who may buy (isVisible doesn't
+  // wait: a tab a moment late was left out, never answered, and the test hung on the timer).
   const invited: Page[] = [];
-  for (const p of pages)
-    if (
-      p !== drawer &&
-      (await p.getByTestId("buy-bar").getByRole("button", { name: "Köp" }).isVisible())
-    )
+  for (const p of pages) {
+    if (p === drawer) continue;
+    await expect(p.getByTestId("buy-bar")).toBeVisible();
+    if (await p.getByTestId("buy-bar").getByRole("button", { name: "Köp" }).isVisible())
       invited.push(p);
+  }
   const [buyer, ...rest] = invited;
   if (!buyer) throw new Error("nobody was asked");
   await buyer.getByTestId("buy-bar").getByRole("button", { name: "Köp" }).click();

@@ -34,13 +34,23 @@ export async function uiMove(p: Page): Promise<Move> {
   }
 }
 
-export type Move = "pass" | "draw" | "take" | "meld" | "layOff" | "discard" | "endTurn" | null;
+export type Move =
+  "buy" | "pass" | "draw" | "take" | "meld" | "layOff" | "discard" | "endTurn" | null;
 
 const QUICK = { timeout: 3000 };
+
+/** Buy questions this test process has answered: every fourth one is a buy. */
+let questions = 0;
 
 async function tryMove(p: Page): Promise<Move> {
   const buy = p.getByTestId("buy-bar");
   if (await buy.getByRole("button", { name: "Passa" }).isVisible()) {
+    questions++;
+    const yes = buy.getByRole("button", { name: "Köp" });
+    if (questions % 4 === 0 && (await yes.isVisible()) && (await yes.isEnabled(QUICK))) {
+      await yes.click(QUICK);
+      return "buy";
+    }
     await buy.getByRole("button", { name: "Passa" }).click(QUICK);
     return "pass";
   }

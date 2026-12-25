@@ -3,23 +3,57 @@ name: E2E
 # Browser tests (PLAN.md Phase 13): the production build in headless Chromium,
 # on a Pixel-class phone, an iPhone-class phone and a desktop. On failure, the
 # traces and screenshots are uploaded as the "playwright-traces" artifact.
-# Until Phase 13 this only runs by hand (Actions → E2E → Run workflow); Phase 13
-# adds the push/pull_request triggers back.
+#
+# - Every push to main and every pull request: the suite without the `@long`
+#   tests (they play whole rounds or games through the UI), all three
+#   profiles. Budget: under 10 minutes.
+# - Nightly and by hand (Actions → E2E → Run workflow): the `@long` tests too
+#   (desktop only, as the Playwright config says): a whole round, the
+#   six-round game, the host reloading mid-meld and the host takeover.
 
 on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  group: e2e-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   e2e:
+    name: E2E (fast)
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @cards/web exec playwright install --with-deps chromium
+      - run: pnpm e2e --grep-invert @long
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: apps/web/test-results/
+          retention-days: 14
+
+  e2e-long:
+    name: E2E (long)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -33,6 +67,6 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-traces
+          name: playwright-traces-long
           path: apps/web/test-results/
           retention-days: 14

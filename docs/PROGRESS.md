@@ -330,3 +330,16 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - Tests: four runtime tests (limit, host-only, stop and restart, back on reconnect, a silent device, a restored host; mutation-checked), a handover test, and a browser test where Cyrillia's tab leaves, the computer plays her turn and she takes over again. `&standIn=<ms>` in the host page's link shortens the limit, test transport only.
 - Also fixed: a scripted edit to the browser test had silently not matched after the formatter rewrapped the code, so a rerun tested the old version. Edits now assert that they matched.
 
+## 2026-12-25 — Phase 13 (end-to-end test suite)
+
+**Done**
+- `e2e/scenario.ts`: a Hollywood game played to a chosen moment by the engine's computer players, written into the host tab's IndexedDB exactly as the app saves a game; the host page restores it and each player's tab rejoins its seat by itself. Used for:
+  - `round6.spec`: opened just before a round-6 go-out; the player lays down the whole hand through the builder, and every tab shows the end screen with "… gick ut!" (4 s per profile).
+  - `buy.spec`: Bo draws, Di and then Cyrillia press *Köp*; Cyrillia (nearest after Bo) gets the card and a penalty card, Di nothing.
+- `bots.spec`: one person and three computer players; the computers take their turns until the discard pile has grown by two rounds of turns.
+- The UI bot buys on every fourth buy question; the six-round test checks that it did.
+- `e2e.yml`: the fast suite on every push and pull request (5.9 min locally with CI settings), the `@long` tests nightly and by hand.
+
+**Found and fixed**
+- "A buy through the UI" was flaky: it looked for the buy question on the other tabs without waiting for it, so a slow tab was never asked to answer and the test waited for the timer. It now waits; 15 of 15 runs passed.
+

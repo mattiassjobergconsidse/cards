@@ -206,7 +206,7 @@ Ported from brew's `apps/web` (Phase 7) and made game-generic.
 - **TV mode** (`#/table`, `pages/TablePage.tsx`, Phase 10b; brew's): `TablePage` reads the room from the link and calls `watchRoom` once; `TableScreen` shows the join QR code and the players before the start, then the game's TV table (`game/hollywood/HollywoodTv.tsx`: the phones' table model with no seat, so nothing to press; round summary with a card-by-card reveal; end screen without *Spela igen*). The host sends a TV the spectator view and spectator-redacted events only (§3.3). `.tv-zoom` scales the table on big screens.
 - **Gallery** (`#/gallery`, `pages/GalleryPage.tsx`): every card and table piece in every look, with look and four-colour switches and greyscale/CVD views.
 - **Build ID:** `src/build.ts` reads `__CARDS_BUILD__` (the commit in CI, one ID per dev-server start); clients of another build are turned away ("version").
-- **Tests:** unit tests render components to static markup (`react-dom/server`) in Node; Playwright (`e2e/`) runs the built site on phone, iPhone and desktop profiles: four `net=tabs` tabs make a Hollywood room, change settings and house rules, and start; computer players, seat order, taken names, a reloaded host, the start page, offline start.
+- **Tests:** unit tests render components to static markup (`react-dom/server`) in Node; Playwright (`e2e/`) runs the built site on phone, iPhone and desktop profiles: four `net=tabs` tabs make a Hollywood room, change settings and house rules, and start; whole rounds and a six-round game played by the UI bot (`e2e/play.ts`: only visible buttons; buys every fourth question); computer players; a contested buy; round 6; TV; axe scans; resilience (reloads, a frozen host, takeover, stand-ins); speed (`perf.spec`). `e2e/scenario.ts` opens a saved game at a chosen moment (built by the engine's bots, restored by the host page from IndexedDB), for moments a UI-driven test can't afford to play to. `@long` tests run on desktop only.
 
 ## 6. Quality gates
 
@@ -221,7 +221,7 @@ Ported from brew's `apps/web` (Phase 7) and made game-generic.
 | Coverage | `@vitest/coverage-v8`: ≥ 90 % lines/statements/functions, ≥ 85 % branches overall; cardlib and games 100 % functions | `pnpm test:coverage` (part of `pnpm check`) |
 | E2E | Playwright against `vite preview` (Pixel 7, iPhone 14 in Chromium, desktop) | `pnpm e2e` |
 
-**CI:** `.github/workflows/ci.yml` runs `check` and `build` on pull requests and non-main branches. `deploy.yml` runs `check` and `build` on `main` (with the `TURN_*` secrets as `VITE_TURN_*`), then deploys `apps/web/dist` to GitHub Pages. `e2e.yml` runs only by hand until Phase 13 turns it on for every push.
+**CI:** `.github/workflows/ci.yml` runs `check` and `build` on pull requests and non-main branches. `deploy.yml` runs `check` and `build` on `main` (with the `TURN_*` secrets as `VITE_TURN_*`), then deploys `apps/web/dist` to GitHub Pages. `e2e.yml` runs the browser tests without `@long` on every push to main and every pull request (under 10 minutes), and all of them nightly and by hand.
 
 ## 7. Pinned tool versions (Phase 0, 2026-12-20)
 

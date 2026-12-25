@@ -26,6 +26,7 @@ test("@long a whole six-round game, the end screen, play again and the history",
   await expect(player.getByTestId("end-screen")).toContainText("Värden kan starta ett nytt spel");
   await scan(player, "end screen");
   expect(made.get("meld") ?? 0).toBeGreaterThan(0);
+  expect(made.get("buy") ?? 0).toBeGreaterThan(0);
 
   // Play again: everyone is back in the lobby with the same players.
   await host.getByRole("button", { name: "Spela igen" }).click();

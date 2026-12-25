@@ -821,14 +821,15 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 ---
 
 ### Phase 10 — Game UI: round end, scoreboard, end screen
-**Status:** ⬜ · **Depends on:** 9
+**Status:** ✅ Done 2026-12-24 · **Depends on:** 9
 
-- [ ] Round end: who went out, every player's remaining hand revealed with penalty per card and total; next contract preview; *Next round* (host or auto after N s)
-- [ ] Score sheet (rounds × players, totals), available from the menu at any time
-- [ ] End screen: ranking (lowest wins), tie-break explanation, *Play again* (same lobby)
-- [ ] Game history in IndexedDB (port brew `history/`): games, wins, average penalty, best game
+- [x] Round end: who went out, every player's remaining hand revealed with penalty per card and total; next contract preview; *Next round* (host or auto after N s)
+- [x] Score sheet (rounds × players, totals), available from the menu at any time
+- [x] End screen: ranking (lowest wins), tie-break explanation, *Play again* (same lobby)
+- [x] Game history in IndexedDB (port brew `history/`): games, wins, average penalty, best game
 
 **Acceptance:** a complete 6-round game is playable by 4–6 real players over the network.
+*Checked 2026-12-24: Playwright plays a whole six-round game with four tabs over BroadcastChannel through the UI only, then the end screen, Spela igen back to the lobby and the game in the history (`e2e/fullgame.spec.ts`, `@long`). Real phones over the internet: the owner's check. The round summary closes by itself after 20 s or on a tap while the next round has already begun (no host step): see §12.*
 
 ---
 
@@ -959,7 +960,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 | Phase 0 | Create the GitHub repo (✅ 2026-12-20, `mattiassjobergconsidse/cards`, nested repo removed); set Pages source to GitHub Actions; title: **Cards** (en) / **Kort** (sv); Pages source = GitHub Actions ✅ 2026-12-20 | ✅ |
 | Phase 0 | Add TURN secrets to the new repo (brew's Metered credentials can be reused) | ✅ 2026-12-20 (owner) |
 | Phase 1 | Answer `docs/rules/hollywood/OPEN_QUESTIONS.md` (or accept defaults) | ✅ 2026-12-21 (all defaults accepted) |
-| Phase 5 | Confirm two Hollywood rules found by simulation: HW-30 (the stock is rebuilt at most 3 times per round, then the round ends) and HW-31 (no buy when there's no penalty card left), in `docs/rules/hollywood/OPEN_QUESTIONS.md` | ⬜ (proposed 2026-12-23) |
+| Phase 5 | Confirm two Hollywood rules found by simulation: HW-30 (the stock is rebuilt at most 3 times per round, then the round ends) and HW-31 (no buy when there's no penalty card left), in `docs/rules/hollywood/OPEN_QUESTIONS.md` | ✅ 2026-12-24 (owner confirmed both) |
 | Phase 8 | Approve the style board (felt, card faces, back, joker) | ✅ 2026-12-24: **S · Svensk klassisk** is the default look; A, B, C selectable; index letters follow the language; four-colour suits a setting, off by default |
 | Phase 11b | Approve the polished look (before/after board) | ⬜ |
 | Phase 11 | Sign off after a real play session | ⬜ |
@@ -975,6 +976,8 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 
 *Agents append proposals here (date, phase, proposal, reason). The owner accepts or rejects them by editing the plan.*
 
+- **2026-12-24, Phase 10:** the round summary is shown to each player when a round ends and closes on a tap or after 20 s, while the next round has already started underneath, instead of a *Next round* step the host (or a timer) must pass. *Reason:* no game state is needed for it, nobody waits for anybody, and the player who starts the next round can close it and play. If the owner wants everyone to pause, a "ready" reaction at round end can be added to the module later. Applied. The module now shows every counted hand (faces only) as the view extra `lastRound` (R-HW-SCORE).
+
 - **2026-12-24, Phase 9:** laying off is tap-based (select a card, tap a highlighted meld; a chooser appears when the card fits both ends or can swap a joker) instead of dragging a card onto a meld. *Reason:* the hand already uses drag for reordering, and on a phone a drag from the fan up to a small meld is easy to miss; tapping works the same with a keyboard and a screen reader. Dragging onto melds can come with Phase 11b's motion work if wanted.
 
 - **2026-12-24, Phase 8:** four looks instead of one: **S · Svensk klassisk** (default; our own deck in the style of the classic Swedish pattern, from the owner's reference photos) plus A *Klassisk klubb*, B *Midnattsblå* and C *Köksbordet*, selectable in the settings like brew's looks. New Phase 11b *Visual polish* (owner request) makes cards and UI more lifelike after the game UI exists. Applied.
@@ -984,6 +987,6 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 - **2026-12-21, Phase 1:** drop `hollywood/data/deck.ts` and the Zod house-rule schema. *Reason:* cardlib's `standardDeck({ decks, jokers })` already builds the deck (its size is tested in the setup tests), and the engine's `resolveHouseRules` already rejects unknown keys and values outside each rule's `values`. Applied; revert by adding them back if the lobby needs a schema of its own (Phase 6).
 - **2026-12-24, Phase 6:** lobby settings carry no module `options` (no game has any yet); the game's house-rule metadata validates the house rules instead of a per-module Zod schema; settings are `{ game, houseRules, dealer, claimSeconds }` (brew's `startPlayer` became `dealer`, which card games use). Applied.
 - **2026-12-23, Phase 5:** performance budget for a whole game raised from 100 ms to **1 s** (median, engine + bots, no checks). *Reason:* the 100 ms came from brew, whose games are a few hundred actions; a Hollywood game is 1,000–1,900 actions (most of them answers to buy questions) and measures ~0.5 s here. Live play waits for people, not the CPU; `applyAction` stays well under its 1 ms budget (~0.15 ms). Applied (`packages/bots/src/report.ts`).
-- **2026-12-23, Phase 5:** two Hollywood rules proposed after simulation, applied pending the owner (§11): HW-30 (at most 3 stock rebuilds per round; some house-rule combinations otherwise never end) and HW-31 (no buy without a penalty card).
+- **2026-12-23, Phase 5:** two Hollywood rules proposed after simulation, applied; confirmed by the owner 2026-12-24: HW-30 (at most 3 stock rebuilds per round; some house-rule combinations otherwise never end) and HW-31 (no buy without a penalty card).
 - **2026-12-23, Phase 5:** the simulation checks views for leaks after every fourth action (one viewer in rotation) instead of after every action for every viewer. *Reason:* views were most of the checking time; each viewer is still checked hundreds of times per game. Every other invariant runs after every action.
 - **2026-12-21, Phase 4:** a `meld` is offered only when the contract solver finds a way to lay down; a meld that can't exist is refused as `ACTION_NOT_ALLOWED` before its payload is checked. *Reason:* the solver is exact, so this loses nothing, and the UI can grey out "lay down" from `legalActions`. Applied.

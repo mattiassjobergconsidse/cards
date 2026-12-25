@@ -241,3 +241,22 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - The full-round e2e test sets the house rule *När draghögen tar slut → Omgången tar slut* (through the lobby UI), so the round ends without depending on someone going out; it runs on the desktop profile only (`@long`).
 - Tested with 4 players; 5 and 6 use the same layout (the opponents row scrolls sideways if needed).
 
+## 2026-12-24 — Phase 10 (round end, scoreboard, end screen, history)
+
+**Owner decisions:** HW-30 (at most 3 stock rebuilds per round) and HW-31 (no buy without a penalty card) confirmed (`OPEN_QUESTIONS.md`, PLAN §11).
+
+**Done**
+- Hollywood shows every counted hand when a round is scored: view extra `lastRound` (who went out, each hand as faces only, the points). Faces only, because card IDs are reused by the next round's shuffle. Module test; the 12 golden games were re-recorded (only their final-state fingerprints changed: the new game data; moves and events are identical).
+- Round summary: who went out (or that nobody did), every player's remaining cards with the penalty for each and the round's points, the next round's contract; *Till nästa omgång* or closes by itself after 20 s.
+- End screen: places (ties share a place), totals, "lowest total wins" and the tie-break rule in force, the last round, the score sheet; *Spela igen* for the host (back to the lobby with the same players and settings), a note for the others; links to the history and the start page.
+- Score sheet from the *Poäng* button at any time (Phase 9).
+- History (ported from brew, made game-generic): each finished game saved once per device; `#/history` with stats (played, wins, win rate, best = lowest total, average score, average place) and the list of games; clear.
+- Tests: the history, places, the round summary and the end screen from games played by the app's computer players; the module's `lastRound`. Playwright: the round test now also checks the summary; new `fullgame.spec.ts` plays a whole six-round game through the UI, then *Spela igen* and the history (`@long`, desktop only; about 12 minutes).
+
+**Found and fixed on the way**
+- On a phone the hand's first card was partly cut off, so a tap on its left edge missed (found by the gallery e2e test on the phone profiles). The room kept for the fan's tilt is now computed from the real tilt of the outermost card (`fanOverhang`, unit-tested) instead of a fixed half card.
+
+**Deviations / notes**
+- The round summary doesn't pause the game (PLAN §12).
+- The browser tests' UI bot moved to `e2e/play.ts` (shared by the round and whole-game tests).
+

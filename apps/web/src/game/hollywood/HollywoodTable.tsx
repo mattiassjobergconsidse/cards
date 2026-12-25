@@ -19,20 +19,32 @@ import { useT } from "../../i18n";
 import { vibrate } from "../../settings/settings";
 import { playSound } from "../../sound/sounds";
 import { BuyBar } from "./BuyBar";
+import { EndScreen } from "./EndScreen";
 import { type Announcement, announce } from "./events";
 import { MeldBuilder } from "./MeldBuilder";
-import { type Draft, draftsFromHint, handZone, movesOnto, sortedOrder, tableOf } from "./model";
+import {
+  type Draft,
+  draftsFromHint,
+  handZone,
+  lastRoundOf,
+  movesOnto,
+  sortedOrder,
+  tableOf,
+} from "./model";
+import { RoundEnd } from "./RoundEnd";
 
 /** An action without its player (the session fills in this seat). */
 type Move = Action extends infer A ? (A extends Action ? Omit<A, "player"> : never) : never;
 
-export function HollywoodTable({
-  snap,
-  act,
-}: {
-  snap: ClientSnapshot;
-  act: (action: Action) => Promise<string | null>;
-}): ReactNode {
+export interface TableProps {
+  readonly snap: ClientSnapshot;
+  readonly act: (action: Action) => Promise<string | null>;
+  /** This device hosts the game (it may start a new one at the end). */
+  readonly isHost: boolean;
+  readonly onPlayAgain: () => void;
+}
+
+export function HollywoodTable({ snap, act, isHost, onPlayAgain }: TableProps): ReactNode {
   const { t } = useT();
   // biome-ignore lint/style/noNonNullAssertion: the screen is shown only with a view
   const view = snap.view!;
@@ -47,6 +59,9 @@ export function HollywoodTable({
   const [choice, setChoice] = useState<{ card: CardId; zone: string } | null>(null);
   const [localOrder, setLocalOrder] = useState<CardId[] | null>(null);
   const name = (p: PlayerId) => (p === me ? t("lobby.you") : (view.players[p]?.name ?? p));
+  // The last round's summary shows once when it ends (not again after a reload).
+  const last = lastRoundOf(view);
+  const [seenRound, setSeenRound] = useState(() => last?.round ?? 0);
 
   // Cards that just arrived in the hand slide in; the rest stay put.
   const handIds = table.hand.map((c) => c.id);
@@ -172,7 +187,6 @@ export function HollywoodTable({
     snap.deadline && table.buy && snap.deadline.reaction === table.buy.reaction
       ? snap.deadline.at
       : null;
-  const winners = view.ranking?.[0] ?? [];
 
   return (
     <div
@@ -206,15 +220,26 @@ export function HollywoodTable({
         </Button>
       </div>
 
-      {scores || table.finished ? (
+      {table.finished ? (
+        <EndScreen view={view} me={me} names={name} isHost={isHost} onPlayAgain={onPlayAgain} />
+      ) : null}
+
+      {last && last.round > seenRound && !table.finished ? (
+        <RoundEnd
+          summary={last}
+          names={name}
+          me={me}
+          next={
+            view.round > last.round
+              ? { round: view.round, rounds: table.rounds, contract: table.contract }
+              : null
+          }
+          onClose={() => setSeenRound(last.round)}
+        />
+      ) : null}
+
+      {scores && !table.finished ? (
         <section className="rail-panel p-3" aria-label={t("game.scores")}>
-          {table.finished ? (
-            <p className="m-0 mb-2 font-display text-2xl text-brass-400" role="status">
-              {winners.length > 1
-                ? t("game.winners", { names: winners.map(name).join(", ") })
-                : t("game.winner", { name: winners[0] ? name(winners[0]) : "" })}
-            </p>
-          ) : null}
           <ScoreSheet
             players={view.seatOrder.map((id) => ({ id, name: view.players[id]?.name ?? id }))}
             rounds={table.rounds}

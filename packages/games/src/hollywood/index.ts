@@ -464,6 +464,16 @@ const score: StepDef = {
       if (points[p] !== 0) ctx.addScore(p, points[p] as number);
     }
     ctx.recordRound(points);
+    // The hands are shown to everyone when they are counted (R-HW-SCORE). Faces
+    // only: card IDs carry over to the next round's shuffle and must not leak.
+    ctx.setGameData("lastRound", {
+      round: ctx.round,
+      wentOut: out,
+      hands: Object.fromEntries(
+        ctx.seatOrder.map((p) => [p, handOf(ctx, p).map((c) => c.face as unknown as Json)]),
+      ),
+      points,
+    });
   },
 };
 
@@ -540,6 +550,8 @@ export const hollywood: GameModule = {
       ),
       lastDiscarder: (ctx.gameData("lastDiscarder") as PlayerId | null | undefined) ?? null,
       wentOut: (ctx.gameData("wentOut") as PlayerId | null | undefined) ?? null,
+      /** The last scored round: who went out, every hand left (faces only) and the points. */
+      lastRound: (ctx.gameData("lastRound") as Json | undefined) ?? null,
     };
   },
 };

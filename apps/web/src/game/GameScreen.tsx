@@ -4,8 +4,9 @@
  * a refusal comes back as its message for the table to show.
  */
 import type { Action } from "@cards/engine";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Notice } from "../components/ui";
+import { recordOf, saveGame } from "../history/history";
 import { useT } from "../i18n";
 import { useClientSnapshot, useWakeLock } from "../session/hooks";
 import type { Session } from "../session/session";
@@ -22,6 +23,20 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
     const r = await session.client.act(action);
     return r.ok ? null : (r.error?.message ?? "?");
   };
+  // A finished game goes into this device's history (once).
+  const saved = useRef(false);
+  const view = snap.view;
+  useEffect(() => {
+    if (view?.status !== "finished" || saved.current) return;
+    saved.current = true;
+    void saveGame(recordOf(session.room.roomId, view, snap.lobby?.players ?? [], Date.now())).catch(
+      () => {},
+    );
+  }, [view, session.room.roomId, snap.lobby]);
+  useEffect(() => {
+    if (view?.status === "playing") saved.current = false;
+  }, [view?.status]);
+
   if (!snap.view) return null;
   const Table = TABLES[snap.view.game as keyof typeof TABLES] ?? GenericTable;
   return (
@@ -31,7 +46,12 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
           <Notice tone="warn">{t("join.reconnecting")}</Notice>
         </div>
       ) : null}
-      <Table snap={snap} act={act} />
+      <Table
+        snap={snap}
+        act={act}
+        isHost={session.kind === "host"}
+        onPlayAgain={() => session.client.lobbyChange({ kind: "playAgain" })}
+      />
     </>
   );
 }

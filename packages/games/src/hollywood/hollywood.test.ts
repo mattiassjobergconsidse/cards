@@ -1123,6 +1123,26 @@ describe("R-HW-SCORE", () => {
     expect(s.players["anna"]?.score).toBe(115);
   });
 
+  it("the counted hands are shown to everyone, as faces only (view extra lastRound)", () => {
+    const s = finish();
+    for (const viewer of ["anna", "bo", "spectator"] as const) {
+      const last = viewFor(s, viewer, registry).extras["lastRound"] as {
+        round: number;
+        wentOut: string | null;
+        hands: Record<string, unknown[]>;
+        points: Record<string, number>;
+      };
+      expect(last.round).toBe(1);
+      expect(last.wentOut).toBe("bo");
+      expect(last.points).toEqual(s.results[0]?.points);
+      expect(last.hands["bo"]).toEqual([]);
+      expect(last.hands["anna"]).toHaveLength(10);
+      // No card IDs: they are reused by the next round's shuffle.
+      expect(JSON.stringify(last)).not.toMatch(/"id"/);
+    }
+    expect(viewFor(newGame(), "anna", registry).extras["lastRound"]).toBeNull();
+  });
+
   it("house rule goOutBonus: none by default; otherwise subtracted for going out (HW-28)", () => {
     expect(finish({ goOutBonus: 10 }).results[0]?.points["bo"]).toBe(-10);
     expect(finish({ goOutBonus: 10 }).players["bo"]?.score).toBe(-10);

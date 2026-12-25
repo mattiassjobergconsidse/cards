@@ -33,8 +33,8 @@
 | HW-27 | Ties | Shared place | `tieBreak` |
 | HW-28 | Bonus for going out | None | `goOutBonus` |
 | HW-29 | Time to decide on a buy (app setting) | 8 seconds, closing early when all have answered | lobby `claimSeconds` (Phase 6) |
-| HW-30 | Rounds where nobody can go out (found by simulation, Phase 5) | The stock is rebuilt at most 3 times per round; then the round ends with nobody out. **Proposed 2026-12-23, owner to confirm** | `MAX_REFILLS` (R-HW-STOCK) |
-| HW-31 | A buy when the stock can't give the penalty card (found by simulation, Phase 5) | Nobody buys; the card stays on the discard pile. **Proposed 2026-12-23, owner to confirm** | R-HW-BUY |
+| HW-30 | Rounds where nobody can go out (found by simulation, Phase 5) | The stock is rebuilt at most 3 times per round; then the round ends with nobody out. **Confirmed by the owner 2026-12-24** | `MAX_REFILLS` (R-HW-STOCK) |
+| HW-31 | A buy when the stock can't give the penalty card (found by simulation, Phase 5) | Nobody buys; the card stays on the discard pile. **Confirmed by the owner 2026-12-24** | R-HW-BUY |
 
 ## House rules
 

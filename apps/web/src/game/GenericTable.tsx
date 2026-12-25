@@ -3,20 +3,14 @@
  * actions as buttons and any open prompt. Useful for engine checks; Hollywood
  * has `hollywood/HollywoodTable`.
  */
-import type { Action, Json } from "@cards/engine";
-import type { ClientSnapshot } from "@cards/net";
+import type { Json } from "@cards/engine";
 import type { ReactNode } from "react";
 import { Button, Panel } from "../components/ui";
 import { useT } from "../i18n";
+import type { TableProps } from "./hollywood/HollywoodTable";
 import { PromptSheet } from "./PromptSheet";
 
-export function GenericTable({
-  snap,
-  act,
-}: {
-  snap: ClientSnapshot;
-  act: (action: Action) => Promise<string | null>;
-}): ReactNode {
+export function GenericTable({ snap, act }: TableProps): ReactNode {
   const { t } = useT();
   const me = snap.seat ?? "";
   const prompt = snap.view?.prompts[0];

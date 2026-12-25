@@ -31,6 +31,26 @@ export function handSpacing(count: number, cardWidth: number, available: number)
   return Math.max(cardWidth * 0.25, Math.min(cardWidth * 0.62, fit));
 }
 
+/** Degrees between neighbouring cards in a fan. */
+export function fanStep(count: number): number {
+  return Math.min(3, 30 / Math.max(1, count));
+}
+
+/**
+ * How far the outermost card of a fan reaches past its upright position: it
+ * turns by (count − 1) / 2 steps about a point a fifth of its height below it.
+ */
+export function fanOverhang(count: number, cardWidth: number, step = fanStep(count)): number {
+  const angle = (((count - 1) / 2) * step * Math.PI) / 180;
+  if (angle <= 0) return 0;
+  const h = cardHeight(cardWidth);
+  // The top corner, from the pivot at (w/2, 1.2 h): its x moves out by this much.
+  const x = -cardWidth / 2;
+  const y = -1.2 * h;
+  const moved = x * Math.cos(angle) - y * Math.sin(angle) * -1;
+  return Math.ceil(Math.max(0, -moved - cardWidth / 2) + 2);
+}
+
 /** Which slot an x position falls in, given the cards' left edges and spacing. */
 export function slotAtX(x: number, count: number, spacing: number): number {
   return Math.max(0, Math.min(count - 1, Math.round(x / spacing)));
@@ -73,8 +93,11 @@ export function Hand({
   }, []);
 
   const ids = cards.map((c) => c.id);
-  // A tilted fan reaches further out at its ends: keep room for that.
-  const spacing = handSpacing(cards.length, cardWidth, width - (fan ? cardWidth * 0.5 : 0));
+  // A tilted fan reaches further out at its ends (each card turns about a point
+  // below it): keep that much room on both sides, so no card is cut off.
+  const step = fan ? fanStep(cards.length) : 0;
+  const overhang = fanOverhang(cards.length, cardWidth, step);
+  const spacing = handSpacing(cards.length, cardWidth, width - 2 * overhang);
   const total = cardWidth + spacing * Math.max(0, cards.length - 1);
   const from = drag ? ids.indexOf(drag.id) : -1;
   const to = drag ? slotAtX(from * spacing + drag.dx, cards.length, spacing) : -1;
@@ -117,7 +140,7 @@ export function Hand({
           // pointer capture); only the positions follow the new order.
           const i = shown.indexOf(c);
           const mid = (cards.length - 1) / 2;
-          const tilt = fan ? (i - mid) * Math.min(3, 30 / Math.max(1, cards.length)) : 0;
+          const tilt = (i - mid) * step;
           const sag = fan ? Math.abs(i - mid) ** 1.6 * 0.9 : 0;
           const isSel = selected.has(c.id);
           const dragging = drag?.id === c.id;

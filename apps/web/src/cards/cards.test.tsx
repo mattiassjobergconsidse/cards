@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage, translate } from "../i18n";
 import { ContractBadge, contractText } from "./ContractBadge";
-import { Hand, handSpacing, slotAtX } from "./Hand";
+import { fanOverhang, fanStep, Hand, handSpacing, slotAtX } from "./Hand";
 import { Meld } from "./Meld";
 import { OpponentSeat } from "./OpponentSeat";
 import { Pile } from "./Pile";
@@ -58,6 +58,17 @@ describe("hand", () => {
     expect(slotAtX(-50, 5, 20)).toBe(0);
     expect(slotAtX(41, 5, 20)).toBe(2);
     expect(slotAtX(500, 5, 20)).toBe(4);
+  });
+
+  it("a fan keeps room for its outermost cards' tilt", () => {
+    expect(fanStep(11)).toBeCloseTo(30 / 11);
+    expect(fanStep(4)).toBe(3);
+    // 11 cards: the end card turns ~13.6° and its top swings ~25 px out.
+    expect(fanOverhang(11, 64)).toBeGreaterThanOrEqual(25);
+    expect(fanOverhang(11, 64)).toBeLessThanOrEqual(30);
+    expect(fanOverhang(1, 64)).toBe(0);
+    expect(fanOverhang(11, 64, 0)).toBe(0);
+    expect(fanOverhang(3, 64)).toBeLessThan(fanOverhang(11, 64));
   });
 
   it("each card is a toggle with its name; dimmed cards can't be pressed", () => {

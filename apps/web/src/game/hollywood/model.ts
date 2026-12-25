@@ -9,6 +9,7 @@ import {
   type Card,
   type Contract,
   type ContractPart,
+  cardValue,
   isJoker,
   type Meld,
   type MeldRules,
@@ -19,7 +20,7 @@ import {
   sortCards,
 } from "@cards/cardlib";
 import type { ActionDescriptor, CardId, Json, PlayerId, PlayerView, ZoneView } from "@cards/engine";
-import { hollywoodMeldRules } from "@cards/games";
+import { HOLLYWOOD_PENALTIES, hollywoodMeldRules } from "@cards/games";
 import type { MeldCard } from "../../cards/Meld";
 
 export const STOCK = "stock";
@@ -325,3 +326,50 @@ export function movesOnto(
 }
 
 export const isJokerCard = (c: Card): boolean => isJoker(c.face);
+
+// ── Round end (Phase 10) ─────────────────────────────────────────────────────
+
+export interface RoundSummary {
+  readonly round: number;
+  readonly wentOut: PlayerId | null;
+  /** Every player in seat order: the cards left (with their penalty) and the round's points. */
+  readonly players: readonly {
+    readonly id: PlayerId;
+    readonly cards: readonly { readonly face: StandardFace; readonly penalty: number }[];
+    readonly points: number;
+  }[];
+}
+
+/** The last scored round from the view (the module shows every hand when it is counted). */
+export function lastRoundOf(view: PlayerView): RoundSummary | null {
+  const last = (view.extras as Record<string, Json>)["lastRound"];
+  if (!isObj(last) || typeof last["round"] !== "number") return null;
+  const hands = isObj(last["hands"]) ? last["hands"] : {};
+  const points = isObj(last["points"]) ? last["points"] : {};
+  return {
+    round: last["round"],
+    wentOut: typeof last["wentOut"] === "string" ? last["wentOut"] : null,
+    players: view.seatOrder.map((id) => {
+      const faces = Array.isArray(hands[id]) ? (hands[id] as Json[]) : [];
+      return {
+        id,
+        cards: faces.map((f) => {
+          const face = asFace(f);
+          return { face, penalty: cardValue(face, HOLLYWOOD_PENALTIES) };
+        }),
+        points: typeof points[id] === "number" ? points[id] : 0,
+      };
+    }),
+  };
+}
+
+/** Final places from the view's ranking: 1, 2, 2, 4 … (tied players share a place). */
+export function placesOf(view: PlayerView): ReadonlyMap<PlayerId, number> {
+  const places = new Map<PlayerId, number>();
+  let place = 1;
+  for (const group of view.ranking ?? []) {
+    for (const p of group) places.set(p, place);
+    place += group.length;
+  }
+  return places;
+}

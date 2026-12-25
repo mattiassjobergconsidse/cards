@@ -26,12 +26,13 @@ import {
   replay,
   viewFor,
 } from "@cards/engine";
-import { createRegistry, HOLLYWOOD } from "@cards/games";
+import { createRegistry, HOLLYWOOD, SKITGUBBE } from "@cards/games";
 import { isMove } from "./answers";
 import { junkAction } from "./fuzz";
 import { createHollywoodBot } from "./hollywood";
 import { checkTransition, jsonProblem } from "./invariants";
 import { createRandomBot } from "./random";
+import { createSkitgubbeBot } from "./skitgubbe";
 import { type Bot, botRng } from "./types";
 
 // ── Bots and game configs ─────────────────────────────────────────────────────
@@ -39,12 +40,15 @@ import { type Bot, botRng } from "./types";
 /** Bot kinds per game; the first is the default seat filler. */
 export const BOT_KINDS: Readonly<Record<string, readonly string[]>> = {
   [HOLLYWOOD]: ["normal", "easy", "random"],
+  [SKITGUBBE]: ["normal", "easy", "random"],
 };
 
 export function createBot(game: string, kind: string, seed: string): Bot {
   if (kind === "random") return createRandomBot(seed);
   if (game === HOLLYWOOD && (kind === "easy" || kind === "normal"))
     return createHollywoodBot(kind, seed);
+  if (game === SKITGUBBE && (kind === "easy" || kind === "normal"))
+    return createSkitgubbeBot(kind, seed);
   throw new RangeError(`no ${kind} bot for ${game}`);
 }
 

@@ -16,7 +16,7 @@ import {
   type GameState,
   replay,
 } from "@cards/engine";
-import { HOLLYWOOD } from "@cards/games";
+import { HOLLYWOOD, SKITGUBBE } from "@cards/games";
 import { gameConfig, runGame, type SimGameConfig, simRegistry } from "./sim";
 
 /** JSON with object keys sorted, so equal data always gives the same text. */
@@ -76,28 +76,34 @@ export interface GoldenGame {
 const VARIANTS = ["normal", "mixed", "easy", "houseRules"] as const;
 
 /**
- * The recorded set: Hollywood with 4, 5 and 6 players × normal bots, a mix of
- * all bots, easy bots, and random house rules with a mix of bots: 12 games.
+ * The recorded set: per game, each player count (Hollywood 4, 5 and 6;
+ * Skitgubbe 2, 3 and 4) × normal bots, a mix of all bots, easy bots, and
+ * random house rules with a mix of bots: 24 games.
  */
 export function goldenConfigs(): { name: string; config: SimGameConfig }[] {
   const out: { name: string; config: SimGameConfig }[] = [];
-  for (const players of [4, 5, 6])
-    for (const variant of VARIANTS) {
-      const name = `${HOLLYWOOD}-${players}p-${variant}`;
-      const bots =
-        variant === "normal"
-          ? ["normal"]
-          : variant === "easy"
-            ? ["easy"]
-            : ["normal", "easy", "random"];
-      const config = gameConfig(`golden:${name}`, 0, {
-        game: HOLLYWOOD,
-        playerCounts: [players],
-        bots,
-        houseRules: variant === "houseRules" ? "random" : "default",
-      });
-      out.push({ name, config });
-    }
+  const sets: [string, readonly number[]][] = [
+    [HOLLYWOOD, [4, 5, 6]],
+    [SKITGUBBE, [2, 3, 4]],
+  ];
+  for (const [game, counts] of sets)
+    for (const players of counts)
+      for (const variant of VARIANTS) {
+        const name = `${game}-${players}p-${variant}`;
+        const bots =
+          variant === "normal"
+            ? ["normal"]
+            : variant === "easy"
+              ? ["easy"]
+              : ["normal", "easy", "random"];
+        const config = gameConfig(`golden:${name}`, 0, {
+          game,
+          playerCounts: [players],
+          bots,
+          houseRules: variant === "houseRules" ? "random" : "default",
+        });
+        out.push({ name, config });
+      }
   return out;
 }
 

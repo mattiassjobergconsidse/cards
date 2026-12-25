@@ -343,3 +343,25 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 **Found and fixed**
 - "A buy through the UI" was flaky: it looked for the buy question on the other tabs without waiting for it, so a slow tab was never asked to answer and the test waited for the timer. It now waits; 15 of 15 runs passed.
 
+
+## 2026-12-25 — Phase 14 (Skitgubbe / Vändtia)
+
+**Owner decisions:** all defaults SG-1…SG-22 accepted; after a 2 the turn passes; the app says "Skitgubbe", with "also called Vändtia" on the rules screen.
+
+**Done**
+- Rules: `docs/rules/skitgubbe/RULES_SPEC.md` (R-SG-…, in our own words) and `OPEN_QUESTIONS.md` (SG-0…23 and the house-rule table, now machine-checked).
+- Module `packages/games/src/skitgubbe/`: deal, swap (simultaneous), play (turns) with sources (hand → face-up → face-down), burning by 10s and four of a kind, chance cards, taking the pile, drawing back up, finishing one by one; 10 house rules. **No engine change**: `packages/engine` is untouched, and Hollywood's golden replays are byte for byte the same.
+- Tests: 30 rule tests (every house rule) with a random-player simulation, spec sync, mutation checks on the rank rule, burning and four of a kind (all caught).
+- Bots `packages/bots/src/skitgubbe.ts` (easy, normal), Skitgubbe invariants, 12 golden replays. Simulation: 10,000 games with random house rules, 0 violations, all finished; 1,000 fuzzed games clean; ~21 ms per game.
+- Web: `game/skitgubbe/` (model with tests, table, end screen, TV view, events), sv/en strings, the quick reference on the rules page and in the menu, the game in the picker. `TableProps` and the stand-in controls moved to `game/shared.tsx`; `Pile` got a `caption`.
+- Browser tests (`e2e/skitgubbe.spec.ts`, driver `e2e/sg.ts`): three tabs swap before the start and play (with axe scans), a TV follows the game, and (`@long`) a whole game over the network ends with a skitgubbe (2.2 min). `createRoom`/`fullRoom` take the game.
+- ADR 0003: the game-module API is final.
+
+**Found by the simulation and fixed**
+- With `goOutRestriction`, a player whose only cards were forbidden, and who had to play again, was offered nothing. The forbidden cards may now go when the pile can't be taken.
+- With the same rule, two players could pass the same cards round for ever. New rule SG-23 (awaits the owner): once the restriction has made you take the pile, it no longer applies to you.
+- A glass 7 couldn't be played on higher cards; it now goes on anything.
+- Normal bots passed the same cards back and forth in a third of games (every choice fixed). Bots now remember positions and play at random on a repeat. The browser-test driver had the same problem, and also took the pile instead of turning a hidden card. Both fixed.
+
+**Waiting for**
+- The owner confirms SG-23 (PLAN §11).

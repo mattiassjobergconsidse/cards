@@ -12,11 +12,12 @@ export const NAMES = ["Ada", "Bo", "Cyrillia", "Di", "Eva", "Fred"] as const;
 export async function createRoom(
   context: BrowserContext,
   name = "Ada",
+  game = "Hollywood",
 ): Promise<{ host: Page; link: string }> {
   const host = await context.newPage();
   await host.goto("./#/?net=tabs");
   await host.getByRole("button", { name: "Skapa spel" }).click();
-  await host.getByRole("radio", { name: /Hollywood/ }).click();
+  await host.getByRole("radio", { name: new RegExp(game) }).click();
   await host.getByLabel("Ditt namn").fill(name);
   await host.getByRole("button", { name: "Skapa spel" }).click();
   const link = await host.getByRole("button", { name: "Kopiera länk" }).getAttribute("data-link");
@@ -38,12 +39,17 @@ export async function join(
   return page;
 }
 
-/** A Hollywood room with `players` tabs (the host first), everyone ready. */
-export async function fullRoom(context: BrowserContext, players = 4): Promise<Page[]> {
-  const { host, link } = await createRoom(context, NAMES[0]);
+/** A room with `players` tabs (the host first), everyone ready; Hollywood unless `game` says. */
+export async function fullRoom(
+  context: BrowserContext,
+  players = 4,
+  game: "Hollywood" | "Skitgubbe" = "Hollywood",
+): Promise<Page[]> {
+  const { host, link } = await createRoom(context, NAMES[0], game);
   const pages = [host];
   for (let i = 1; i < players; i++) pages.push(await join(context, link, NAMES[i] as string));
-  await expect(host.getByRole("heading", { name: `Spelare (${players} av 6)` })).toBeVisible();
+  const max = game === "Skitgubbe" ? 4 : 6;
+  await expect(host.getByRole("heading", { name: `Spelare (${players} av ${max})` })).toBeVisible();
   return pages;
 }
 

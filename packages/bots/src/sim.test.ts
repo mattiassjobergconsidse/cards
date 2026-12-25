@@ -35,7 +35,8 @@ describe("game configs", () => {
   });
 
   it("bots exist for every game that lists them; unknown ones are refused", () => {
-    expect(BOT_GAMES).toEqual(["hollywood"]);
+    expect(BOT_GAMES).toEqual(["hollywood", "skitgubbe"]);
+    expect(createBot("skitgubbe", "normal", "x").name).toBe("skitgubbe-normal");
     for (const g of BOT_GAMES) expect(KNOWN_GAMES).toContain(g);
     expect(createBot("hollywood", "random", "x").name).toBe("random");
     expect(createBot("hollywood", "easy", "x").name).toBe("hollywood-easy");

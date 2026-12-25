@@ -1,11 +1,11 @@
 import { createGame } from "@cards/engine";
 import { describe, expect, it } from "vitest";
-import { createRegistry, GAME_IDS, GAMES, HOLLYWOOD, hollywood } from ".";
+import { createRegistry, GAME_IDS, GAMES, HOLLYWOOD, hollywood, SKITGUBBE, skitgubbe } from ".";
 
 describe("@cards/games", () => {
   it("lists the playable games", () => {
-    expect(GAME_IDS).toEqual([HOLLYWOOD]);
-    expect(GAMES).toEqual([hollywood]);
+    expect(GAME_IDS).toEqual([HOLLYWOOD, SKITGUBBE]);
+    expect(GAMES).toEqual([hollywood, skitgubbe]);
   });
 
   it("builds a registry that can start every game", () => {

@@ -903,13 +903,13 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 ---
 
 ### Phase 14 — Second game: Skitgubbe / Vändtia (proves the engine is general)
-**Status:** ⬜ · **Depends on:** 5, 10 · Game chosen by the owner 2026-12-20 (rules in §9d) · **🧑 Needs:** the owner answers the Skitgubbe open questions (§9d)
+**Status:** ✅ 2026-12-25 (🧑 the owner confirms SG-23, found by simulation) · **Depends on:** 5, 10 · Game chosen by the owner 2026-12-20 (rules in §9d); all defaults accepted 2026-12-25 (the turn passes after a 2; named "Skitgubbe", "also called Vändtia" on the rules screen)
 
-- [ ] `docs/rules/skitgubbe/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9d (Phase 1 method); 🧑 owner answers; data and house rules encoded with spec-sync tests
-- [ ] Ranking for games where players finish one by one (finish order; the last player is the loser), alongside Hollywood's points
-- [ ] List every engine change it needs; each must be generic (no game names in `packages/engine`); golden replays of Hollywood must still match
-- [ ] Game module, bots, table UI, simulation run
-- [ ] ADR: final game-module API
+- [x] `docs/rules/skitgubbe/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9d (Phase 1 method); 🧑 owner answers (all defaults, 2026-12-25); data and house rules encoded with spec-sync tests
+- [x] Ranking for games where players finish one by one (finish order; the last player is the loser), alongside Hollywood's points: `finishPlayer` and `ranking` from Phase 2 were enough
+- [x] List every engine change it needs: **none**; `packages/engine` is unchanged and Hollywood's golden replays match
+- [x] Game module, bots (easy/normal), table UI (phones and TV), quick reference, simulation run (10,000 games, 0 violations), 12 golden replays, browser tests (a whole game over the network)
+- [x] ADR: final game-module API (ADR 0003)
 
 **Acceptance:** both games play over the network from the same app; Hollywood's golden replays are unchanged.
 
@@ -971,7 +971,8 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 | Phase 11b | Approve the polished look (before/after board) | ✅ 2026-12-25 (owner: "looks ok") |
 | Phase 11 | Sign off after a real play session | ✅ 2026-12-25 (owner: "11 is ok") |
 | Phase 12 | Run the real-device test script with 4–6 phones (`docs/testing/DEVICE_TEST.md`, ready 2026-12-25) | ⬜ |
-| Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | 🟡 |
+| Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | ✅ 2026-12-25 (all defaults accepted) |
+| Phase 14 | Confirm SG-23, found by simulation: with `goOutRestriction` on, two players could pass the same cards round for ever, so once the restriction has made you take the pile it no longer applies to you (`docs/rules/skitgubbe/OPEN_QUESTIONS.md`) | ⬜ |
 | Phases 14b–14d | Rules given for Vändåtta, Hjärter and Plump (✅ 2026-12-21); answer their open questions in §9e–§9g | 🟡 |
 
 *Agents: when blocked, add a dated line here describing exactly what you need.*
@@ -987,6 +988,8 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 - **2026-12-25, Phase 11:** (1) The in-game *Regler* button became a *Meny*: the contract table (current round marked), the card points, this room's house rules, this device's settings (sound, vibration, motion, look, language) and the rules in brief; the contract badge opens it too. *Reason:* without it a player had to leave the game to turn the sound off. (2) The axe "label in name" check (WCAG 2.5.3) is skipped for card controls (`data-card-control`): the letters drawn on a card face are part of a picture, and the spoken name already names the card in full ("hjärter tre"); every other check runs on them. (3) Vibration: your turn, a buy question for you, a round's end, the game's end. Applied.
 - **2026-12-25, Phase 11b:** the polish is a shared material (`art/material.tsx`) laid over every look's cards, plus richer S-look figures and engraved backs, all behind the same art-pack API; the shared gradients and patterns, and each look's back, are put into the page once and referred to by id (each reference names a flat fallback colour, so a card drawn without them still looks right). Held cards keep a fairly tight shadow, as every card in the hand is its own layer. Raster art was not needed. Applied.
 - **2026-12-25, Phase 12:** (1) The host-handover notices ("this phone now holds the game", "another phone took over") and a failed save are shown on the game screen too, not only in the lobby — a handover nearly always happens mid-game. (2) **Anslutning** (diagnostics) is in the in-game menu as well. Applied. (3) **Stand-ins (owner: yes, 2026-12-25):** in a turn-based game a player whose phone is gone for good would stall the game on their turn. After a person has been away for 2 minutes mid-game, the host gets *Låt datorn spela för …*; a computer (normal level) then plays that seat until the person is back, when it stops by itself (their seat and hand stay theirs); the host can also stop it. The seat shows *datorn spelar* on every screen and the TV. It is saved with the game and survives a host reload and a handover. (4) **The host now notices a silent player:** a seated device that sends nothing for 12 s (players ping every 3 s) counts as gone, and is back the moment it speaks again; before, the host relied on the connection reporting a leave, which a frozen phone with an open connection never does. Applied.
+
+- **2026-12-25, Phase 14:** (1) **SG-23** (awaits the owner): with the off-by-default `goOutRestriction`, the simulation found two players who could never finish (one's last card was a forbidden 2, which sent them to the pile every time). Once the restriction has made a player take the pile, it no longer applies to them. Also, the forbidden cards may always go when the pile can't be taken (it is empty, or the player must play again after a burn or a 2), which the first version missed and left a player with no legal move. (2) A **glass 7** (`sevenSpecial`) goes on anything, as "glass" means in the sources; the first version only let it beat lower cards. (3) The house-rule table in `OPEN_QUESTIONS.md` uses Hollywood's machine-checked form (values, default, question, meaning) instead of bold labels, so a spec-sync test compares it with the code. (4) Choosing cards: tap cards of one rank to play several together; a card of another rank starts a new choice; *Lägg* plays what is chosen. Hidden cards are turned by tapping them. Applied.
 
 - **2026-12-24, Phase 9:** laying off is tap-based (select a card, tap a highlighted meld; a chooser appears when the card fits both ends or can swap a joker) instead of dragging a card onto a meld. *Reason:* the hand already uses drag for reordering, and on a phone a drag from the fan up to a small meld is easy to miss; tapping works the same with a keyboard and a screen reader. Dragging onto melds can come with Phase 11b's motion work if wanted.
 

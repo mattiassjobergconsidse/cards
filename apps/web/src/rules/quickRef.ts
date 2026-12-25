@@ -177,8 +177,117 @@ const HOLLYWOOD_EN: readonly RuleSection[] = [
   },
 ];
 
+const SKITGUBBE_SV: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "Målet",
+    points: [
+      "Kallas också Vändtia. Bli av med alla dina kort: först handen, sedan de uppvända korten på bordet och sist de dolda.",
+      "Den som blir av med allt först vinner. Den som sitter kvar sist med kort är skitgubbe.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Kort och giv",
+    points: [
+      "2–4 spelare och en vanlig kortlek utan jokrar. Färgerna spelar ingen roll.",
+      "Alla får tre dolda kort i en rad på bordet, tre uppvända ovanpå dem och tre på handen. Resten blir draghögen, och dess översta kort vänds upp och börjar högen.",
+      "Innan första draget får du byta kort mellan handen och dina uppvända kort.",
+    ],
+  },
+  {
+    id: "play",
+    title: "Din tur",
+    points: [
+      "Lägg ett eller flera kort av samma valör på högen. De ska vara lika höga som det översta kortet eller högre. Ordningen är 2 3 4 5 6 7 8 9 knekt dam kung ess.",
+      "Så länge draghögen räcker drar du upp till tre kort på handen igen efter ditt drag.",
+      "Kan du inte lägga något får du chansa: vänd draghögens översta kort och lägg det om det passar. Annars tar du upp hela högen, och turen går vidare.",
+    ],
+  },
+  {
+    id: "special",
+    title: "Tior, tvåor och fyra lika",
+    points: [
+      "En tia går på vad som helst och bränner högen: högen läggs bort, och du spelar igen.",
+      "En tvåa går på vad som helst, och efter den får nästa spelare lägga vilket kort som helst.",
+      "Ligger fyra kort av samma valör överst i högen, även från olika spelare, bränns den, och den som lade det fjärde spelar igen.",
+    ],
+  },
+  {
+    id: "table",
+    title: "Bordskorten",
+    points: [
+      "När handen är tom och draghögen slut spelar du från dina uppvända kort, och när de är slut från de dolda.",
+      "Ett dolt kort vänder du utan att veta vad det är. Passar det ligger det kvar, annars tar du upp högen och kortet.",
+    ],
+  },
+  {
+    id: "end",
+    title: "Slutet",
+    points: [
+      "Den som har blivit av med alla sina kort är klar, och de andra spelar vidare utan den.",
+      "När bara en spelare har kort kvar är spelet slut, och den spelaren är skitgubbe.",
+    ],
+  },
+];
+
+const SKITGUBBE_EN: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "The goal",
+    points: [
+      "Also called Vändtia. Get rid of all your cards: first your hand, then your face-up table cards and finally the hidden ones.",
+      "Whoever is out first wins. Whoever is left last holding cards is the skitgubbe.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Cards and deal",
+    points: [
+      "2–4 players and a standard pack without jokers. Suits don't matter.",
+      "Everyone gets three hidden cards in a row on the table, three face up on top of them and three in hand. The rest is the stock; its top card is turned up and starts the pile.",
+      "Before the first turn you may swap cards between your hand and your face-up cards.",
+    ],
+  },
+  {
+    id: "play",
+    title: "Your turn",
+    points: [
+      "Play one or more cards of one rank onto the pile, as high as the top card or higher. From low to high: 2 3 4 5 6 7 8 9 jack queen king ace.",
+      "While the stock lasts you draw back up to three cards in hand after your turn.",
+      "If nothing fits you may take a chance: turn the top of the stock and play it if it fits. Otherwise you take the whole pile, and the turn passes.",
+    ],
+  },
+  {
+    id: "special",
+    title: "Tens, twos and four of a kind",
+    points: [
+      "A ten goes on anything and burns the pile: it leaves the game, and you play again.",
+      "A two goes on anything, and after it the next player may play any card.",
+      "Four cards of one rank on top of the pile, even from different players, burn it, and whoever played the fourth plays again.",
+    ],
+  },
+  {
+    id: "table",
+    title: "Table cards",
+    points: [
+      "With your hand empty and the stock gone you play from your face-up cards, and when those are gone from the hidden ones.",
+      "You turn a hidden card without knowing what it is. If it fits it stays; if not you take the pile and that card.",
+    ],
+  },
+  {
+    id: "end",
+    title: "The end",
+    points: [
+      "Whoever has got rid of all their cards is out, and the others play on without them.",
+      "When only one player still has cards the game is over, and that player is the skitgubbe.",
+    ],
+  },
+];
+
 const REFS: Readonly<Record<string, Readonly<Record<Language, readonly RuleSection[]>>>> = {
   hollywood: { sv: HOLLYWOOD_SV, en: HOLLYWOOD_EN },
+  skitgubbe: { sv: SKITGUBBE_SV, en: SKITGUBBE_EN },
 };
 
 /** The rules in brief for `game` in `lang`; empty for a game without one yet. */

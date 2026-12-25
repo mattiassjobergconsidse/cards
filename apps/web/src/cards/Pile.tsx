@@ -15,6 +15,7 @@ export function Pile({
   size = 64,
   onTake,
   highlight = false,
+  caption,
 }: {
   kind: "stock" | "discard";
   count: number;
@@ -24,6 +25,8 @@ export function Pile({
   onTake?: () => void;
   /** The player may take from here now. */
   highlight?: boolean;
+  /** Replaces the short caption under the pile (a game whose words differ). */
+  caption?: string;
 }): ReactNode {
   const { t } = useT();
   const layers = Math.min(4, Math.ceil(count / 12));
@@ -82,7 +85,8 @@ export function Pile({
         </div>
       )}
       <span className="font-ui text-xs font-bold text-cream-300" aria-hidden>
-        {kind === "stock" ? t("pile.stockShort", { count }) : t("pile.discardShort", { count })}
+        {caption ??
+          (kind === "stock" ? t("pile.stockShort", { count }) : t("pile.discardShort", { count }))}
       </span>
     </div>
   );

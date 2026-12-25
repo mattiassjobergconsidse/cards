@@ -247,7 +247,41 @@ function hollywood(
   return out;
 }
 
-export const GAME_INVARIANTS: Readonly<Record<string, GameInvariant>> = { hollywood };
+const count = (s: GameState, zone: string) => s.zones[zone]?.cards.length ?? 0;
+
+/**
+ * Skitgubbe (docs/rules/skitgubbe/RULES_SPEC.md): burned cards never come
+ * back, face-down cards only go (and only from the player who acts),
+ * face-up cards grow only in the swap, a hand is drawn back up to three while
+ * the stock lasts (R-SG-DRAW), a finished player holds nothing, and the
+ * finished game names its last player the skitgubbe.
+ */
+function skitgubbe(before: GameState, after: GameState): string[] {
+  const out: string[] = [];
+  if (count(after, "burned") < count(before, "burned")) out.push("burned cards came back");
+  const swapping = before.step?.id === "swap";
+  for (const p of after.seatOrder) {
+    if (count(after, `down:${p}`) > count(before, `down:${p}`))
+      out.push(`${p}: face-down cards grew`);
+    if (!swapping && count(after, `up:${p}`) > count(before, `up:${p}`))
+      out.push(`${p}: face-up cards grew outside the swap`);
+    if (count(after, "stock") > 0 && after.step?.id === "play" && count(after, `hand:${p}`) < 3)
+      out.push(`${p}: ${count(after, `hand:${p}`)} cards in hand while the stock lasts`);
+    const left = count(after, `hand:${p}`) + count(after, `up:${p}`) + count(after, `down:${p}`);
+    if (after.players[p]?.finished != null && after.data["skitgubbe"] !== p && left > 0)
+      out.push(`${p} finished holding ${left} cards`);
+  }
+  if (after.status === "finished") {
+    const last = after.ranking?.at(-1);
+    if (last?.length !== 1 || after.data["skitgubbe"] !== last[0])
+      out.push(
+        `the skitgubbe ${String(after.data["skitgubbe"])} isn't the last place ${JSON.stringify(last)}`,
+      );
+  }
+  return out;
+}
+
+export const GAME_INVARIANTS: Readonly<Record<string, GameInvariant>> = { hollywood, skitgubbe };
 
 /** Check one transition `before` → `after` caused by an action that emitted `events`. */
 export function checkTransition(

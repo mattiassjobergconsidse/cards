@@ -13,8 +13,9 @@ import { useClientSnapshot, useHostSaveError, useWakeLock } from "../session/hoo
 import type { Session } from "../session/session";
 import { GenericTable } from "./GenericTable";
 import { HollywoodTable } from "./hollywood/HollywoodTable";
+import { SkitgubbeTable } from "./skitgubbe/SkitgubbeTable";
 
-const TABLES = { hollywood: HollywoodTable } as const;
+const TABLES = { hollywood: HollywoodTable, skitgubbe: SkitgubbeTable } as const;
 
 export function GameScreen({ session }: { session: Session }): ReactNode {
   const { t } = useT();

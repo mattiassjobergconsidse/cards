@@ -1,0 +1,182 @@
+{
+  "format": 1,
+  "name": "skitgubbe-4p-houseRules",
+  "seed": "golden:skitgubbe-4p-houseRules#0",
+  "setup": {
+    "game": "skitgubbe",
+    "players": [
+      {
+        "id": "a",
+        "name": "Ada"
+      },
+      {
+        "id": "b",
+        "name": "Bo"
+      },
+      {
+        "id": "c",
+        "name": "Cy"
+      },
+      {
+        "id": "d",
+        "name": "Di"
+      }
+    ],
+    "dealer": "d",
+    "options": {
+      "houseRules": {
+        "swapBeforeStart": true,
+        "firstCardEffects": true,
+        "twoPlayAgain": true,
+        "voluntaryPickUp": true,
+        "mixHandAndTable": false,
+        "pileVisible": "top",
+        "sevenSpecial": true,
+        "goOutRestriction": "twoTen",
+        "downCards": "turnUp",
+        "firstPlay": "lowestCard"
+      }
+    }
+  },
+  "bots": [
+    "normal",
+    "easy",
+    "easy",
+    "easy"
+  ],
+  "summary": {
+    "status": "finished",
+    "round": 1,
+    "scores": {
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "d": 0
+    },
+    "ranking": [
+      [
+        "d"
+      ],
+      [
+        "a"
+      ],
+      [
+        "c"
+      ],
+      [
+        "b"
+      ]
+    ]
+  },
+  "fingerprints": {
+    "state": "1f5fe936233f1814a82edadad043",
+    "events": "1317fff62ab4131976e28f469b53",
+    "eventCount": 423
+  },
+  "log": [
+    {"type":"step","player":"b","name":"ready","payload":null},
+    {"type":"step","player":"a","name":"swap","payload":["c14","c5"]},
+    {"type":"step","player":"a","name":"swap","payload":["c37","c6"]},
+    {"type":"step","player":"a","name":"ready","payload":null},
+    {"type":"step","player":"c","name":"ready","payload":null},
+    {"type":"step","player":"d","name":"ready","payload":null},
+    {"type":"step","player":"d","name":"play","payload":["c42"]},
+    {"type":"step","player":"a","name":"play","payload":["c5"]},
+    {"type":"step","player":"b","name":"play","payload":["c52"]},
+    {"type":"step","player":"c","name":"play","payload":["c26"]},
+    {"type":"step","player":"d","name":"play","payload":["c49"]},
+    {"type":"step","player":"d","name":"play","payload":["c9"]},
+    {"type":"step","player":"a","name":"play","payload":["c7"]},
+    {"type":"step","player":"b","name":"play","payload":["c36"]},
+    {"type":"step","player":"b","name":"play","payload":["c16"]},
+    {"type":"step","player":"c","name":"play","payload":["c45"]},
+    {"type":"step","player":"d","name":"play","payload":["c40"]},
+    {"type":"step","player":"a","name":"chance","payload":null},
+    {"type":"step","player":"b","name":"play","payload":["c46"]},
+    {"type":"step","player":"c","name":"play","payload":["c48"]},
+    {"type":"step","player":"d","name":"play","payload":["c28"]},
+    {"type":"step","player":"d","name":"play","payload":["c44"]},
+    {"type":"step","player":"a","name":"play","payload":["c6","c45"]},
+    {"type":"step","player":"b","name":"play","payload":["c32"]},
+    {"type":"step","player":"c","name":"play","payload":["c24"]},
+    {"type":"step","player":"d","name":"pickUp","payload":null},
+    {"type":"step","player":"a","name":"play","payload":["c29","c16"]},
+    {"type":"step","player":"b","name":"play","payload":["c27"]},
+    {"type":"step","player":"c","name":"pickUp","payload":null},
+    {"type":"step","player":"d","name":"play","payload":["c19","c6","c45","c32"]},
+    {"type":"step","player":"d","name":"play","payload":["c34","c47"]},
+    {"type":"step","player":"a","name":"play","payload":["c22"]},
+    {"type":"step","player":"b","name":"play","payload":["c2"]},
+    {"type":"step","player":"b","name":"play","payload":["c8"]},
+    {"type":"step","player":"c","name":"play","payload":["c25"]},
+    {"type":"step","player":"d","name":"play","payload":["c28"]},
+    {"type":"step","player":"d","name":"play","payload":["c44"]},
+    {"type":"step","player":"a","name":"play","payload":["c50"]},
+    {"type":"step","player":"b","name":"play","payload":["c1"]},
+    {"type":"step","player":"c","name":"play","payload":["c27"]},
+    {"type":"step","player":"d","name":"play","payload":["c46"]},
+    {"type":"step","player":"a","name":"play","payload":["c40"]},
+    {"type":"step","player":"b","name":"pickUp","payload":null},
+    {"type":"step","player":"c","name":"play","payload":["c29","c16"]},
+    {"type":"step","player":"d","name":"play","payload":["c24"]},
+    {"type":"step","player":"a","name":"play","payload":["c14"]},
+    {"type":"step","player":"b","name":"play","payload":["c1","c27","c40"]},
+    {"type":"step","player":"b","name":"play","payload":["c34","c47","c8"]},
+    {"type":"step","player":"c","name":"pickUp","payload":null},
+    {"type":"step","player":"d","name":"play","payload":["c48"]},
+    {"type":"step","player":"a","name":"play","payload":["c37"]},
+    {"type":"step","player":"b","name":"play","payload":["c2"]},
+    {"type":"step","player":"b","name":"play","payload":["c46"]},
+    {"type":"step","player":"c","name":"play","payload":["c18"]},
+    {"type":"step","player":"d","name":"play","payload":["c39"]},
+    {"type":"step","player":"a","name":"play","payload":["c33"]},
+    {"type":"step","player":"b","name":"play","payload":["c28"]},
+    {"type":"step","player":"b","name":"play","payload":["c22"]},
+    {"type":"step","player":"c","name":"pickUp","payload":null},
+    {"type":"step","player":"d","name":"play","payload":["c10"]},
+    {"type":"step","player":"d","name":"play","payload":["c12","c51"]},
+    {"type":"step","player":"a","name":"pickUp","payload":null},
+    {"type":"step","player":"b","name":"play","payload":["c25"]},
+    {"type":"step","player":"c","name":"play","payload":["c39"]},
+    {"type":"step","player":"d","name":"play","payload":["c41"]},
+    {"type":"step","player":"d","name":"play","payload":["c30"]},
+    {"type":"step","player":"a","name":"play","payload":["c12","c51"]},
+    {"type":"step","player":"b","name":"pickUp","payload":null},
+    {"type":"step","player":"c","name":"play","payload":["c37"]},
+    {"type":"step","player":"a","name":"play","payload":["c11"]},
+    {"type":"step","player":"b","name":"play","payload":["c39"]},
+    {"type":"step","player":"c","name":"play","payload":["c2"]},
+    {"type":"step","player":"c","name":"play","payload":["c34","c47","c8"]},
+    {"type":"step","player":"a","name":"play","payload":["c35"]},
+    {"type":"step","player":"b","name":"play","payload":["c25","c12","c51"]},
+    {"type":"step","player":"c","name":"play","payload":["c28"]},
+    {"type":"step","player":"c","name":"play","payload":["c48","c22"]},
+    {"type":"step","player":"a","name":"pickUp","payload":null},
+    {"type":"step","player":"b","name":"play","payload":["c50"]},
+    {"type":"step","player":"c","name":"play","payload":["c46"]},
+    {"type":"step","player":"a","name":"play","payload":["c25","c12","c51"]},
+    {"type":"step","player":"b","name":"play","payload":["c41"]},
+    {"type":"step","player":"b","name":"play","payload":["c30"]},
+    {"type":"step","player":"c","name":"play","payload":["c33"]},
+    {"type":"step","player":"a","name":"play","payload":["c34","c47","c8"]},
+    {"type":"step","player":"b","name":"pickUp","payload":null},
+    {"type":"step","player":"c","name":"play","payload":["c18"]},
+    {"type":"step","player":"a","name":"play","payload":["c35","c48","c22"]},
+    {"type":"step","player":"b","name":"play","payload":["c25","c12","c51"]},
+    {"type":"step","player":"c","name":"play","payload":["c23"]},
+    {"type":"step","player":"c","name":"play","payload":["c17"]},
+    {"type":"step","player":"a","name":"play","payload":["c37","c11"]},
+    {"type":"step","player":"b","name":"play","payload":["c50"]},
+    {"type":"step","player":"c","name":"play","payload":["c15"]},
+    {"type":"step","player":"c","name":"play","payload":["c4"]},
+    {"type":"step","player":"a","name":"play","payload":["c39"]},
+    {"type":"step","player":"b","name":"play","payload":["c46","c33"]},
+    {"type":"step","player":"c","name":"play","payload":["c20"]},
+    {"type":"step","player":"a","name":"play","payload":["c2"]},
+    {"type":"step","player":"a","name":"play","payload":["c28"]},
+    {"type":"step","player":"a","name":"play","payload":["c21"]},
+    {"type":"step","player":"b","name":"play","payload":["c34","c47","c8"]},
+    {"type":"step","player":"b","name":"play","payload":["c30"]},
+    {"type":"step","player":"c","name":"play","payload":["c38"]}
+  ]
+}

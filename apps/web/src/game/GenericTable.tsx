@@ -7,8 +7,8 @@ import type { Json } from "@cards/engine";
 import type { ReactNode } from "react";
 import { Button, Panel } from "../components/ui";
 import { useT } from "../i18n";
-import type { TableProps } from "./hollywood/HollywoodTable";
 import { PromptSheet } from "./PromptSheet";
+import type { TableProps } from "./shared";
 
 export function GenericTable({ snap, act }: TableProps): ReactNode {
   const { t } = useT();

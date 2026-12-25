@@ -50,4 +50,5 @@ export {
   simRegistry,
   type Violation,
 } from "./sim";
+export { createSkitgubbeBot, type SkitgubbeLevel } from "./skitgubbe";
 export { type Bot, type BotInput, botRng, pick } from "./types";

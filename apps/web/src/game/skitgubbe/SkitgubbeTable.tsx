@@ -17,6 +17,7 @@ import { HelpSheet } from "../../help/Help";
 import { type StringKey, useT } from "../../i18n";
 import { vibrate } from "../../settings/settings";
 import { playSound } from "../../sound/sounds";
+import { HintLine } from "../hints";
 import type { Announcement } from "../hollywood/events";
 import { type Move, StandIns, type TableProps } from "../shared";
 import { EndScreen } from "./EndScreen";
@@ -259,6 +260,7 @@ export function SkitgubbeTable({
           {status}
         </p>
         {error ? <Notice tone="error">{t("game.failed", { message: error })}</Notice> : null}
+        <HintLine snap={snap} />
 
         {canSwap ? (
           <div className="game-actions flex flex-wrap justify-center gap-2" data-testid="actions">

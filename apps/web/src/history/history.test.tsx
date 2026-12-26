@@ -14,6 +14,7 @@ import { computerPlayers } from "../session/session";
 import {
   clearGames,
   type GameRecord,
+  gamesIn,
   loadGames,
   MAX_GAMES,
   recordOf,
@@ -179,16 +180,50 @@ describe("stats and storage", () => {
   });
 
   it("counts wins, the best (lowest) total and averages", () => {
-    const s = statsOf([game("a", 40, 1), game("b", 120, 2), game("c", 80, 1)]);
-    expect(s).toEqual({ played: 3, wins: 2, best: 40, average: 80, averagePlace: 4 / 3 });
+    const s = statsOf([game("a", 40, 1, 3), game("b", 120, 2, 2), game("c", 80, 1, 1)]);
+    expect(s).toEqual({
+      played: 3,
+      wins: 2,
+      best: 40,
+      average: 80,
+      averagePlace: 4 / 3,
+      streak: 1,
+      longestStreak: 1,
+    });
     expect(statsOf([])).toEqual({
       played: 0,
       wins: 0,
       best: null,
       average: null,
       averagePlace: null,
+      streak: 0,
+      longestStreak: 0,
     });
     expect(statsOf([{ ...game("x", 7, 2), me: null }]).played).toBe(0);
+  });
+
+  it("per game: high totals best in Plump, no best over mixed games or in Skitgubbe; streaks", () => {
+    const plump = (id: string, score: number, place: number, at: number): GameRecord => ({
+      ...game(id, score, place, at),
+      game: "plump",
+      lowWins: false,
+    });
+    const p = statsOf([plump("a", 120, 1, 3), plump("b", 90, 1, 2), plump("c", 150, 2, 1)]);
+    expect(p).toMatchObject({ best: 150, streak: 2, longestStreak: 2 });
+    const mixed = statsOf([plump("a", 120, 1, 3), game("h", 40, 1, 2)]);
+    expect(mixed).toMatchObject({ played: 2, wins: 2, best: null, average: null });
+    const sg = statsOf([{ ...game("s", 0, 1, 1), game: "skitgubbe" }]);
+    expect(sg).toMatchObject({ played: 1, best: null, average: null });
+    // Hjärter: low totals win, also for records saved before this was known.
+    const hj = statsOf([
+      { ...game("x", 30, 1, 2), game: "hjarter", lowWins: false },
+      { ...game("y", 90, 2, 1), game: "hjarter", lowWins: false },
+    ]);
+    expect(hj.best).toBe(30);
+    expect(gamesIn([plump("a", 1, 1, 1), game("b", 1, 1, 1), game("c", 1, 1, 1)])).toEqual([
+      "hollywood",
+      "plump",
+    ]);
   });
 
   it("saves each game once, newest first, keeps at most MAX_GAMES, and clears", async () => {
@@ -217,5 +252,14 @@ describe("stats and storage", () => {
     expect(html).toContain("Ada (du)");
     expect(html).toContain("Bo · Dator");
     expect(renderToStaticMarkup(<HistoryList games={[]} />)).toContain("Inga spel ännu");
+    const two = [game("a", 40, 1, 2), { ...game("b", 12, 1, 1), game: "plump", lowWins: false }];
+    const all = renderToStaticMarkup(<HistoryList games={two} />);
+    expect(all).toContain("Alla spel");
+    expect(all).toContain("Din statistik<");
+    expect(all).not.toContain("Bästa resultat");
+    const one = renderToStaticMarkup(<HistoryList games={two} initial="plump" />);
+    expect(one).toContain("Din statistik i Plump");
+    expect(one).toContain("Bästa resultat");
+    expect(one).not.toContain("Hollywood,");
   });
 });

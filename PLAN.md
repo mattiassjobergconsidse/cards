@@ -1069,14 +1069,13 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 ---
 
 ### Phase 15 — Optional extras (owner picks)
-**Status:** ⬜ · **Depends on:** 10
+**Status:** ✅ 2026-12-26 · **Depends on:** 10 · The owner picked 1, 2 and 3 (illustrated looks, hints, statistics), in the order statistics, hints, illustrated; the relay and the shared package are skipped
 
-- [ ] Illustrated art looks (as brew Phase 19), owner-approved board first
-- [ ] Hints toggle ("you can lay off on Anna's run") for beginners
-- [ ] Per-device statistics per game
-- [ ] Hosted relay `Transport` as a P2P alternative
-- [ ] Shared package with brew for net/protocol/shell code (§9b note)
-
+- [x] Per-device statistics per game: the history page picks all games or one; current and longest win streak; best and average totals only per game (lowest in Hollywood, Vändåtta and Hjärter; none for Skitgubbe)
+- [x] Hints toggle for beginners (a setting, off by default, also in the game menu): what the normal computer player would do now, in words, from the player's own view; all seven games
+- [x] Illustrated art look *Svensk klassisk, illustrerad* (as brew Phase 19), the default look since 2026-12-26 (owner): the owner approved `docs/design/style-board-illustrated.html` (2026-12-26); the whole deck (with the jester joker), a fifth look in the picker and the gallery, larger court indices for a fanned hand, contrast checks
+- ~~Hosted relay `Transport` as a P2P alternative~~ (skipped by the owner, 2026-12-26)
+- ~~Shared package with brew for net/protocol/shell code~~ (skipped by the owner, 2026-12-26)
 ---
 
 ## 11. Human-input checklist (owner)
@@ -1091,6 +1090,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 | Phase 11b | Approve the polished look (before/after board) | ✅ 2026-12-25 (owner: "looks ok") |
 | Phase 11 | Sign off after a real play session | ✅ 2026-12-25 (owner: "11 is ok") |
 | Phase 12 | Run the real-device test script with 4–6 phones (`docs/testing/DEVICE_TEST.md`, ready 2026-12-25) | ⬜ |
+| Phase 13 | Copy `.github/workflows/e2e.yml` into the repository by hand (the workflows folder is protected) | ✅ 2026-12-26 |
 | Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | ✅ 2026-12-25 (all defaults accepted) |
 | Phase 14b | Answer Vändåtta's open questions (§9e) | ✅ 2026-12-26 (all defaults; lappen button with your rule; 2 players: a joker gives another turn) |
 | Phase 14b | Optional: review VA-17…VA-20, settled while writing the spec (forgotten call lasts one turn; a deal nobody can finish ends and everyone scores; every deal starts clockwise; no joker after an 8) in `docs/rules/vandatta/OPEN_QUESTIONS.md` | ⬜ |
@@ -1100,6 +1100,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 | Phase 14e | Answer 31's open questions (§9i) | ✅ 2026-12-26 (your rules text; three of a kind = 30; the knocker risks more; other defaults) |
 | Phase 14e | Optional: review TT-13 (the card taken from the pile can't go straight back) and TT-14 (a deal that would put everyone out is played again) in `docs/rules/trettioett/OPEN_QUESTIONS.md` | ⬜ |
 | Phase 14f | Answer Byggkasino's open questions (§9j, BK-1…14) | ✅ 2026-12-26 (high values from the hand; pictures 11/12/13; sistan 1; spades 2; to 16; other defaults) |
+| Phase 15 | Approve the illustrated look's style board (`docs/design/style-board-illustrated.html`) or say what to change | ✅ 2026-12-26 ("looks good") |
 | Phase 14 | Confirm SG-23, found by simulation: with `goOutRestriction` on, two players could pass the same cards round for ever, so once the restriction has made you take the pile it no longer applies to you (`docs/rules/skitgubbe/OPEN_QUESTIONS.md`) | ⬜ |
 | Phases 14b–14d | Rules given for Vändåtta, Hjärter and Plump (✅ 2026-12-21); answer their open questions in §9e–§9g | 🟡 |
 
@@ -1118,6 +1119,8 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 - **2026-12-25, Phase 12:** (1) The host-handover notices ("this phone now holds the game", "another phone took over") and a failed save are shown on the game screen too, not only in the lobby — a handover nearly always happens mid-game. (2) **Anslutning** (diagnostics) is in the in-game menu as well. Applied. (3) **Stand-ins (owner: yes, 2026-12-25):** in a turn-based game a player whose phone is gone for good would stall the game on their turn. After a person has been away for 2 minutes mid-game, the host gets *Låt datorn spela för …*; a computer (normal level) then plays that seat until the person is back, when it stops by itself (their seat and hand stay theirs); the host can also stop it. The seat shows *datorn spelar* on every screen and the TV. It is saved with the game and survives a host reload and a handover. (4) **The host now notices a silent player:** a seated device that sends nothing for 12 s (players ping every 3 s) counts as gone, and is back the moment it speaks again; before, the host relied on the connection reporting a leave, which a frozen phone with an open connection never does. Applied.
 
 - **2026-12-26, Phase 14c:** (1) Passing is a hidden `lockstep` step with free-form commits (three of your own cards); the hint, a valid commit, is your three highest cards. (2) A play is the listed set of card IDs: one card, or two in the first trick for a player with an extra card. (3) HJ-12 and HJ-13 settled while writing the spec (see §11). (4) When a trick has just been taken, the table shows it faded with who took it, so everyone sees its last card. (5) `ScoreSheet` takes a `roundLabel` ("Giv" for Hjärter). Applied.
+- **2026-12-26, Phase 15 (2):** The illustrated look is the default look (owner). Devices that already chose a look keep their choice. Applied.
+- **2026-12-26, Phase 15:** (1) Hints are the normal computer player's move put into words, rather than hand-written tips per game: every game gets them at once, and they never use more than the player's own view. (2) The history's best and average totals are shown only for one game at a time, and the low-wins games are now Hollywood, Vändåtta and Hjärter (older records saved Vändåtta and Hjärter wrongly; stats now go by the game). (3) The illustrated look is a draft outside the look picker until the owner approves its board. Applied.
 - **2026-12-26, Phase 14f:** (1) The owner's answers replace two of the source page's rules: picture cards count 11/12/13 (the page: pairing only, kept as `courtValues: pairOnly`) and there is a point for the last take (the page: none). (2) Builds are table zones of their own (`build:<n>`, zone data value and owners), created and removed during play. (3) The UI is "a hand card, then table cards": the buttons are enabled only for a listed move that matches the choice exactly. Applied.
 - **2026-12-26, Phase 14d:** (1) The owner's score sheet sets the default deal order: 10 down to 1, three more 1-card deals, back up to 10 (22 deals; `sequence`), with "down only" and SPF's "down and up" as options; all 1-card deals use the lobby's variant (PL-12). (2) Bids made at once that add up are changed by the dealer in a short `adjust` step. (3) `ScoreSheet` takes `rowLabels` (the cards in each deal, as on the owner's sheet) and `zeroText` ("plump"). Applied.
 - **2026-12-26, Phase 14e:** (1) Where the owner's pasted rules and their explicit answers differ, the answers win (the knocker risks more, "on the brink", 2–8 players); the plain showdown from the text ("the lowest lose one each") is the house rules `knockerPenalty` 1 + `knockerTie` "loses". (2) A player's engine score is their points left, never below 0; the deal's losses go into the results as negative numbers. (3) The stock running out starts a last round with no knocker (TT-9), so every deal ends. (4) TT-13 and TT-14 settled while writing the spec (see §11). (5) Aces in any suit (TT-5) and Schwimmen (TT-1) are not offered. Applied.

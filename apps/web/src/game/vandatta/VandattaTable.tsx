@@ -18,6 +18,7 @@ import { HelpSheet } from "../../help/Help";
 import { useT } from "../../i18n";
 import { vibrate } from "../../settings/settings";
 import { playSound } from "../../sound/sounds";
+import { HintLine } from "../hints";
 import type { Announcement } from "../hollywood/events";
 import { RoundEnd } from "../hollywood/RoundEnd";
 import { type Move, StandIns, type TableProps } from "../shared";
@@ -279,6 +280,7 @@ export function VandattaTable({
           {status}
         </p>
         {error ? <Notice tone="error">{t("game.failed", { message: error })}</Notice> : null}
+        <HintLine snap={snap} />
 
         {myTurn ? (
           <div className="game-actions flex flex-wrap justify-center gap-2" data-testid="actions">

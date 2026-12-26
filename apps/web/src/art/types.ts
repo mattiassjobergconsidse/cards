@@ -13,10 +13,10 @@ import type { StandardFace } from "@cards/cardlib";
 export const CARD_W = 250;
 export const CARD_H = 350;
 
-/** The looks (owner 2026-12-24): S is the default. */
-export const LOOKS = ["classic", "club", "midnight", "kitchen"] as const;
+/** The looks (owner 2026-12-24); the illustrated S is the default since 2026-12-26 (owner). */
+export const LOOKS = ["classic", "club", "midnight", "kitchen", "illustrated"] as const;
 export type Look = (typeof LOOKS)[number];
-export const DEFAULT_LOOK: Look = "classic";
+export const DEFAULT_LOOK: Look = "illustrated";
 
 /** Index letters follow the language: E Kn D K in Swedish, A J Q K in English. */
 export type Letters = "sv" | "en";

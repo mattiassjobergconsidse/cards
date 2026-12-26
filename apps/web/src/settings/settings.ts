@@ -10,13 +10,14 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_LOOK, LOOKS, type Look } from "../art/types";
 
-export type SettingKey = "sound" | "vibration" | "reduceMotion" | "fourColor";
+export type SettingKey = "sound" | "vibration" | "reduceMotion" | "fourColor" | "hints";
 
 const STORAGE: Record<SettingKey, string> = {
   sound: "cards.sound",
   vibration: "cards.vibration",
   reduceMotion: "cards.reduceMotion",
   fourColor: "cards.fourColor",
+  hints: "cards.hints",
 };
 
 export const DEFAULTS: Record<SettingKey, boolean> = {
@@ -25,6 +26,8 @@ export const DEFAULTS: Record<SettingKey, boolean> = {
   reduceMotion: false,
   /** Owner 2026-12-24: four-colour suits are a setting, off by default. */
   fourColor: false,
+  /** Phase 15: hints for beginners, off by default. */
+  hints: false,
 };
 
 /** Stored as "1"/"0" (brew also wrote "on"/"off"; both are read). */

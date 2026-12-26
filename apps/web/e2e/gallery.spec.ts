@@ -13,11 +13,15 @@ test("the gallery draws the whole deck and switches look and four colours", asyn
   // 52 faces + 2 jokers + a back in the deck panel alone.
   expect(await gallery.locator("svg.card").count()).toBeGreaterThan(55);
 
-  // S is the default look; choosing another is remembered.
-  await expect(page.getByRole("radio", { name: /Svensk klassisk/ })).toHaveAttribute(
+  // The illustrated look is the default (owner 2026-12-26); choosing another is remembered.
+  await expect(page.locator("html")).toHaveAttribute("data-look", "illustrated");
+  await expect(page.getByRole("radio", { name: "Svensk klassisk, illustrerad" })).toHaveAttribute(
     "aria-checked",
     "true",
   );
+  await expect(page.getByRole("radio")).toHaveCount(5);
+  await page.getByRole("radio", { name: "Svensk klassisk", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "classic");
   await page.getByRole("radio", { name: /Midnattsblå/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-look", "midnight");
   await page.reload();

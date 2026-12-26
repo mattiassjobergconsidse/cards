@@ -124,6 +124,9 @@ export function SettingsPanel({
           label="settings.fourColor"
           note={t("settings.fourColorNote")}
         />
+        {tv ? null : (
+          <SettingSwitch setting="hints" label="settings.hints" note={t("settings.hintsNote")} />
+        )}
         <SettingSwitch setting="sound" label="settings.sound" />
         {tv ? null : (
           <SettingSwitch

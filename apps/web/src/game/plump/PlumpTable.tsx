@@ -18,6 +18,7 @@ import { HelpSheet } from "../../help/Help";
 import { useT } from "../../i18n";
 import { vibrate } from "../../settings/settings";
 import { playSound } from "../../sound/sounds";
+import { HintLine } from "../hints";
 import type { Announcement } from "../hollywood/events";
 import { type Move, StandIns, type TableProps } from "../shared";
 import { DealEnd } from "./DealEnd";
@@ -237,6 +238,7 @@ export function PlumpTable({
           {status}
         </p>
         {error ? <Notice tone="error">{t("game.failed", { message: error })}</Notice> : null}
+        <HintLine snap={snap} />
 
         {bidding ? (
           <fieldset

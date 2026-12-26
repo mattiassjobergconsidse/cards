@@ -184,7 +184,7 @@ function courtHalf(rank: Rank, suit: Suit, col: string): string {
     ${face(rank, hair)}${hat(rank, c)}${prop(rank, c)}</g>`;
 }
 
-function jester(): string {
+export function jester(): string {
   const tunic = [0, 1, 2, 3, 4]
     .flatMap((i) =>
       [0, 1, 2].map(

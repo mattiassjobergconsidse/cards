@@ -2,7 +2,10 @@
  * Game history and stats (PLAN.md Phase 10, ported from brew and made
  * game-generic): every finished game this device played is saved in
  * IndexedDB — the game, who played, totals and places. Nothing leaves the
- * device. "Best" follows the game: in Hollywood the lowest total is best.
+ * device. "Best" follows the game: in Hollywood, Vändåtta and Hjärter the
+ * lowest total is best. Stats can be taken over all games or one game
+ * (Phase 15: per-game statistics); best and average totals only make sense
+ * for one game at a time.
  */
 import type { PlayerId, PlayerView } from "@cards/engine";
 import type { LobbyPlayer } from "@cards/protocol";
@@ -29,7 +32,14 @@ export interface GameRecord {
 }
 
 /** Games whose totals count against you. */
-const LOW_WINS: ReadonlySet<string> = new Set(["hollywood"]);
+const LOW_WINS: ReadonlySet<string> = new Set(["hollywood", "vandatta", "hjarter"]);
+/** Games without a total worth comparing (Skitgubbe: only the finishing order counts). */
+const NO_TOTAL: ReadonlySet<string> = new Set(["skitgubbe"]);
+
+/** Is a low total good in `game`? (Older records may have saved this wrongly.) */
+export const lowWinsIn = (game: string): boolean => LOW_WINS.has(game);
+/** Does `game` have totals worth a best and an average? */
+export const hasTotals = (game: string): boolean => !NO_TOTAL.has(game);
 
 /** Build the record of a finished game from the final view. */
 export function recordOf(
@@ -58,7 +68,7 @@ export function recordOf(
     game: view.game,
     finishedAt: now,
     rounds: view.results.length,
-    lowWins: LOW_WINS.has(view.game),
+    lowWins: lowWinsIn(view.game),
     me: view.viewer === "spectator" ? null : view.viewer,
     players,
   };
@@ -67,27 +77,56 @@ export function recordOf(
 export interface Stats {
   readonly played: number;
   readonly wins: number;
-  /** Best total (lowest where low wins). */
+  /** Best total (lowest where low wins); null over several games or without totals. */
   readonly best: number | null;
   readonly average: number | null;
   readonly averagePlace: number | null;
+  /** Wins in a row, counted from the newest game. */
+  readonly streak: number;
+  /** The longest run of wins. */
+  readonly longestStreak: number;
 }
 
+/** Stats for this device's player over `games` (newest first, as `loadGames` gives them). */
 export function statsOf(games: readonly GameRecord[]): Stats {
-  const mine = games.flatMap((g) => {
-    const me = g.players.find((p) => p.id === g.me);
-    return me ? [{ ...me, lowWins: g.lowWins }] : [];
-  });
+  const mine = [...games]
+    .sort((a, b) => b.finishedAt - a.finishedAt)
+    .flatMap((g) => {
+      const me = g.players.find((p) => p.id === g.me);
+      return me ? [{ ...me, game: g.game }] : [];
+    });
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
-  const low = mine.every((p) => p.lowWins);
+  const kinds = new Set(mine.map((p) => p.game));
+  const one = kinds.size === 1 ? ([...kinds][0] as string) : null;
+  const totals = one !== null && hasTotals(one);
   const scores = mine.map((p) => p.score);
+  const low = one !== null && lowWinsIn(one);
+  let streak = 0;
+  while (streak < mine.length && mine[streak]?.place === 1) streak++;
+  let longest = 0;
+  let run = 0;
+  for (const p of mine) {
+    run = p.place === 1 ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
   return {
     played: mine.length,
     wins: mine.filter((p) => p.place === 1).length,
-    best: scores.length ? (low ? Math.min(...scores) : Math.max(...scores)) : null,
-    average: avg(scores),
+    best: totals && scores.length ? (low ? Math.min(...scores) : Math.max(...scores)) : null,
+    average: totals ? avg(scores) : null,
     averagePlace: avg(mine.map((p) => p.place)),
+    streak,
+    longestStreak: longest,
   };
+}
+
+/** The games in `games` this device played, most played first (ties: by name of the id). */
+export function gamesIn(games: readonly GameRecord[]): string[] {
+  const count = new Map<string, number>();
+  for (const g of games) count.set(g.game, (count.get(g.game) ?? 0) + 1);
+  return [...count.keys()].sort(
+    (a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0) || a.localeCompare(b),
+  );
 }
 
 // ── IndexedDB ─────────────────────────────────────────────────────────────────

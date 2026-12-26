@@ -465,3 +465,27 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - The first whole-game browser test stopped with a player who had no legal move: they owned a 16-build and a 10-build and held only the 10 of diamonds, which can stand for either value but takes builds of one value at a time. The rule now asks for a different card for each value of your own builds (R-BK-BUILD, BK-5); a new invariant checks it, and the simulation was run again in full.
 - The browser driver tried table cards one at a time and then all together, which missed moves needing exactly two items; it now also tries every pair.
 
+## 2026-12-26 — Phase 15 (statistics, hints, illustrated look draft)
+
+**Owner decisions:** of the optional extras, 1–3 (illustrated looks, hints, statistics), statistics first; the relay and the shared package with brew are skipped. The illustrated look: classic Swedish style.
+
+**Done**
+- Statistics per game (`history/history.ts`, `pages/HistoryPage.tsx`): a row of game buttons (all games or one), current and longest win streak; best and average totals only for one game (and not for Skitgubbe, which has no totals). Vändåtta and Hjärter now count as low-wins games, also for records saved before.
+- Hints (`game/hints.tsx`): the setting *Tips för nybörjare* (off by default; start page and game menu) shows under the status what the normal computer player would do, in words, for all seven games. Tests: every move of a game in each of the seven games gets a sentence; a browser test turns hints on and off.
+- Illustrated look draft (`art/illustrated.ts`) and its style board (`docs/design/style-board-illustrated.html`, made by `apps/web/scripts/style-board-illustrated.ts` from the real art packs, next to the current look S). Not selectable yet.
+- Browser test of the history page with two games and the per-game filter (axe scans).
+
+**Waiting for**
+- The owner approves the illustrated look's style board or says what to change (PLAN §11).
+
+## 2026-12-26 — Phase 15 (illustrated look added)
+
+- The owner approved the illustrated style board ("looks good"). *Svensk klassisk, illustrerad* is now the fifth look (`LOOKS`, the settings' look picker, the gallery); it uses the green table of S. The joker is the S jester on the illustrated paper.
+- **Found on the way:** in a fanned hand on a phone the draft's court indices were too small next to the number cards; the gilt frame moved in and the indices grew to the number cards' size. The style board was rendered again.
+- Checks: every face in both languages and colour modes draws; the art and contrast tests run every look, now five.
+
+## 2026-12-26 — The illustrated look becomes the default
+
+- At the owner's request *Svensk klassisk, illustrerad* is now `DEFAULT_LOOK`. A device that already picked a look in the settings keeps it; new devices (and those that never chose) get the illustrated look.
+- The owner copied `.github/workflows/e2e.yml` into the repository by hand, so the browser tests run in CI again (PLAN §11).
+

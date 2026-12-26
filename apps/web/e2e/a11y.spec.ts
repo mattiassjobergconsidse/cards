@@ -39,12 +39,31 @@ test("start, rules, gallery and history pages", async ({ page }) => {
           { id: "p2", name: "Dator 1", score: 95, place: 2, bot: true },
         ],
       });
+      tx.objectStore("games").put({
+        id: "S:p1=112,p2=60",
+        game: "plump",
+        finishedAt: Date.now() - 1000,
+        rounds: 22,
+        lowWins: false,
+        me: "p1",
+        players: [
+          { id: "p1", name: "Ada", score: 112, place: 1, bot: false },
+          { id: "p2", name: "Dator 1", score: 60, place: 2, bot: true },
+        ],
+      });
       tx.oncomplete = () => done();
     };
   })`);
   await page.reload();
-  await expect(page.getByText("Ada (du)")).toBeVisible();
+  await expect(page.getByText("Ada (du)")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "Din statistik" })).toBeVisible();
   await scan(page, "history");
+  // Stats per game (Phase 15).
+  await page.getByTestId("history-filter").getByRole("button", { name: "Plump" }).click();
+  await expect(page.getByRole("heading", { name: "Din statistik i Plump" })).toBeVisible();
+  await expect(page.getByText("Ada (du)")).toHaveCount(1);
+  await expect(page.getByText("Bästa resultat")).toBeVisible();
+  await scan(page, "history per game");
 });
 
 test("host form, lobby, join form, game table, menu, keyboard play and TV", async ({ context }) => {

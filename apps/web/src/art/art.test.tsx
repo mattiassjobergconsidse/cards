@@ -34,7 +34,7 @@ afterEach(() => {
 
 describe("art packs", () => {
   it("S is the default look and every look has a pack", () => {
-    expect(DEFAULT_LOOK).toBe("classic");
+    expect(DEFAULT_LOOK).toBe("illustrated");
     expect(Object.keys(ART_PACKS).sort()).toEqual([...LOOKS].sort());
   });
 

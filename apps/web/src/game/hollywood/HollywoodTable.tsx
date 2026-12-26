@@ -18,6 +18,7 @@ import { HelpSheet } from "../../help/Help";
 import { useT } from "../../i18n";
 import { vibrate } from "../../settings/settings";
 import { playSound } from "../../sound/sounds";
+import { HintLine } from "../hints";
 import { type Move, StandIns, type TableProps } from "../shared";
 import { BuyBar } from "./BuyBar";
 import { EndScreen } from "./EndScreen";
@@ -425,6 +426,7 @@ export function HollywoodTable({
           {status}
         </p>
         {error ? <Notice tone="error">{t("game.failed", { message: error })}</Notice> : null}
+        <HintLine snap={snap} />
 
         {builder ? (
           <MeldBuilder

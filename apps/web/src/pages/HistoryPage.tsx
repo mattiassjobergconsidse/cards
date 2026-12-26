@@ -1,7 +1,18 @@
-/** #/history — past games on this device and stats (PLAN.md Phase 10, ported from brew). */
+/**
+ * #/history — past games on this device and stats (PLAN.md Phase 10, ported
+ * from brew; Phase 15: per game). A row of game buttons picks "all games" or
+ * one game; the stats and the list follow it.
+ */
 import { type ReactNode, useEffect, useState } from "react";
 import { Button, Panel } from "../components/ui";
-import { clearGames, type GameRecord, loadGames, statsOf } from "../history/history";
+import {
+  clearGames,
+  type GameRecord,
+  gamesIn,
+  hasTotals,
+  loadGames,
+  statsOf,
+} from "../history/history";
 import { type StringKey, useT } from "../i18n";
 import { href } from "../router";
 import { Shell } from "./Shell";
@@ -15,21 +26,51 @@ function Stat({ label, value }: { label: string; value: string }): ReactNode {
   );
 }
 
-export function HistoryList({ games }: { games: readonly GameRecord[] }): ReactNode {
+export function HistoryList({
+  games: all,
+  initial = null,
+}: {
+  games: readonly GameRecord[];
+  /** The game shown first, or null for all games. */
+  initial?: string | null;
+}): ReactNode {
   const { t, lang } = useT();
+  const kinds = gamesIn(all);
+  const [only, setOnly] = useState<string | null>(initial);
+  const shown = only !== null && kinds.includes(only) ? only : null;
+  const games = shown === null ? all : all.filter((g) => g.game === shown);
   const stats = statsOf(games);
   const locale = lang === "sv" ? "sv-SE" : "en-GB";
   const fmt = (n: number | null, digits = 0) =>
     n === null ? "–" : n.toLocaleString(locale, { maximumFractionDigits: digits });
   const date = (ms: number) =>
     new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
-  if (games.length === 0)
+  if (all.length === 0)
     return <p className="m-0 font-body text-base text-cream-300">{t("history.empty")}</p>;
+  const name = (g: string) => t(`game.${g}.name` as StringKey);
   return (
     <div className="flex flex-col gap-5">
+      {kinds.length > 1 ? (
+        <fieldset className="m-0 flex flex-wrap gap-1.5 border-0 p-0" data-testid="history-filter">
+          <legend className="sr-only">{t("history.filter")}</legend>
+          {[null, ...kinds].map((g) => (
+            <Button
+              key={g ?? "all"}
+              variant={shown === g ? "primary" : "secondary"}
+              className="min-h-10 px-3 text-base"
+              aria-pressed={shown === g}
+              onClick={() => setOnly(g)}
+            >
+              {g === null ? t("history.all") : name(g)}
+            </Button>
+          ))}
+        </fieldset>
+      ) : null}
       <section aria-labelledby="stats-title">
         <h2 id="stats-title" className="m-0 mb-2 font-display text-2xl font-normal text-cream-100">
-          {t("history.stats")}
+          {shown === null && kinds.length > 1
+            ? t("history.stats")
+            : t("history.statsFor", { game: name(shown ?? (kinds[0] as string)) })}
         </h2>
         <dl className="m-0 grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Stat label={t("history.played")} value={fmt(stats.played)} />
@@ -38,9 +79,15 @@ export function HistoryList({ games }: { games: readonly GameRecord[] }): ReactN
             label={t("history.winRate")}
             value={stats.played ? `${fmt((100 * stats.wins) / stats.played)} %` : "–"}
           />
-          <Stat label={t("history.best")} value={fmt(stats.best)} />
-          <Stat label={t("history.average")} value={fmt(stats.average, 1)} />
           <Stat label={t("history.avgPlace")} value={fmt(stats.averagePlace, 1)} />
+          <Stat label={t("history.streak")} value={fmt(stats.streak)} />
+          <Stat label={t("history.longestStreak")} value={fmt(stats.longestStreak)} />
+          {stats.best !== null ? (
+            <>
+              <Stat label={t("history.best")} value={fmt(stats.best)} />
+              <Stat label={t("history.average")} value={fmt(stats.average, 1)} />
+            </>
+          ) : null}
         </dl>
       </section>
       <section aria-labelledby="games-title">
@@ -68,9 +115,11 @@ export function HistoryList({ games }: { games: readonly GameRecord[] }): ReactN
                       {p.id === g.me ? ` (${t("history.you")})` : ""}
                       {p.bot ? ` · ${t("bots.name")}` : ""}
                     </span>
-                    <span className="font-bold tabular-nums">
-                      {t("end.points", { score: p.score })}
-                    </span>
+                    {hasTotals(g.game) ? (
+                      <span className="font-bold tabular-nums">
+                        {t("end.points", { score: p.score })}
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>

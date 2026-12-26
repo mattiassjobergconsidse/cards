@@ -69,6 +69,9 @@ const DEFS = `
   </linearGradient>
   <pattern id="cards-brocade" width="14" height="16" patternUnits="userSpaceOnUse">${BROCADE}</pattern>`;
 
+/** The shared definitions as markup (style boards render them inline). */
+export const CARD_DEFS = DEFS;
+
 const DEFS_ID = "cards-defs";
 
 /**

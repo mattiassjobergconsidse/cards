@@ -10,6 +10,7 @@ describe("@cards/bots", () => {
       "hjarter",
       "trettioett",
       "plump",
+      "byggkasino",
     ]);
     expect(bots.KNOWN_GAMES).toContain("hollywood");
     for (const fn of [

@@ -42,6 +42,7 @@ describe("game configs", () => {
       "hjarter",
       "trettioett",
       "plump",
+      "byggkasino",
     ]);
     expect(createBot("skitgubbe", "normal", "x").name).toBe("skitgubbe-normal");
     for (const g of BOT_GAMES) expect(KNOWN_GAMES).toContain(g);

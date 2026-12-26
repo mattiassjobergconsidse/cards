@@ -1,6 +1,8 @@
 import { createGame } from "@cards/engine";
 import { describe, expect, it } from "vitest";
 import {
+  BYGGKASINO,
+  byggkasino,
   createRegistry,
   GAME_IDS,
   GAMES,
@@ -20,8 +22,16 @@ import {
 
 describe("@cards/games", () => {
   it("lists the playable games", () => {
-    expect(GAME_IDS).toEqual([HOLLYWOOD, SKITGUBBE, VANDATTA, HJARTER, TRETTIOETT, PLUMP]);
-    expect(GAMES).toEqual([hollywood, skitgubbe, vandatta, hjarter, trettioett, plump]);
+    expect(GAME_IDS).toEqual([
+      HOLLYWOOD,
+      SKITGUBBE,
+      VANDATTA,
+      HJARTER,
+      TRETTIOETT,
+      PLUMP,
+      BYGGKASINO,
+    ]);
+    expect(GAMES).toEqual([hollywood, skitgubbe, vandatta, hjarter, trettioett, plump, byggkasino]);
   });
 
   it("builds a registry that can start every game", () => {

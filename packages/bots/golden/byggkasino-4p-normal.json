@@ -1,0 +1,159 @@
+{
+  "format": 1,
+  "name": "byggkasino-4p-normal",
+  "seed": "golden:byggkasino-4p-normal#0",
+  "setup": {
+    "game": "byggkasino",
+    "players": [
+      {
+        "id": "a",
+        "name": "Ada"
+      },
+      {
+        "id": "b",
+        "name": "Bo"
+      },
+      {
+        "id": "c",
+        "name": "Cy"
+      },
+      {
+        "id": "d",
+        "name": "Di"
+      }
+    ],
+    "dealer": "a",
+    "options": {
+      "houseRules": {}
+    }
+  },
+  "bots": [
+    "normal",
+    "normal",
+    "normal",
+    "normal"
+  ],
+  "summary": {
+    "status": "finished",
+    "round": 2,
+    "scores": {
+      "a": 14,
+      "b": 16,
+      "c": 14,
+      "d": 16
+    },
+    "ranking": [
+      [
+        "b",
+        "d"
+      ],
+      [
+        "a",
+        "c"
+      ]
+    ]
+  },
+  "fingerprints": {
+    "state": "1f371fe35e494905ce4dca3d4d6d",
+    "events": "1cc2f6b2d3c8981b4f2daa5e260f",
+    "eventCount": 530
+  },
+  "log": [
+    {"type":"step","player":"b","name":"take","payload":{"card":"c27","items":["c31","c48"]}},
+    {"type":"step","player":"c","name":"build","payload":{"card":"c18","cards":["c19","c41"],"onto":null,"value":13}},
+    {"type":"step","player":"d","name":"lay","payload":"c23"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c49","items":["c23"]}},
+    {"type":"step","player":"b","name":"lay","payload":"c29"},
+    {"type":"step","player":"c","name":"take","payload":{"card":"c3","items":["c29"]}},
+    {"type":"step","player":"d","name":"lay","payload":"c12"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c38","items":["c12"]}},
+    {"type":"step","player":"b","name":"lay","payload":"c34"},
+    {"type":"step","player":"c","name":"take","payload":{"card":"c52","items":["build:1"]}},
+    {"type":"step","player":"d","name":"lay","payload":"c4"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c8","items":["c34"]}},
+    {"type":"step","player":"b","name":"lay","payload":"c10"},
+    {"type":"step","player":"c","name":"lay","payload":"c51"},
+    {"type":"step","player":"d","name":"lay","payload":"c2"},
+    {"type":"step","player":"a","name":"lay","payload":"c24"},
+    {"type":"step","player":"b","name":"take","payload":{"card":"c14","items":["c10","c2","c4","c51"]}},
+    {"type":"step","player":"c","name":"lay","payload":"c21"},
+    {"type":"step","player":"d","name":"take","payload":{"card":"c47","items":["c21"]}},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c50","items":["c24"]}},
+    {"type":"step","player":"b","name":"lay","payload":"c42"},
+    {"type":"step","player":"c","name":"build","payload":{"card":"c32","cards":["c42"],"onto":null,"value":9}},
+    {"type":"step","player":"d","name":"lay","payload":"c17"},
+    {"type":"step","player":"a","name":"build","payload":{"card":"c36","cards":["c17"],"onto":null,"value":14}},
+    {"type":"step","player":"b","name":"take","payload":{"card":"c9","items":["build:2"]}},
+    {"type":"step","player":"c","name":"lay","payload":"c22"},
+    {"type":"step","player":"d","name":"lay","payload":"c13"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c1","items":["build:3"]}},
+    {"type":"step","player":"b","name":"lay","payload":"c46"},
+    {"type":"step","player":"c","name":"take","payload":{"card":"c39","items":["c13"]}},
+    {"type":"step","player":"d","name":"take","payload":{"card":"c7","items":["c46"]}},
+    {"type":"step","player":"a","name":"lay","payload":"c15"},
+    {"type":"step","player":"b","name":"take","payload":{"card":"c11","items":["c15","c22"]}},
+    {"type":"step","player":"c","name":"lay","payload":"c16"},
+    {"type":"step","player":"d","name":"lay","payload":"c33"},
+    {"type":"step","player":"a","name":"build","payload":{"card":"c6","cards":["c33"],"onto":null,"value":13}},
+    {"type":"step","player":"b","name":"lay","payload":"c20"},
+    {"type":"step","player":"c","name":"lay","payload":"c25"},
+    {"type":"step","player":"d","name":"lay","payload":"c37"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c40","items":["c16","c37"]}},
+    {"type":"step","player":"b","name":"lay","payload":"c35"},
+    {"type":"step","player":"c","name":"lay","payload":"c30"},
+    {"type":"step","player":"d","name":"lay","payload":"c45"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c26","items":["build:4","c20","c30","c35","c45"]}},
+    {"type":"step","player":"b","name":"lay","payload":"c44"},
+    {"type":"step","player":"c","name":"lay","payload":"c43"},
+    {"type":"step","player":"d","name":"take","payload":{"card":"c5","items":["c44"]}},
+    {"type":"step","player":"a","name":"lay","payload":"c28"},
+    {"type":"step","player":"c","name":"take","payload":{"card":"c5","items":["c40","c43"]}},
+    {"type":"step","player":"d","name":"take","payload":{"card":"c52","items":["c37","c41"]}},
+    {"type":"step","player":"a","name":"lay","payload":"c18"},
+    {"type":"step","player":"b","name":"build","payload":{"card":"c46","cards":["c18"],"onto":null,"value":12}},
+    {"type":"step","player":"c","name":"lay","payload":"c29"},
+    {"type":"step","player":"d","name":"lay","payload":"c21"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c47","items":["c21"]}},
+    {"type":"step","player":"b","name":"take","payload":{"card":"c12","items":["build:5"]}},
+    {"type":"step","player":"c","name":"lay","payload":"c6"},
+    {"type":"step","player":"d","name":"lay","payload":"c30"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c26","items":["c29","c30","c6"]}},
+    {"type":"step","player":"b","name":"lay","payload":"c39"},
+    {"type":"step","player":"c","name":"lay","payload":"c8"},
+    {"type":"step","player":"d","name":"take","payload":{"card":"c34","items":["c8"]}},
+    {"type":"step","player":"a","name":"lay","payload":"c31"},
+    {"type":"step","player":"b","name":"lay","payload":"c36"},
+    {"type":"step","player":"c","name":"take","payload":{"card":"c49","items":["c36"]}},
+    {"type":"step","player":"d","name":"lay","payload":"c15"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c2","items":["c15","c39"]}},
+    {"type":"step","player":"b","name":"take","payload":{"card":"c44","items":["c31"]}},
+    {"type":"step","player":"c","name":"lay","payload":"c20"},
+    {"type":"step","player":"d","name":"lay","payload":"c19"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c32","items":["c19"]}},
+    {"type":"step","player":"b","name":"lay","payload":"c42"},
+    {"type":"step","player":"c","name":"lay","payload":"c38"},
+    {"type":"step","player":"d","name":"take","payload":{"card":"c3","items":["c42"]}},
+    {"type":"step","player":"a","name":"lay","payload":"c17"},
+    {"type":"step","player":"b","name":"take","payload":{"card":"c11","items":["c17","c20"]}},
+    {"type":"step","player":"c","name":"lay","payload":"c14"},
+    {"type":"step","player":"d","name":"lay","payload":"c4"},
+    {"type":"step","player":"a","name":"lay","payload":"c45"},
+    {"type":"step","player":"b","name":"take","payload":{"card":"c13","items":["c14","c38"]}},
+    {"type":"step","player":"c","name":"take","payload":{"card":"c10","items":["c4","c45"]}},
+    {"type":"step","player":"d","name":"lay","payload":"c50"},
+    {"type":"step","player":"a","name":"take","payload":{"card":"c24","items":["c50"]}},
+    {"type":"step","player":"b","name":"lay","payload":"c22"},
+    {"type":"step","player":"c","name":"take","payload":{"card":"c9","items":["c22"]}},
+    {"type":"step","player":"d","name":"lay","payload":"c51"},
+    {"type":"step","player":"a","name":"lay","payload":"c16"},
+    {"type":"step","player":"b","name":"take","payload":{"card":"c25","items":["c51"]}},
+    {"type":"step","player":"c","name":"lay","payload":"c23"},
+    {"type":"step","player":"d","name":"lay","payload":"c7"},
+    {"type":"step","player":"a","name":"lay","payload":"c48"},
+    {"type":"step","player":"b","name":"take","payload":{"card":"c33","items":["c7"]}},
+    {"type":"step","player":"c","name":"lay","payload":"c28"},
+    {"type":"step","player":"d","name":"take","payload":{"card":"c27","items":["c16","c28","c48"]}},
+    {"type":"step","player":"a","name":"lay","payload":"c1"},
+    {"type":"step","player":"b","name":"lay","payload":"c35"}
+  ]
+}

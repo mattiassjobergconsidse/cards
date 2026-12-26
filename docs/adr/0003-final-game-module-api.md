@@ -52,6 +52,10 @@ Hjärter, the fourth game, needed no engine change either. Its passing is a `loc
 
 Plump, the sixth game, needed no engine change. It is the first game to use `others` visibility (the forehead deal: everyone but the owner sees the card) and to switch a zone's visibility per deal (`setVisibility` in the deal step). Simultaneous bids are a `lockstep` step with listed commits, followed by a `turns` step that runs only when the dealer must change their bid (`appliesTo`).
 
+## Amendment (2026-12-26, Phase 14f)
+
+Byggkasino, the seventh game and the first fishing game, needed no engine change either. Builds are zones created and removed during play (`createZone`, `setZoneData`, `removeZone`), with their value and owners as zone data; captures are step actions whose listed payloads are objects (the hand card and the table items taken), compared as JSON.
+
 ## Consequences
 
 - A new game is a module in `packages/games/src/<game>/` plus RULES_SPEC and OPEN_QUESTIONS, spec-sync tests, a bot, a table and TV view, strings and a quick reference. No engine, protocol or network code changes.

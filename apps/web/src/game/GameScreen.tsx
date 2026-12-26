@@ -11,6 +11,7 @@ import { useT } from "../i18n";
 import { DiagnosticsPanel } from "../lobby/DiagnosticsPanel";
 import { useClientSnapshot, useHostSaveError, useWakeLock } from "../session/hooks";
 import type { Session } from "../session/session";
+import { ByggkasinoTable } from "./byggkasino/ByggkasinoTable";
 import { GenericTable } from "./GenericTable";
 import { HjarterTable } from "./hjarter/HjarterTable";
 import { HollywoodTable } from "./hollywood/HollywoodTable";
@@ -26,6 +27,7 @@ const TABLES = {
   hjarter: HjarterTable,
   trettioett: TrettioettTable,
   plump: PlumpTable,
+  byggkasino: ByggkasinoTable,
 } as const;
 
 export function GameScreen({ session }: { session: Session }): ReactNode {

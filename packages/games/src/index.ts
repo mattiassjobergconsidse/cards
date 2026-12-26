@@ -1,6 +1,7 @@
 /** @cards/games: the game modules (PLAN.md §5.4). */
 import { CARDLIB_ENGINE_API } from "@cards/cardlib";
 import { buildRegistry, type GameModule, type Registry } from "@cards/engine";
+import { byggkasino } from "./byggkasino";
 import { hjarter } from "./hjarter";
 import { hollywood } from "./hollywood";
 import { plump } from "./plump";
@@ -8,6 +9,17 @@ import { skitgubbe } from "./skitgubbe";
 import { trettioett } from "./trettioett";
 import { vandatta } from "./vandatta";
 
+export {
+  type BuildMove as ByggkasinoBuild,
+  BYGGKASINO,
+  byggkasino,
+  hand as byggkasinoHand,
+  handValues as byggkasinoHandValues,
+  pile as byggkasinoPile,
+  type TakeMove as ByggkasinoTake,
+  tableValue as byggkasinoTableValue,
+} from "./byggkasino";
+export { HOUSE_RULES as BYGGKASINO_HOUSE_RULES } from "./byggkasino/data/houseRules";
 export {
   HJARTER,
   hand as hjarterHand,
@@ -81,6 +93,7 @@ export const GAMES: readonly GameModule[] = [
   hjarter,
   trettioett,
   plump,
+  byggkasino,
 ];
 
 /** IDs of the playable game modules. */

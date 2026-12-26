@@ -8,6 +8,7 @@ import { formatJoinCode, parseJoinFragment, type RoomRef } from "@cards/protocol
 import { type ReactNode, useEffect, useRef } from "react";
 import { QrCode } from "../components/QrCode";
 import { Button, Notice, Panel } from "../components/ui";
+import { ByggkasinoTv } from "../game/byggkasino/ByggkasinoTv";
 import { HjarterTv } from "../game/hjarter/HjarterTv";
 import { HollywoodTv } from "../game/hollywood/HollywoodTv";
 import { PlumpTv } from "../game/plump/PlumpTv";
@@ -121,6 +122,7 @@ export function TableScreen({ session }: { session: TvSession }): ReactNode {
       {view.game === "hjarter" ? <HjarterTv snap={snap} /> : null}
       {view.game === "trettioett" ? <TrettioettTv snap={snap} /> : null}
       {view.game === "plump" ? <PlumpTv snap={snap} /> : null}
+      {view.game === "byggkasino" ? <ByggkasinoTv snap={snap} /> : null}
     </div>
   );
 }

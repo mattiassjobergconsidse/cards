@@ -449,3 +449,19 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 **Waiting for**
 - The owner answers §9j before building (PLAN §11).
 
+## 2026-12-26 — Phase 14f (Byggkasino)
+
+**Owner decisions:** BK-1 the high values (ace 14, spader 2 15, ruter 10 16) also take from the hand; BK-2 picture cards 11/12/13; BK-6 1 point for the last take; BK-8 2 points for most spades; BK-9 play to 16; every other proposed default.
+
+**Done**
+- Rules: `docs/rules/byggkasino/RULES_SPEC.md` (R-BK-…, our own words) and `OPEN_QUESTIONS.md` (BK-1…14 and the machine-checked house-rule table).
+- Module `packages/games/src/byggkasino/`: 2–4 players (partners with 4), the deal, taking by pairing and adding up (several groups at once), builds as table zones (double builds, building on others' builds, keeping a card for each of your builds), laying out, sweeps, *sistan*, scoring per pack, the game to 16 with the spades tie-break; 5 house rules. **No engine change**; ADR 0003 has an amendment.
+- Tests: 25 (one `describe` per rule, every house rule, whole games 2–4 players), spec sync, nine mutation checks (the high values, disjoint groups, keeping a card for your build, laying out with a build, sweeps, the last taker, spades points, partners, the tie-break; all caught, two of them only after two more tests were added), and the invariants.
+- Bots `packages/bots/src/byggkasino.ts` (easy, normal), Byggkasino invariants, 12 golden replays (the other 72 byte for byte unchanged). Simulation: 10,000 games (3,000 with random house rules) and 300 fuzzed, 0 violations, all finished.
+- Web: `game/byggkasino/` (model with tests; the table with loose cards and builds as buttons — choose a hand card, then table cards, then *Ta*, *Bygg n* or *Lägg ut*; the pack's score table; end screen; TV; events), sv/en strings, the quick reference.
+- Browser tests (`e2e/byggkasino.spec.ts`, driver `e2e/bk.ts`): two tabs take and build (axe scans), a TV follows, and (`@long`) a whole game to 16 and a 4-player partnership pack.
+
+**Found on the way**
+- The first whole-game browser test stopped with a player who had no legal move: they owned a 16-build and a 10-build and held only the 10 of diamonds, which can stand for either value but takes builds of one value at a time. The rule now asks for a different card for each value of your own builds (R-BK-BUILD, BK-5); a new invariant checks it, and the simulation was run again in full.
+- The browser driver tried table cards one at a time and then all together, which missed moves needing exactly two items; it now also tries every pair.
+

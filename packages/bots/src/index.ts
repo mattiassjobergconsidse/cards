@@ -12,6 +12,7 @@ export const BOT_GAMES: readonly string[] = Object.keys(BOT_KINDS);
 export const KNOWN_GAMES: readonly string[] = GAME_IDS;
 
 export { findStep, isMove, randomAction, randomAnswer, stepAction } from "./answers";
+export { type ByggkasinoLevel, createByggkasinoBot } from "./byggkasino";
 export { junkAction } from "./fuzz";
 export {
   canonicalJson,

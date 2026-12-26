@@ -699,6 +699,112 @@ const PLUMP_EN: readonly RuleSection[] = [
   },
 ];
 
+const BYGGKASINO_SV: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "Målet",
+    points: [
+      "Ta hem kort från bordet. Poängen kommer från flest kort, flest spader, essen, stora och lilla kasino och tabbar. Först till 16 poäng vinner.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Kort och värden",
+    points: [
+      "2–4 spelare (fyra spelar två och två) och en vanlig kortlek. Alla får 4 kort och 4 läggs upp på bordet; sedan 4 nya kort var tills leken är slut, men inga nya på bordet.",
+      "Korten är värda sin siffra, knekt 11, dam 12 och kung 13. Från handen kan esset räknas som 14, spader 2 som 15 och ruter 10 som 16.",
+    ],
+  },
+  {
+    id: "take",
+    title: "Ta",
+    points: [
+      "Spela ett kort och ta kort på bordet med samma värde, eller flera kort som tillsammans blir lika mycket – gärna flera grupper på en gång. Du måste inte ta.",
+      "Tar du allt på bordet är det en tabbe, värd 1 poäng.",
+    ],
+  },
+  {
+    id: "build",
+    title: "Bygga",
+    points: [
+      "Lägg ett kort på kort på bordet och säg summan. Du måste ha kvar ett kort med det värdet för att ta bygget senare – men vem som helst med rätt kort kan ta det först.",
+      "Du kan lägga fler kort som blir samma summa på ett bygge, men inte höja värdet. Har du ett bygge på bordet får du inte lägga ut kort.",
+    ],
+  },
+  {
+    id: "lay",
+    title: "Lägga ut",
+    points: ["Kan eller vill du varken ta eller bygga lägger du ut kortet på bordet."],
+  },
+  {
+    id: "score",
+    title: "Poäng",
+    points: [
+      "Efter varje giv: flest kort 1, flest spader 2, varje ess 1, ruter 10 2, spader 2 1, varje tabbe 1. Den som tar sist får det som ligger kvar och 1 poäng för sistan.",
+    ],
+  },
+  {
+    id: "houseRules",
+    title: "Husregler",
+    points: [
+      "Husregler ändrar en del av detta, till exempel de klädda kortens värde och hur länge man spelar. I spelets meny ser du vilka som gäller.",
+    ],
+  },
+];
+
+const BYGGKASINO_EN: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "The goal",
+    points: [
+      "Take cards home from the table. Points come from most cards, most spades, the aces, big and little casino and sweeps. First to 16 points wins.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Cards and values",
+    points: [
+      "2–4 players (four play in pairs) and one ordinary pack. Everyone gets 4 cards and 4 go face up on the table; then 4 new cards each until the pack is used up, but none to the table.",
+      "Cards count their number, jack 11, queen 12, king 13. From the hand an ace can count 14, the 2 of spades 15 and the 10 of diamonds 16.",
+    ],
+  },
+  {
+    id: "take",
+    title: "Taking",
+    points: [
+      "Play a card and take table cards of the same value, or several cards that add up to it – several groups at once if you can. Taking is never forced.",
+      "Taking everything on the table is a sweep, worth 1 point.",
+    ],
+  },
+  {
+    id: "build",
+    title: "Building",
+    points: [
+      "Put a card on table cards and say the total. You must keep a card of that value to take the build later – but anyone with the right card may take it first.",
+      "You can add more cards that make the same total to a build, but not raise its value. While you have a build on the table you may not lay out.",
+    ],
+  },
+  {
+    id: "lay",
+    title: "Laying out",
+    points: ["If you can't or won't take or build, lay your card face up on the table."],
+  },
+  {
+    id: "score",
+    title: "Points",
+    points: [
+      "After each pack: most cards 1, most spades 2, each ace 1, the 10 of diamonds 2, the 2 of spades 1, each sweep 1. Whoever takes last gets what is left and 1 point for it.",
+    ],
+  },
+  {
+    id: "houseRules",
+    title: "House rules",
+    points: [
+      "House rules change some of this, such as the picture cards' values and how long you play. The game menu shows which apply.",
+    ],
+  },
+];
+
 const REFS: Readonly<Record<string, Readonly<Record<Language, readonly RuleSection[]>>>> = {
   hollywood: { sv: HOLLYWOOD_SV, en: HOLLYWOOD_EN },
   skitgubbe: { sv: SKITGUBBE_SV, en: SKITGUBBE_EN },
@@ -706,6 +812,7 @@ const REFS: Readonly<Record<string, Readonly<Record<Language, readonly RuleSecti
   hjarter: { sv: HJARTER_SV, en: HJARTER_EN },
   trettioett: { sv: TRETTIOETT_SV, en: TRETTIOETT_EN },
   plump: { sv: PLUMP_SV, en: PLUMP_EN },
+  byggkasino: { sv: BYGGKASINO_SV, en: BYGGKASINO_EN },
 };
 
 /** The rules in brief for `game` in `lang`; empty for a game without one yet. */

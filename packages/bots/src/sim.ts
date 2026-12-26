@@ -27,6 +27,7 @@ import {
   viewFor,
 } from "@cards/engine";
 import {
+  BYGGKASINO,
   createRegistry,
   HJARTER,
   HOLLYWOOD,
@@ -36,6 +37,7 @@ import {
   VANDATTA,
 } from "@cards/games";
 import { isMove } from "./answers";
+import { createByggkasinoBot } from "./byggkasino";
 import { junkAction } from "./fuzz";
 import { createHjarterBot } from "./hjarter";
 import { createHollywoodBot } from "./hollywood";
@@ -57,6 +59,7 @@ export const BOT_KINDS: Readonly<Record<string, readonly string[]>> = {
   [HJARTER]: ["normal", "easy", "random"],
   [TRETTIOETT]: ["normal", "easy", "random"],
   [PLUMP]: ["normal", "easy", "random"],
+  [BYGGKASINO]: ["normal", "easy", "random"],
 };
 
 export function createBot(game: string, kind: string, seed: string): Bot {
@@ -72,6 +75,8 @@ export function createBot(game: string, kind: string, seed: string): Bot {
   if (game === TRETTIOETT && (kind === "easy" || kind === "normal"))
     return createTrettioettBot(kind, seed);
   if (game === PLUMP && (kind === "easy" || kind === "normal")) return createPlumpBot(kind, seed);
+  if (game === BYGGKASINO && (kind === "easy" || kind === "normal"))
+    return createByggkasinoBot(kind, seed);
   throw new RangeError(`no ${kind} bot for ${game}`);
 }
 

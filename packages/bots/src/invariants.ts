@@ -409,6 +409,65 @@ function plump(before: GameState, after: GameState): string[] {
   return out;
 }
 
+/** A Byggkasino card's values from the hand (R-BK-VALUE, pictures as numbers or none). */
+function bkValues(f: { rank: number; suit: string }, court: unknown): number[] {
+  if (f.rank === 1) return [1, 14];
+  if (f.rank === 2 && f.suit === "S") return [2, 15];
+  if (f.rank === 10 && f.suit === "D") return [10, 16];
+  return f.rank >= 11 && court === "pairOnly" ? [] : [f.rank];
+}
+
+/**
+ * Byggkasino (docs/rules/byggkasino/RULES_SPEC.md): hands never hold more
+ * than four cards, every build is worth 2–16 and has an owner, every owner
+ * keeps a different card for each value of their builds, piles never shrink during a pack, totals
+ * never go down, and a pack never scores below 0 or above what its cards allow.
+ */
+function byggkasino(before: GameState, after: GameState): string[] {
+  const out: string[] = [];
+  const court = after.options.houseRules["courtValues"];
+  for (const p of after.seatOrder) {
+    if (count(after, `hand:${p}`) > 4) out.push(`${p} holds ${count(after, `hand:${p}`)}`);
+    if (before.round === after.round && count(after, `pile:${p}`) < count(before, `pile:${p}`))
+      out.push(`${p}'s pile shrank`);
+    if ((after.players[p]?.score ?? 0) < (before.players[p]?.score ?? 0))
+      out.push(`${p}'s total went down`);
+  }
+  if (after.step?.id === "play") {
+    const own = new Map<string, Set<number>>();
+    for (const id of (after.data["builds"] ?? []) as string[]) {
+      const b = after.zones[id];
+      const value = b?.data?.["value"] as number;
+      if (!(value >= 2 && value <= 16)) out.push(`${id} is worth ${value}`);
+      const owners = (b?.data?.["owners"] ?? []) as string[];
+      if (owners.length === 0) out.push(`${id} has no owner`);
+      for (const p of owners) own.set(p, new Set([...(own.get(p) ?? []), value]));
+    }
+    // Each owner keeps a different card for each value of their builds (R-BK-BUILD).
+    for (const [p, values] of own) {
+      const cards = (after.zones[`hand:${p}`]?.cards ?? []).map((c) =>
+        bkValues(after.cards[c]?.face as { rank: number; suit: string }, court),
+      );
+      const need = [...values];
+      const used = new Set<number>();
+      const fit = (i: number): boolean =>
+        i === need.length ||
+        cards.some((vs, k) => {
+          if (used.has(k) || !vs.includes(need[i] as number)) return false;
+          used.add(k);
+          if (fit(i + 1)) return true;
+          used.delete(k);
+          return false;
+        });
+      if (!fit(0)) out.push(`${p} can't take all their builds (${need.join(", ")})`);
+    }
+  }
+  if (after.results.length > before.results.length)
+    for (const x of Object.values(after.results.at(-1)?.points ?? {}))
+      if (x < 0 || x > 40) out.push(`a pack scored ${x}`);
+  return out;
+}
+
 export const GAME_INVARIANTS: Readonly<Record<string, GameInvariant>> = {
   hollywood,
   skitgubbe,
@@ -416,6 +475,7 @@ export const GAME_INVARIANTS: Readonly<Record<string, GameInvariant>> = {
   hjarter,
   trettioett,
   plump,
+  byggkasino,
 };
 
 /** Check one transition `before` → `after` caused by an action that emitted `events`. */

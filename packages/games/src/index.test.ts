@@ -4,18 +4,22 @@ import {
   createRegistry,
   GAME_IDS,
   GAMES,
+  HJARTER,
   HOLLYWOOD,
+  hjarter,
   hollywood,
   SKITGUBBE,
   skitgubbe,
+  TRETTIOETT,
+  trettioett,
   VANDATTA,
   vandatta,
 } from ".";
 
 describe("@cards/games", () => {
   it("lists the playable games", () => {
-    expect(GAME_IDS).toEqual([HOLLYWOOD, SKITGUBBE, VANDATTA]);
-    expect(GAMES).toEqual([hollywood, skitgubbe, vandatta]);
+    expect(GAME_IDS).toEqual([HOLLYWOOD, SKITGUBBE, VANDATTA, HJARTER, TRETTIOETT]);
+    expect(GAMES).toEqual([hollywood, skitgubbe, vandatta, hjarter, trettioett]);
   });
 
   it("builds a registry that can start every game", () => {

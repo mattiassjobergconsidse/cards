@@ -8,19 +8,21 @@ vi.setConfig({ testTimeout: 60_000 });
 const games = readGoldenGames();
 
 describe("golden replays", () => {
-  it("the recorded set is complete (Hollywood 4–6, Skitgubbe 2–4, Vändåtta 3, 5, 8 players × four variants)", () => {
+  it("the recorded set is complete (Hollywood 4–6, Skitgubbe 2–4, Vändåtta 3, 5, 8, Hjärter 3–5 players × four variants)", () => {
     expect(games.map((g) => g.name)).toEqual(
       goldenConfigs()
         .map((c) => c.name)
         .sort(),
     );
-    expect(games).toHaveLength(36);
+    expect(games).toHaveLength(60);
     for (const g of games) {
       expect(g.summary.status, g.name).toBe("finished");
       expect(g.name.startsWith(`${g.setup.game}-`), g.name).toBe(true);
     }
     expect(games.filter((g) => g.setup.game === "skitgubbe")).toHaveLength(12);
     expect(games.filter((g) => g.setup.game === "vandatta")).toHaveLength(12);
+    expect(games.filter((g) => g.setup.game === "hjarter")).toHaveLength(12);
+    expect(games.filter((g) => g.setup.game === "trettioett")).toHaveLength(12);
   });
 
   it.each(games.map((g) => [g.name, g] as const))("%s replays unchanged", (_name, game) => {

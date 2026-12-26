@@ -27,6 +27,7 @@
 9f. Hjärter: rules analysis and open questions
 9g. Plump: rules analysis and open questions
 9h. Engine needs of the later games (summary)
+9i. 31: rules analysis and open questions
 10. Phases (the work list)
 11. Human-input checklist
 12. Plan change requests (agents append here)
@@ -641,6 +642,47 @@ Checked against the Phase 2 engine (ADR 0002). Most fits as built: tricks are a 
 
 ---
 
+## 9i. 31: rules analysis and open questions
+
+Added at the owner's request (2026-12-26: "analyse and add the new card game 31"); the owner gave no rules text, so this starts from the common rules. **Owner's answers (2026-12-26):** their own rules text (take from the stock or the pile, then discard; 3 points each; a 31 shown at once costs everyone else a point; after a knock everyone else has one more turn; the lowest lose a point; the last one left takes the pot), three of a kind = 30, the knocker risks more (TT-2/3 as proposed), and every other default. The result is in `docs/rules/trettioett/`. Sources: pagat.com (*31 / Scat*, and *Schwimmen*, the German relative), a Nordic rules page (nordiccardgames), Wikipedia (*Thirty-one*). Rule IDs `R-TT-…` (Trettioett), open questions `TT-n`.
+
+### Rules as commonly played (pagat's Scat, the Nordic page agrees on the core)
+
+- **R-TT-SETUP** 2 or more players (3–6 best), one 52-card pack. Each player gets **3 cards**; the next card is turned face up to start the **discard pile**; the rest is the face-down **stock**.
+- **R-TT-VALUE** Ace = 11, K/Q/J = 10, others their number. A hand is worth the **total of its cards in one suit** (the best suit); 31 is the most (ace + two 10-point cards of one suit).
+- **R-TT-TURN** From the dealer's left: take the top card of the stock or the discard pile, then discard one card face up (not the card just taken from the discard pile).
+- **R-TT-KNOCK** Instead of drawing, a player may **knock**: every other player gets **one more turn**, then all hands are shown. The lowest hand **loses a life**.
+- **R-TT-31** A player who makes **31** shows it at once: the deal ends and **everyone else loses a life**. 31 in the dealt hand: everyone else loses a life (and a new deal).
+- **R-TT-LIVES** Everyone starts with **3 lives**. With none left a player is still in ("on the county" / "on the brink"); the next loss knocks them out. The last player left wins.
+
+### Open questions
+
+| OQ | Question | Proposed default | House-rule key |
+|---|---|---|---|
+| TT-1 | **What a turn is:** draw from the stock or the discard pile (pagat's Scat, the Nordic page), or exchange with **three face-up cards on the table** (Schwimmen; no stock) | Draw from stock or discard | `style` |
+| TT-2 | **Knocker strictly lowest:** loses 2 lives (pagat) or 1 (the Nordic page) | 2 | `knockerPenalty` |
+| TT-3 | **Tie for lowest involving the knocker:** the knocker is safe and the others lose (pagat), or all tied lose (Nordic) | Knocker safe | `knockerTie` |
+| TT-4 | **Three of a kind:** no special value (pagat, Nordic), worth 30, or 30½ (beats everything but 31) | 30½ | `threeOfAKind` |
+| TT-5 | **Aces in any suit** (the Nordic page: two aces of different suits add up, A♠ A♣ 9♦ = 31) | No (one suit only) | `acesAnySuit` |
+| TT-6 | Lives: 3 plus "on the brink" before being out | Yes | `lives` |
+| TT-7 | May you knock on the very first turn? A minimum score to knock (17, 19, 21 in some houses)? | Yes; no minimum | `knockMinimum` |
+| TT-8 | 31 after someone knocked: still everyone else loses (pagat), or the knocker loses 2 | Everyone else loses 1 | — |
+| TT-9 | Stock runs out | Pagat: play goes on while players take the discard; when one won't, the hands are scored | — |
+| TT-10 | Players and packs | 2–8, one pack | — |
+| TT-11 | Who deals next | The deal passes left (the Nordic page: the loser deals) | — |
+
+### What the sources say (researched 2026-12-26)
+
+| OQ | Source | Effect |
+|---|---|---|
+| TT-1 | pagat Scat and the Nordic page: draw from stock or discard; pagat Schwimmen: exchange with three table cards | default draw, Schwimmen as an option |
+| TT-2/3 | pagat: knocker lowest loses two, ties favour the knocker; variants: one life, or only the knocker loses; Nordic: ties all lose one | pagat's as default, options |
+| TT-4 | pagat: not standard; variants value it 30 or 30½ | proposed 30½ (needs the owner) |
+| TT-5 | Nordic page only | option, off |
+| TT-6 | pagat: "on the county" then out; Nordic: "on the brink" then out | default |
+
+---
+
 ## 10. Phases
 
 > **Build order:** numbers in order, except that Phases 1 and 2 can run in parallel, Phase 3 needs only 2, and Phase 6 can start as soon as 2 is done (against the mini test game). The owner may reorder here, as in brew.
@@ -927,11 +969,11 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 ---
 
 ### Phase 14c — Hjärter
-**Status:** ⬜ · **Depends on:** 2b, 3, 10 · **🧑 Needs:** the owner answers §9f (HJ-1…HJ-11)
+**Status:** ✅ 2026-12-26 (🧑 the owner may review HJ-12 and HJ-13, settled while writing the spec) · **Depends on:** 2b, 3, 10 · All defaults accepted 2026-12-26, including the owner's rule for 3 and 5 players
 
-- [ ] `docs/rules/hjarter/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9f; data and house rules with spec-sync tests
-- [ ] Game module: deal, passing cycle (hidden simultaneous), 2 of clubs leads, first-trick restriction, following suit, breaking hearts (option), trick taking, scoring and the moon, end at 100; 3 and 5 players per the chosen rule
-- [ ] Bots (pass high cards and the queen; avoid points; spot moon attempts), simulation, golden replays; table UI (passing panel, trick in the middle, taken points per player, score sheet)
+- [x] `docs/rules/hjarter/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9f; data and house rules with spec-sync tests
+- [x] Game module: deal, passing cycle (hidden simultaneous), 2 of clubs leads, first-trick restriction, following suit, breaking hearts (option), trick taking, scoring and the moon, end at 100; 3 and 5 players per the chosen rule (extra cards played two at once in the first trick; pagat's removed 2s as options). **No engine change.**
+- [x] Bots (pass high cards and the queen; avoid points; spot moon attempts), simulation (10,000 games with random house rules and 500 fuzzed, 0 violations), 12 golden replays; table UI (passing panel, trick in the middle with the last trick shown, taken points per player, deal summary with the score sheet), TV, quick reference, browser tests
 
 **Acceptance:** a full game to 100 with 4 players (and 3/5 per the house rule) over the network.
 
@@ -945,6 +987,17 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 - [ ] Bots (bid by high cards and long suits; play to hit the bid exactly), simulation, golden replays; table UI (bid panel showing the forbidden number, trick area, the score sheet / "protokoll" with plumps)
 
 **Acceptance:** a full game (all deals) for 2–6 players over the network, including a forehead deal.
+
+---
+
+### Phase 14e — 31 (Trettioett)
+**Status:** ✅ 2026-12-26 (🧑 the owner may review TT-13 and TT-14, settled while writing the spec) · **Depends on:** 2b, 3, 10 · Answered 2026-12-26: the owner's rules text, three of a kind = 30, the knocker risks more, every other default
+
+- [x] `docs/rules/trettioett/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9i; data and house rules (`knockerPenalty`, `knockerTie`, `threeOfAKind`, `brink`, `knockMinimum`, `lives`) with spec-sync tests
+- [x] Game module: deal, draw from the stock or the pile and discard (not the card just taken), knocking and the last round of turns, the last round when the stock runs out, 31 at once (also dealt), points and "on the brink", elimination, a replay when everyone would go out, the last player wins the pot. Schwimmen's table exchange (TT-1) is not offered. **No engine change.**
+- [x] Bots (take the pile's card when it helps, throw the card that leaves the best three, knock earlier as the stock runs down), simulation (10,000 games, 3,000 of them with random house rules, and 300 fuzzed: 0 violations), 12 golden replays; table UI (hand with its value, stock and pile, *Knacka*, points and notes per player, the deal's end with every hand), TV, quick reference, browser tests
+
+**Acceptance:** a full game to the last player over the network, 2–8 players.
 
 ---
 
@@ -974,6 +1027,10 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 | Phase 14 | Choose the second game and provide its rules (✅ 2026-12-20: Skitgubbe); answer its open questions in §9d | ✅ 2026-12-25 (all defaults accepted) |
 | Phase 14b | Answer Vändåtta's open questions (§9e) | ✅ 2026-12-26 (all defaults; lappen button with your rule; 2 players: a joker gives another turn) |
 | Phase 14b | Optional: review VA-17…VA-20, settled while writing the spec (forgotten call lasts one turn; a deal nobody can finish ends and everyone scores; every deal starts clockwise; no joker after an 8) in `docs/rules/vandatta/OPEN_QUESTIONS.md` | ⬜ |
+| Phase 14c | Answer Hjärter's open questions (§9f) | ✅ 2026-12-26 (all defaults; your rule for 3 and 5 players) |
+| Phase 14c | Optional: review HJ-12 (the extra cards go to the first players left of the dealer) and HJ-13 (the queen of spades doesn't break hearts) in `docs/rules/hjarter/OPEN_QUESTIONS.md` | ⬜ |
+| Phase 14e | Answer 31's open questions (§9i) | ✅ 2026-12-26 (your rules text; three of a kind = 30; the knocker risks more; other defaults) |
+| Phase 14e | Optional: review TT-13 (the card taken from the pile can't go straight back) and TT-14 (a deal that would put everyone out is played again) in `docs/rules/trettioett/OPEN_QUESTIONS.md` | ⬜ |
 | Phase 14 | Confirm SG-23, found by simulation: with `goOutRestriction` on, two players could pass the same cards round for ever, so once the restriction has made you take the pile it no longer applies to you (`docs/rules/skitgubbe/OPEN_QUESTIONS.md`) | ⬜ |
 | Phases 14b–14d | Rules given for Vändåtta, Hjärter and Plump (✅ 2026-12-21); answer their open questions in §9e–§9g | 🟡 |
 
@@ -991,6 +1048,8 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 - **2026-12-25, Phase 11b:** the polish is a shared material (`art/material.tsx`) laid over every look's cards, plus richer S-look figures and engraved backs, all behind the same art-pack API; the shared gradients and patterns, and each look's back, are put into the page once and referred to by id (each reference names a flat fallback colour, so a card drawn without them still looks right). Held cards keep a fairly tight shadow, as every card in the hand is its own layer. Raster art was not needed. Applied.
 - **2026-12-25, Phase 12:** (1) The host-handover notices ("this phone now holds the game", "another phone took over") and a failed save are shown on the game screen too, not only in the lobby — a handover nearly always happens mid-game. (2) **Anslutning** (diagnostics) is in the in-game menu as well. Applied. (3) **Stand-ins (owner: yes, 2026-12-25):** in a turn-based game a player whose phone is gone for good would stall the game on their turn. After a person has been away for 2 minutes mid-game, the host gets *Låt datorn spela för …*; a computer (normal level) then plays that seat until the person is back, when it stops by itself (their seat and hand stay theirs); the host can also stop it. The seat shows *datorn spelar* on every screen and the TV. It is saved with the game and survives a host reload and a handover. (4) **The host now notices a silent player:** a seated device that sends nothing for 12 s (players ping every 3 s) counts as gone, and is back the moment it speaks again; before, the host relied on the connection reporting a leave, which a frozen phone with an open connection never does. Applied.
 
+- **2026-12-26, Phase 14c:** (1) Passing is a hidden `lockstep` step with free-form commits (three of your own cards); the hint, a valid commit, is your three highest cards. (2) A play is the listed set of card IDs: one card, or two in the first trick for a player with an extra card. (3) HJ-12 and HJ-13 settled while writing the spec (see §11). (4) When a trick has just been taken, the table shows it faded with who took it, so everyone sees its last card. (5) `ScoreSheet` takes a `roundLabel` ("Giv" for Hjärter). Applied.
+- **2026-12-26, Phase 14e:** (1) Where the owner's pasted rules and their explicit answers differ, the answers win (the knocker risks more, "on the brink", 2–8 players); the plain showdown from the text ("the lowest lose one each") is the house rules `knockerPenalty` 1 + `knockerTie` "loses". (2) A player's engine score is their points left, never below 0; the deal's losses go into the results as negative numbers. (3) The stock running out starts a last round with no knocker (TT-9), so every deal ends. (4) TT-13 and TT-14 settled while writing the spec (see §11). (5) Aces in any suit (TT-5) and Schwimmen (TT-1) are not offered. Applied.
 - **2026-12-26, Phase 14b:** (1) The suit chosen for an 8, the ace's follow-up and the *lappen* call are part of the play itself (`{ cards, suit, call }`), not separate prompts: only the player in turn may act in a `turns` step, so "lappen" can't be said after the turn has passed. The *Lappen!* button marks the next play as said; playing without pressing it is forgetting. (2) VA-17…VA-20 settled while writing the spec (see §11). (3) The simulation never seats a table of only random players for Vändåtta (one becomes easy): random players draw whenever drawing is allowed, so such games ran past 20,000 actions and measured nothing about the rules. (4) Pagat's scoring (1 point a card) with "out at 100" makes very long games; both stay selectable, and the house-rule help says what each does. Applied.
 - **2026-12-25, Phase 14:** (1) **SG-23** (awaits the owner): with the off-by-default `goOutRestriction`, the simulation found two players who could never finish (one's last card was a forbidden 2, which sent them to the pile every time). Once the restriction has made a player take the pile, it no longer applies to them. Also, the forbidden cards may always go when the pile can't be taken (it is empty, or the player must play again after a burn or a 2), which the first version missed and left a player with no legal move. (2) A **glass 7** (`sevenSpecial`) goes on anything, as "glass" means in the sources; the first version only let it beat lower cards. (3) The house-rule table in `OPEN_QUESTIONS.md` uses Hollywood's machine-checked form (values, default, question, meaning) instead of bold labels, so a spec-sync test compares it with the code. (4) Choosing cards: tap cards of one rank to play several together; a card of another rank starts a new choice; *Lägg* plays what is chosen. Hidden cards are turned by tapping them. Applied.
 

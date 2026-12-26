@@ -22,6 +22,7 @@ export {
   goldenConfigs,
   recordGolden,
 } from "./golden";
+export { createHjarterBot, type HjarterLevel } from "./hjarter";
 export { createHollywoodBot, type HollywoodLevel } from "./hollywood";
 export {
   checkTransition,
@@ -51,5 +52,6 @@ export {
   type Violation,
 } from "./sim";
 export { createSkitgubbeBot, type SkitgubbeLevel } from "./skitgubbe";
+export { createTrettioettBot, type TrettioettLevel } from "./trettioett";
 export { type Bot, type BotInput, botRng, pick } from "./types";
 export { createVandattaBot, type VandattaLevel } from "./vandatta";

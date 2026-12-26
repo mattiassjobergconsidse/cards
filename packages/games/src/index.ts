@@ -1,10 +1,21 @@
 /** @cards/games: the game modules (PLAN.md §5.4). */
 import { CARDLIB_ENGINE_API } from "@cards/cardlib";
 import { buildRegistry, type GameModule, type Registry } from "@cards/engine";
+import { hjarter } from "./hjarter";
 import { hollywood } from "./hollywood";
 import { skitgubbe } from "./skitgubbe";
+import { trettioett } from "./trettioett";
 import { vandatta } from "./vandatta";
 
+export {
+  HJARTER,
+  hand as hjarterHand,
+  hjarter,
+  LIMIT as HJARTER_LIMIT,
+  PASS_COUNT as HJARTER_PASS_COUNT,
+  pointsOf as hjarterPoints,
+} from "./hjarter";
+export { HOUSE_RULES as HJARTER_HOUSE_RULES } from "./hjarter/data/houseRules";
 export { HOLLYWOOD, hand as hollywoodHand, hollywood } from "./hollywood";
 export {
   CONTRACTS as HOLLYWOOD_CONTRACTS,
@@ -27,6 +38,18 @@ export {
 } from "./skitgubbe";
 export { HOUSE_RULES as SKITGUBBE_HOUSE_RULES } from "./skitgubbe/data/houseRules";
 export {
+  BEST as TRETTIOETT_BEST,
+  bestThree as trettioettBestThree,
+  cardValue as trettioettCardValue,
+  HAND_SIZE as TRETTIOETT_HAND_SIZE,
+  hand as trettioettHand,
+  handValue as trettioettHandValue,
+  TRETTIOETT,
+  trettioett,
+  tripleValue as trettioettTripleValue,
+} from "./trettioett";
+export { HOUSE_RULES as TRETTIOETT_HOUSE_RULES } from "./trettioett/data/houseRules";
+export {
   following as vandattaFollowing,
   HAND_SIZE as VANDATTA_HAND_SIZE,
   hand as vandattaHand,
@@ -40,7 +63,7 @@ export {
 export { HOUSE_RULES as VANDATTA_HOUSE_RULES } from "./vandatta/data/houseRules";
 
 /** All playable game modules. */
-export const GAMES: readonly GameModule[] = [hollywood, skitgubbe, vandatta];
+export const GAMES: readonly GameModule[] = [hollywood, skitgubbe, vandatta, hjarter, trettioett];
 
 /** IDs of the playable game modules. */
 export const GAME_IDS: readonly string[] = GAMES.map((g) => g.id);

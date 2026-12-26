@@ -389,10 +389,210 @@ const VANDATTA_EN: readonly RuleSection[] = [
   },
 ];
 
+const HJARTER_SV: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "Målet",
+    points: [
+      "Ta så få poäng som möjligt. Varje hjärterkort är 1 poäng och spaderdamen 13.",
+      "Spelet slutar efter den giv där någon når 100 poäng. Lägst poäng vinner.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Kort och giv",
+    points: [
+      "3–5 spelare och en vanlig kortlek. Ess är högst, och det finns ingen trumf.",
+      "Alla korten delas ut. Med tre eller fem spelare får de första till vänster om given ett extra kort.",
+    ],
+  },
+  {
+    id: "pass",
+    title: "Kortväxling",
+    points: [
+      "Före sticken väljer alla tre kort att ge bort, samtidigt och dolt. Med fyra spelare går korten åt höger, åt vänster, tvärs över, och var fjärde giv växlar ingen.",
+      "Med tre eller fem spelare: åt vänster, åt höger, ingen växling.",
+    ],
+  },
+  {
+    id: "tricks",
+    title: "Sticken",
+    points: [
+      "Den som har klöver två spelar ut den. Alla lägger sedan ett kort i tur och ordning, och du måste följa färgen om du kan.",
+      "Högsta kortet i den utspelade färgen tar sticket, och den som tog det spelar ut nästa.",
+      "I första sticket får inga poängkort läggas, om man inte saknar annat. Den som har ett extra kort lägger två kort där.",
+      "Hjärter får inte spelas ut förrän någon har lagt ett hjärterkort, om du inte bara har hjärter.",
+    ],
+  },
+  {
+    id: "moon",
+    title: "Månen",
+    points: ["Tar en spelare alla 26 poängen i en giv får den 0 och alla andra 26 var."],
+  },
+  {
+    id: "houseRules",
+    title: "Husregler",
+    points: [
+      "Husregler ändrar en del av detta, till exempel växlingsordningen och månen. I spelets meny ser du vilka som gäller.",
+    ],
+  },
+];
+
+const HJARTER_EN: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "The goal",
+    points: [
+      "Take as few points as you can. Each heart is 1 point and the queen of spades 13.",
+      "The game ends after the deal in which someone reaches 100 points. The lowest total wins.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Cards and deal",
+    points: [
+      "3–5 players and a standard pack. Aces are high, and there are no trumps.",
+      "All the cards are dealt. With three or five players, the first players to the dealer's left get an extra card.",
+    ],
+  },
+  {
+    id: "pass",
+    title: "Passing",
+    points: [
+      "Before the tricks everyone chooses three cards to pass, all at once and unseen. With four players they go to the right, to the left, across, and every fourth deal nobody passes.",
+      "With three or five players: to the left, to the right, no passing.",
+    ],
+  },
+  {
+    id: "tricks",
+    title: "Tricks",
+    points: [
+      "Whoever holds the 2 of clubs leads it. Everyone then plays one card in turn, and you must follow suit if you can.",
+      "The highest card of the suit led takes the trick, and whoever took it leads the next.",
+      "No point cards may be played to the first trick, unless you have nothing else. A player with an extra card plays two cards there.",
+      "Hearts may not be led until someone has played a heart, unless you hold only hearts.",
+    ],
+  },
+  {
+    id: "moon",
+    title: "The moon",
+    points: ["A player who takes all 26 points in a deal scores 0, and everyone else 26."],
+  },
+  {
+    id: "houseRules",
+    title: "House rules",
+    points: [
+      "House rules change some of this, such as the passing order and the moon. The game menu shows which apply.",
+    ],
+  },
+];
+
+const TRETTIOETT_SV: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "Målet",
+    points: [
+      "Alla börjar med 3 poäng. Den som har lägst hand när korten visas förlorar en poäng, och den som är kvar sist vinner potten.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Kort och värden",
+    points: [
+      "2–8 spelare och en vanlig kortlek. Alla får 3 kort, ett kort läggs upp som hög och resten är talongen.",
+      "Ess är värt 11, kung, dam och knekt 10, övriga sitt värde. Handen är värd summan i den färg som ger mest – 31 är bäst. Tre kort av samma valör är värda 30.",
+    ],
+  },
+  {
+    id: "turn",
+    title: "Din tur",
+    points: [
+      "Ta det översta kortet från talongen eller högen och kasta sedan ett kort på högen. Kortet du just tog från högen får du inte kasta direkt.",
+      "Tycker du att din hand är bra kan du knacka i stället för att dra. Då får alla andra en tur till, sedan visas korten.",
+    ],
+  },
+  {
+    id: "end",
+    title: "När given slutar",
+    points: [
+      "Får någon 31 visas handen direkt, och alla andra förlorar en poäng.",
+      "Annars förlorar den eller de med lägst hand en poäng var. Har den som knackade ensam lägst förlorar den två, men på lika klarar sig knackaren.",
+      "Tar talongen slut får alla en sista tur, sedan visas korten.",
+    ],
+  },
+  {
+    id: "lives",
+    title: "Poäng och vinst",
+    points: [
+      "Utan poäng kvar är du på gränsen och åker ut nästa gång du förlorar.",
+      "Den som är kvar sist vinner och tar hela potten.",
+    ],
+  },
+  {
+    id: "houseRules",
+    title: "Husregler",
+    points: [
+      "Husregler ändrar en del av detta, till exempel knackarens straff och vad tretal är värt. I spelets meny ser du vilka som gäller.",
+    ],
+  },
+];
+
+const TRETTIOETT_EN: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "The goal",
+    points: [
+      "Everyone starts with 3 points. Whoever has the lowest hand when the cards are shown loses a point, and the last player left wins the pot.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Cards and values",
+    points: [
+      "2–8 players and one ordinary pack. Everyone gets 3 cards, one card is turned up as the pile and the rest is the stock.",
+      "An ace is worth 11, king, queen and jack 10, the others their number. A hand is worth its total in the suit that gives the most – 31 is the best. Three cards of one rank are worth 30.",
+    ],
+  },
+  {
+    id: "turn",
+    title: "Your turn",
+    points: [
+      "Take the top card of the stock or the pile, then discard a card onto the pile. You can't discard the card you just took from the pile.",
+      "If you think your hand is good, knock instead of drawing. Everyone else gets one more turn, then the cards are shown.",
+    ],
+  },
+  {
+    id: "end",
+    title: "When a deal ends",
+    points: [
+      "Whoever gets 31 shows it at once, and everyone else loses a point.",
+      "Otherwise the lowest hand loses a point (all of them on a tie). A knocker who is lowest alone loses two, but on a tie the knocker is safe.",
+      "When the stock runs out, everyone gets one last turn, then the cards are shown.",
+    ],
+  },
+  {
+    id: "lives",
+    title: "Points and winning",
+    points: [
+      "With no points left you are on the brink, and out the next time you lose.",
+      "The last player left wins and takes the whole pot.",
+    ],
+  },
+  {
+    id: "houseRules",
+    title: "House rules",
+    points: [
+      "House rules change some of this, such as the knocker's penalty and what three of a kind is worth. The game menu shows which apply.",
+    ],
+  },
+];
+
 const REFS: Readonly<Record<string, Readonly<Record<Language, readonly RuleSection[]>>>> = {
   hollywood: { sv: HOLLYWOOD_SV, en: HOLLYWOOD_EN },
   skitgubbe: { sv: SKITGUBBE_SV, en: SKITGUBBE_EN },
   vandatta: { sv: VANDATTA_SV, en: VANDATTA_EN },
+  hjarter: { sv: HJARTER_SV, en: HJARTER_EN },
+  trettioett: { sv: TRETTIOETT_SV, en: TRETTIOETT_EN },
 };
 
 /** The rules in brief for `game` in `lang`; empty for a game without one yet. */

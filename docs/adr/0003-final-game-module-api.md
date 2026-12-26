@@ -40,6 +40,14 @@ What made a second game cheap, and should be kept:
 
 Vändåtta, the third game, needed no engine change either: elimination at 100 (`eliminatePlayer`), endless deals (`rounds: null` with `isGameOver`), the jokers' change of direction (`reverseDirection`) and blocking all came from Phase 2b's additions. One pattern is worth noting for later games: because only the player in turn may act in a `turns` step, choices that belong to a move (the suit for an 8, the ace's follow-up, saying "lappen") travel in the move's payload, and the module lists every combination.
 
+## Amendment (2026-12-26, Phase 14c)
+
+Hjärter, the fourth game, needed no engine change either. Its passing is a `lockstep` step with free-form commits (`validateCommit` + `commitHint`, from Phase 2b), the first step of that kind in a real game: cards chosen by everyone at once and unseen, moved only when all have committed. Endless deals (`rounds: null`), ranking with shared places, and the trick loop as a `turns` step with `setTurn` to the trick's winner came from the existing API.
+
+## Amendment (2026-12-26, Phase 14e)
+
+31, the fifth game, needed no engine change. Points that run down ("lives") are the engine score counted down from the start value set in `setup`; knock-outs use `eliminatePlayer`, as in Vändåtta. The last round after a knock is step data (who still has a turn) in a `turns` step, and a 31 in the dealt hand skips the play step through `appliesTo`.
+
 ## Consequences
 
 - A new game is a module in `packages/games/src/<game>/` plus RULES_SPEC and OPEN_QUESTIONS, spec-sync tests, a bot, a table and TV view, strings and a quick reference. No engine, protocol or network code changes.

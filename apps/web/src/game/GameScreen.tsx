@@ -12,14 +12,18 @@ import { DiagnosticsPanel } from "../lobby/DiagnosticsPanel";
 import { useClientSnapshot, useHostSaveError, useWakeLock } from "../session/hooks";
 import type { Session } from "../session/session";
 import { GenericTable } from "./GenericTable";
+import { HjarterTable } from "./hjarter/HjarterTable";
 import { HollywoodTable } from "./hollywood/HollywoodTable";
 import { SkitgubbeTable } from "./skitgubbe/SkitgubbeTable";
+import { TrettioettTable } from "./trettioett/TrettioettTable";
 import { VandattaTable } from "./vandatta/VandattaTable";
 
 const TABLES = {
   hollywood: HollywoodTable,
   skitgubbe: SkitgubbeTable,
   vandatta: VandattaTable,
+  hjarter: HjarterTable,
+  trettioett: TrettioettTable,
 } as const;
 
 export function GameScreen({ session }: { session: Session }): ReactNode {

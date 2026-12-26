@@ -315,10 +315,71 @@ function vandatta(before: GameState, after: GameState): string[] {
   return out;
 }
 
+/**
+ * Hjärter (docs/rules/hjarter/RULES_SPEC.md): hands stay equal in size apart
+ * from the extra cards, the trick never holds more cards than one trick can,
+ * every deal hands out 26 points (or a moon's share), and the points taken
+ * this deal never go down.
+ */
+function hjarter(before: GameState, after: GameState): string[] {
+  const out: string[] = [];
+  if (after.step?.id === "play") {
+    const sizes = after.seatOrder.map((p) => count(after, `hand:${p}`));
+    if (Math.max(...sizes) - Math.min(...sizes) > 2) out.push(`hand sizes ${sizes.join("/")}`);
+    if (count(after, "trick") > after.seatOrder.length + 2)
+      out.push(`${count(after, "trick")} cards in the trick`);
+    for (const p of after.seatOrder) {
+      const a = (after.players[p]?.data["points"] as number) ?? 0;
+      const b = (before.players[p]?.data["points"] as number) ?? 0;
+      if (before.round === after.round && before.step?.id === "play" && a < b)
+        out.push(`${p}'s points went down`);
+    }
+  }
+  if (after.results.length > before.results.length) {
+    const sum = Object.values(after.results.at(-1)?.points ?? {}).reduce((a, b) => a + b, 0);
+    if (![26, -26, 26 * (after.seatOrder.length - 1)].includes(sum))
+      out.push(`a deal handed out ${sum} points`);
+  }
+  return out;
+}
+
+/**
+ * 31 (docs/rules/trettioett/RULES_SPEC.md): during play everyone still in
+ * holds 3 cards (4 between drawing and throwing), players out of the game
+ * hold nothing and are never on turn, points never go up or below 0, and a
+ * deal costs nobody more than 2.
+ */
+function trettioett(before: GameState, after: GameState): string[] {
+  const out: string[] = [];
+  const playing = after.step?.id === "play";
+  for (const p of after.seatOrder) {
+    const st = after.players[p];
+    const held = count(after, `hand:${p}`);
+    const score = st?.score ?? 0;
+    if (st?.eliminated != null) {
+      if (held > 0 && after.round > (st.data["outRound"] as number))
+        out.push(`${p} is out of the game but holds ${held}`);
+      if (after.turn === p) out.push(`${p} is out of the game but on turn`);
+    } else if (playing) {
+      const drawing = after.turn === p && after.step?.data["phase"] === "discard";
+      if (held !== (drawing ? 4 : 3)) out.push(`${p} holds ${held} during play`);
+    }
+    if (score > (before.players[p]?.score ?? 0)) out.push(`${p}'s points went up`);
+    if (score < 0) out.push(`${p} has ${score} points`);
+  }
+  if (after.results.length > before.results.length) {
+    const worst = Math.min(0, ...Object.values(after.results.at(-1)?.points ?? {}));
+    if (worst < -2) out.push(`a deal cost ${-worst} points`);
+  }
+  return out;
+}
+
 export const GAME_INVARIANTS: Readonly<Record<string, GameInvariant>> = {
   hollywood,
   skitgubbe,
   vandatta,
+  hjarter,
+  trettioett,
 };
 
 /** Check one transition `before` → `after` caused by an action that emitted `events`. */

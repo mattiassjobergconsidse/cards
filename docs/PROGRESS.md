@@ -386,3 +386,42 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 
 **Waiting for**
 - Optional: the owner reviews VA-17…VA-20 (PLAN §11).
+
+## 2026-12-26 — Phase 14c (Hjärter)
+
+**Owner decisions:** all defaults HJ-1…HJ-11 accepted, including the owner's own rule for 3 and 5 players (the players with an extra card play two at once in the first trick).
+
+**Done**
+- Rules: `docs/rules/hjarter/RULES_SPEC.md` (R-HJ-…, our own words) and `OPEN_QUESTIONS.md` (HJ-1…13 and the machine-checked house-rule table). HJ-12 (who gets the extra cards) and HJ-13 (the queen of spades doesn't break hearts) were settled while writing.
+- Module `packages/games/src/hjarter/`: 3–5 players, hidden simultaneous passing in the owner's cycle, the 2 of clubs leads, no points in the first trick, following suit (two cards at once for an extra card), breaking hearts, the moon, the end at 100 with shared places; 6 house rules. **No engine change**; ADR 0003 has an amendment.
+- Tests: 25 (one `describe` per rule, every house rule, whole games 3–5 players), spec sync, three mutation checks (following suit, breaking hearts, the moon; all caught), and a mutation check that the new invariants run.
+- Bots `packages/bots/src/hjarter.ts` (easy, normal), Hjärter invariants, 12 golden replays (the other 36 byte for byte unchanged). Simulation: 10,000 games with random house rules and 500 fuzzed, 0 violations, all finished.
+- Web: `game/hjarter/` (model with tests, table with the passing panel and the trick, deal summary with the score sheet, end screen, TV, events), sv/en strings, the quick reference; `ScoreSheet` takes a `roundLabel`.
+- Browser tests (`e2e/hjarter.spec.ts`, driver `e2e/hj.ts`): four tabs pass and play (axe scans), three players with the two-card first trick, a TV follows, and (`@long`) a whole game to the end.
+
+**Found on the way**
+- After a trick was taken the table went empty at once, so nobody saw the last card played. The trick area now shows the last trick, faded, with who took it, until the next card is played.
+- The first version of "following with two cards" let any two cards through when a player had only one of the led suit; caught while writing the module, before the tests ran.
+- The 3-player browser test failed once on the iPhone profile: the UI driver checked "stop after the first trick" only after every tab had moved, so the trick's winner could already lead the next one. The driver (`e2e/hj.ts`) now checks after each move.
+
+**Waiting for**
+- Optional: the owner reviews HJ-12 and HJ-13 (PLAN §11).
+
+## 2026-12-26 — Phase 14e (31)
+
+**Owner decisions:** the owner pasted their own rules (take from the stock or the pile, then discard; 3 points each; a 31 is shown at once and costs everyone else a point; after a knock everyone else has one more turn; the lowest hand loses a point; the last one left takes the pot) and answered: three of a kind = 30, the knocker risks more (pagat), every other default. Where the text and the answers differ, the answers win; the text's plain showdown is a house-rule setting.
+
+**Done**
+- Rules: PLAN §9i (analysis, TT-1…11, sources), `docs/rules/trettioett/RULES_SPEC.md` (R-TT-…, our own words) and `OPEN_QUESTIONS.md` (TT-1…14 and the machine-checked house-rule table). TT-13 (the card taken from the pile can't go straight back) and TT-14 (a deal that would put everyone out is played again) were settled while writing.
+- Module `packages/games/src/trettioett/`: 2–8 players, draw and discard, knocking with the last round, the last round when the stock runs out, 31 at once (also when dealt), points and "on the brink", knock-outs, the pot; 6 house rules. **No engine change**; ADR 0003 has an amendment.
+- Tests: 31 (one `describe` per rule, every house rule, whole games 2–8 players), spec sync, seven mutation checks (throwing back the pile's card, the knocker's penalty, 31, the brink, the empty stock, the knocker's tie, three of a kind; all caught), and a mutation check that the new invariants run (565 violations).
+- Bots `packages/bots/src/trettioett.ts` (easy, normal), 31 invariants, 12 golden replays (the other 48 byte for byte unchanged). Simulation: 10,000 games (3,000 with random house rules) and 300 fuzzed, 0 violations, all finished; normal wins about half its seats against mixed tables.
+- Web: `game/trettioett/` (model with tests, table with the hand's value, stock and pile, *Knacka* and *Kasta*, the deal's end with every hand, end screen with the pot, TV, events), sv/en strings, the quick reference.
+- Browser tests (`e2e/trettioett.spec.ts`, driver `e2e/tt.ts`): three tabs draw, discard and knock to the deal's end (axe scans), a TV follows, and (`@long`) a whole game to the last player.
+
+**Found on the way**
+- The Vändåtta browser test expected 7 cards per hand at the start, but when the first card turned up is an ace everyone draws one (R-VA-FIRST), so it failed now and then. It now accepts 7 or 8.
+- On the deal's end a hand's value read "10 p", easily taken for points lost; it now reads "värde 10".
+
+**Waiting for**
+- Optional: the owner reviews TT-13 and TT-14 (PLAN §11).

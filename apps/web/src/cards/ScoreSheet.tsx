@@ -11,12 +11,15 @@ export function ScoreSheet({
   rounds,
   points,
   lowWins = true,
+  roundLabel,
 }: {
   players: readonly { readonly id: string; readonly name: string }[];
   rounds: number;
   /** Points per finished round, in round order: points[r][playerId]. */
   points: readonly Readonly<Record<string, number>>[];
   lowWins?: boolean;
+  /** The first column's heading, for games whose rounds are called something else (a deal). */
+  roundLabel?: string;
 }): ReactNode {
   const { t } = useT();
   const total = (id: string) => points.reduce((s, r) => s + (r[id] ?? 0), 0);
@@ -32,7 +35,7 @@ export function ScoreSheet({
         <thead>
           <tr>
             <th scope="col" className="px-2 py-1 text-left">
-              {t("score.round")}
+              {roundLabel ?? t("score.round")}
             </th>
             {players.map((p) => (
               <th key={p.id} scope="col" className="max-w-20 truncate px-2 py-1 text-right">

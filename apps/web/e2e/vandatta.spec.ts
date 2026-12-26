@@ -13,9 +13,10 @@ test("Vändåtta: three tabs play from the hand, with the suit to follow on scre
   const pages = await start(context);
   for (const p of pages) {
     await expect(p.getByTestId("opponents").locator("section")).toHaveCount(2);
-    await expect(p.getByTestId("opponents").getByText("7 kort · 0 p")).toHaveCount(2);
+    // 7 cards, or 8 when the first card turned up is an ace (everyone draws, R-VA-FIRST).
+    await expect(p.getByTestId("opponents").getByText(/^[78] kort · 0 p$/)).toHaveCount(2);
     await expect(p.getByTestId("suit")).toBeVisible();
-    await expect(p.getByTestId("hand").getByRole("button")).toHaveCount(7);
+    expect([7, 8]).toContain(await p.getByTestId("hand").getByRole("button").count());
   }
   // The player left of the dealer starts; only that tab has buttons.
   const turns = await Promise.all(pages.map((p) => p.getByTestId("actions").isVisible()));
@@ -49,7 +50,7 @@ test("Vändåtta on a TV: every seat, the discard pile and the suit, no hand", a
 
   await expect(tv.getByTestId("tv-table")).toBeVisible();
   await expect(tv.getByTestId("tv-seats").locator("section")).toHaveCount(3);
-  await expect(tv.getByTestId("tv-seats").getByText("7 kort · 0 p")).toHaveCount(3);
+  await expect(tv.getByTestId("tv-seats").getByText(/^[78] kort · 0 p$/)).toHaveCount(3);
   await expect(tv.getByTestId("suit")).toBeVisible();
   await expect(tv.getByTestId("tv-status")).toHaveText(/ spelar$/);
   await expect(tv.getByTestId("hand")).toHaveCount(0);

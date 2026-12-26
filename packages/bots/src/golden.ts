@@ -16,7 +16,7 @@ import {
   type GameState,
   replay,
 } from "@cards/engine";
-import { HOLLYWOOD, SKITGUBBE, VANDATTA } from "@cards/games";
+import { HJARTER, HOLLYWOOD, SKITGUBBE, TRETTIOETT, VANDATTA } from "@cards/games";
 import { gameConfig, runGame, type SimGameConfig, simRegistry } from "./sim";
 
 /** JSON with object keys sorted, so equal data always gives the same text. */
@@ -77,8 +77,9 @@ const VARIANTS = ["normal", "mixed", "easy", "houseRules"] as const;
 
 /**
  * The recorded set: per game, each player count (Hollywood 4, 5 and 6;
- * Skitgubbe 2, 3 and 4; Vändåtta 3, 5 and 8) × normal bots, a mix of all
- * bots, easy bots, and random house rules with a mix of bots: 36 games.
+ * Skitgubbe 2, 3 and 4; Vändåtta 3, 5 and 8; Hjärter 3, 4 and 5; 31 2, 4 and 7) × normal
+ * bots, a mix of all bots, easy bots, and random house rules with a mix of
+ * bots: 60 games.
  */
 export function goldenConfigs(): { name: string; config: SimGameConfig }[] {
   const out: { name: string; config: SimGameConfig }[] = [];
@@ -86,6 +87,8 @@ export function goldenConfigs(): { name: string; config: SimGameConfig }[] {
     [HOLLYWOOD, [4, 5, 6]],
     [SKITGUBBE, [2, 3, 4]],
     [VANDATTA, [3, 5, 8]],
+    [HJARTER, [3, 4, 5]],
+    [TRETTIOETT, [2, 4, 7]],
   ];
   for (const [game, counts] of sets)
     for (const players of counts)

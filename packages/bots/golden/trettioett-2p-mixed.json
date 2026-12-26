@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "name": "trettioett-2p-mixed",
+  "seed": "golden:trettioett-2p-mixed#0",
+  "setup": {
+    "game": "trettioett",
+    "players": [
+      {
+        "id": "a",
+        "name": "Ada"
+      },
+      {
+        "id": "b",
+        "name": "Bo"
+      }
+    ],
+    "dealer": "a",
+    "options": {
+      "houseRules": {}
+    }
+  },
+  "bots": [
+    "random",
+    "easy"
+  ],
+  "summary": {
+    "status": "finished",
+    "round": 2,
+    "scores": {
+      "a": 0,
+      "b": 3
+    },
+    "ranking": [
+      [
+        "b"
+      ],
+      [
+        "a"
+      ]
+    ]
+  },
+  "fingerprints": {
+    "state": "0093b0f29192fa18522786de27d9",
+    "events": "017bad73309fa30ed062c14c73c9",
+    "eventCount": 73
+  },
+  "log": [
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c9"},
+    {"type":"step","player":"a","name":"knock","payload":null},
+    {"type":"step","player":"b","name":"draw","payload":"discard"},
+    {"type":"step","player":"b","name":"discard","payload":"c37"},
+    {"type":"step","player":"a","name":"knock","payload":null},
+    {"type":"step","player":"b","name":"draw","payload":"discard"},
+    {"type":"step","player":"b","name":"discard","payload":"c4"}
+  ]
+}

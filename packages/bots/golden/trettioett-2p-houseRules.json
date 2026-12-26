@@ -1,0 +1,149 @@
+{
+  "format": 1,
+  "name": "trettioett-2p-houseRules",
+  "seed": "golden:trettioett-2p-houseRules#0",
+  "setup": {
+    "game": "trettioett",
+    "players": [
+      {
+        "id": "a",
+        "name": "Ada"
+      },
+      {
+        "id": "b",
+        "name": "Bo"
+      }
+    ],
+    "dealer": "a",
+    "options": {
+      "houseRules": {
+        "knockerPenalty": 2,
+        "knockerTie": "safe",
+        "threeOfAKind": "thirty",
+        "brink": false,
+        "knockMinimum": 21,
+        "lives": 3
+      }
+    }
+  },
+  "bots": [
+    "random",
+    "easy"
+  ],
+  "summary": {
+    "status": "finished",
+    "round": 4,
+    "scores": {
+      "a": 0,
+      "b": 2
+    },
+    "ranking": [
+      [
+        "b"
+      ],
+      [
+        "a"
+      ]
+    ]
+  },
+  "fingerprints": {
+    "state": "0bd719400a91b00936cec87b0f9d",
+    "events": "19ba7c0a0d543e0d018d65f60682",
+    "eventCount": 328
+  },
+  "log": [
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c11"},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c6"},
+    {"type":"step","player":"b","name":"draw","payload":"discard"},
+    {"type":"step","player":"b","name":"discard","payload":"c50"},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c12"},
+    {"type":"step","player":"b","name":"draw","payload":"discard"},
+    {"type":"step","player":"b","name":"discard","payload":"c24"},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c11"},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c6"},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c3"},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c32"},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c25"},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c48"},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c41"},
+    {"type":"step","player":"b","name":"knock","payload":null},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c15"},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c6"},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c35"},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"arrange","player":"a","zone":"hand:a","order":["c41","c17","c50","c47"]},
+    {"type":"step","player":"a","name":"discard","payload":"c41"},
+    {"type":"step","player":"b","name":"draw","payload":"discard"},
+    {"type":"step","player":"b","name":"discard","payload":"c20"},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c50"},
+    {"type":"step","player":"b","name":"draw","payload":"discard"},
+    {"type":"step","player":"b","name":"discard","payload":"c36"},
+    {"type":"arrange","player":"a","zone":"hand:a","order":["c18","c47","c17"]},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c47"},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c41"},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c36"},
+    {"type":"step","player":"b","name":"draw","payload":"discard"},
+    {"type":"step","player":"b","name":"discard","payload":"c44"},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c17"},
+    {"type":"step","player":"b","name":"knock","payload":null},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c18"},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c1"},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c33"},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c16"},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c35"},
+    {"type":"step","player":"b","name":"draw","payload":"discard"},
+    {"type":"step","player":"b","name":"discard","payload":"c11"},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c23"},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c20"},
+    {"type":"step","player":"a","name":"knock","payload":null},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c29"},
+    {"type":"arrange","player":"a","zone":"hand:a","order":["c16","c18","c41"]},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c41"},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c33"},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c16"},
+    {"type":"step","player":"b","name":"draw","payload":"stock"},
+    {"type":"step","player":"b","name":"discard","payload":"c31"},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c32"},
+    {"type":"step","player":"b","name":"draw","payload":"discard"},
+    {"type":"step","player":"b","name":"discard","payload":"c27"},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c33"},
+    {"type":"step","player":"b","name":"draw","payload":"discard"},
+    {"type":"step","player":"b","name":"discard","payload":"c43"},
+    {"type":"step","player":"a","name":"draw","payload":"discard"},
+    {"type":"step","player":"a","name":"discard","payload":"c18"},
+    {"type":"step","player":"b","name":"knock","payload":null},
+    {"type":"step","player":"a","name":"draw","payload":"stock"},
+    {"type":"step","player":"a","name":"discard","payload":"c43"}
+  ]
+}

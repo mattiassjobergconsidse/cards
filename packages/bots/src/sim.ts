@@ -26,13 +26,15 @@ import {
   replay,
   viewFor,
 } from "@cards/engine";
-import { createRegistry, HOLLYWOOD, SKITGUBBE, VANDATTA } from "@cards/games";
+import { createRegistry, HJARTER, HOLLYWOOD, SKITGUBBE, TRETTIOETT, VANDATTA } from "@cards/games";
 import { isMove } from "./answers";
 import { junkAction } from "./fuzz";
+import { createHjarterBot } from "./hjarter";
 import { createHollywoodBot } from "./hollywood";
 import { checkTransition, jsonProblem } from "./invariants";
 import { createRandomBot } from "./random";
 import { createSkitgubbeBot } from "./skitgubbe";
+import { createTrettioettBot } from "./trettioett";
 import { type Bot, botRng } from "./types";
 import { createVandattaBot } from "./vandatta";
 
@@ -43,6 +45,8 @@ export const BOT_KINDS: Readonly<Record<string, readonly string[]>> = {
   [HOLLYWOOD]: ["normal", "easy", "random"],
   [SKITGUBBE]: ["normal", "easy", "random"],
   [VANDATTA]: ["normal", "easy", "random"],
+  [HJARTER]: ["normal", "easy", "random"],
+  [TRETTIOETT]: ["normal", "easy", "random"],
 };
 
 export function createBot(game: string, kind: string, seed: string): Bot {
@@ -53,6 +57,10 @@ export function createBot(game: string, kind: string, seed: string): Bot {
     return createSkitgubbeBot(kind, seed);
   if (game === VANDATTA && (kind === "easy" || kind === "normal"))
     return createVandattaBot(kind, seed);
+  if (game === HJARTER && (kind === "easy" || kind === "normal"))
+    return createHjarterBot(kind, seed);
+  if (game === TRETTIOETT && (kind === "easy" || kind === "normal"))
+    return createTrettioettBot(kind, seed);
   throw new RangeError(`no ${kind} bot for ${game}`);
 }
 

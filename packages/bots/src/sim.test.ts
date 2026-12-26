@@ -35,13 +35,20 @@ describe("game configs", () => {
   });
 
   it("bots exist for every game that lists them; unknown ones are refused", () => {
-    expect(BOT_GAMES).toEqual(["hollywood", "skitgubbe", "vandatta", "hjarter", "trettioett"]);
+    expect(BOT_GAMES).toEqual([
+      "hollywood",
+      "skitgubbe",
+      "vandatta",
+      "hjarter",
+      "trettioett",
+      "plump",
+    ]);
     expect(createBot("skitgubbe", "normal", "x").name).toBe("skitgubbe-normal");
     for (const g of BOT_GAMES) expect(KNOWN_GAMES).toContain(g);
     expect(createBot("hollywood", "random", "x").name).toBe("random");
     expect(createBot("hollywood", "easy", "x").name).toBe("hollywood-easy");
     expect(() => createBot("hollywood", "genius", "x")).toThrow(/no genius bot/);
-    expect(() => createBot("plump", "easy", "x")).toThrow();
+    expect(() => createBot("nosuchgame", "easy", "x")).toThrow();
   });
 });
 

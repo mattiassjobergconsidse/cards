@@ -10,6 +10,7 @@ import { QrCode } from "../components/QrCode";
 import { Button, Notice, Panel } from "../components/ui";
 import { HjarterTv } from "../game/hjarter/HjarterTv";
 import { HollywoodTv } from "../game/hollywood/HollywoodTv";
+import { PlumpTv } from "../game/plump/PlumpTv";
 import { SkitgubbeTv } from "../game/skitgubbe/SkitgubbeTv";
 import { TrettioettTv } from "../game/trettioett/TrettioettTv";
 import { VandattaTv } from "../game/vandatta/VandattaTv";
@@ -119,6 +120,7 @@ export function TableScreen({ session }: { session: TvSession }): ReactNode {
       {view.game === "vandatta" ? <VandattaTv snap={snap} /> : null}
       {view.game === "hjarter" ? <HjarterTv snap={snap} /> : null}
       {view.game === "trettioett" ? <TrettioettTv snap={snap} /> : null}
+      {view.game === "plump" ? <PlumpTv snap={snap} /> : null}
     </div>
   );
 }

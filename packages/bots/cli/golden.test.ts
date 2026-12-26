@@ -14,7 +14,7 @@ describe("golden replays", () => {
         .map((c) => c.name)
         .sort(),
     );
-    expect(games).toHaveLength(60);
+    expect(games).toHaveLength(72);
     for (const g of games) {
       expect(g.summary.status, g.name).toBe("finished");
       expect(g.name.startsWith(`${g.setup.game}-`), g.name).toBe(true);
@@ -23,6 +23,7 @@ describe("golden replays", () => {
     expect(games.filter((g) => g.setup.game === "vandatta")).toHaveLength(12);
     expect(games.filter((g) => g.setup.game === "hjarter")).toHaveLength(12);
     expect(games.filter((g) => g.setup.game === "trettioett")).toHaveLength(12);
+    expect(games.filter((g) => g.setup.game === "plump")).toHaveLength(12);
   });
 
   it.each(games.map((g) => [g.name, g] as const))("%s replays unchanged", (_name, game) => {

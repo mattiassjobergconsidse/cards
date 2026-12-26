@@ -26,12 +26,21 @@ import {
   replay,
   viewFor,
 } from "@cards/engine";
-import { createRegistry, HJARTER, HOLLYWOOD, SKITGUBBE, TRETTIOETT, VANDATTA } from "@cards/games";
+import {
+  createRegistry,
+  HJARTER,
+  HOLLYWOOD,
+  PLUMP,
+  SKITGUBBE,
+  TRETTIOETT,
+  VANDATTA,
+} from "@cards/games";
 import { isMove } from "./answers";
 import { junkAction } from "./fuzz";
 import { createHjarterBot } from "./hjarter";
 import { createHollywoodBot } from "./hollywood";
 import { checkTransition, jsonProblem } from "./invariants";
+import { createPlumpBot } from "./plump";
 import { createRandomBot } from "./random";
 import { createSkitgubbeBot } from "./skitgubbe";
 import { createTrettioettBot } from "./trettioett";
@@ -47,6 +56,7 @@ export const BOT_KINDS: Readonly<Record<string, readonly string[]>> = {
   [VANDATTA]: ["normal", "easy", "random"],
   [HJARTER]: ["normal", "easy", "random"],
   [TRETTIOETT]: ["normal", "easy", "random"],
+  [PLUMP]: ["normal", "easy", "random"],
 };
 
 export function createBot(game: string, kind: string, seed: string): Bot {
@@ -61,6 +71,7 @@ export function createBot(game: string, kind: string, seed: string): Bot {
     return createHjarterBot(kind, seed);
   if (game === TRETTIOETT && (kind === "easy" || kind === "normal"))
     return createTrettioettBot(kind, seed);
+  if (game === PLUMP && (kind === "easy" || kind === "normal")) return createPlumpBot(kind, seed);
   throw new RangeError(`no ${kind} bot for ${game}`);
 }
 

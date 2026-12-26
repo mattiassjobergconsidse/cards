@@ -425,3 +425,27 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 
 **Waiting for**
 - Optional: the owner reviews TT-13 and TT-14 (PLAN §11).
+
+## 2026-12-26 — Phase 14d (Plump)
+
+**Owner decisions:** all defaults PL-1…PL-11 accepted; when the owner pasted the rules again with the score sheet, its deal order (10 down to 1, four 1-card deals, back up to 10) became the default, with every 1-card deal played the lobby's way (forehead by default; PL-12).
+
+**Done**
+- Rules: `docs/rules/plump/RULES_SPEC.md` (R-PL-…, our own words) and `OPEN_QUESTIONS.md` (PL-1…12 and the machine-checked house-rule table).
+- Module `packages/games/src/plump/`: 2–8 players, the deal sequences, bidding in turn with the "never even" rule (or everyone at once, the dealer changing when they add up), the highest bidder leads, tricks without trumps, 10 + tricks for an exact bid, plumps, the forehead (`others`), normal and blind 1-card deals; 5 house rules. **No engine change**; ADR 0003 has an amendment.
+- Tests: 25 (one `describe` per rule, every house rule, whole games 2–8 players), spec sync, eight mutation checks (the forbidden bid, following suit, the trick's winner, the zero score, the first lead, the forehead deal, the score sheet's order, the dealer's change; all caught), and a mutation check that the new invariants run (2,434 violations).
+- Bots `packages/bots/src/plump.ts` (easy, normal), Plump invariants, 12 golden replays (the other 60 byte for byte unchanged). Simulation: 10,000 games (3,000 with random house rules) and 300 fuzzed, 0 violations, all finished.
+- Web: `game/plump/` (model with tests, table with the bid panel and the forbidden number, the trick, the forehead cards, the deal summary, end screen, TV, events), sv/en strings, the quick reference; `ScoreSheet` takes `rowLabels` (the cards per deal, as on the owner's sheet) and `zeroText` ("plump").
+- Browser tests (`e2e/plump.spec.ts`, driver `e2e/pl.ts`): three tabs bid (the dealer's forbidden number is shown and disabled) and play (axe scans), a TV follows, and (`@long`) a whole 22-deal game with the forehead deals.
+
+**Found on the way**
+- In the forehead deal a player's own hand arrives as a count with no cards at all, not as cards without faces; the first computer player missed this and bid as if it held nothing. Fixed before the golden replays.
+- The status line got too long on a phone with the bid in it; the bid moved to its own line above the hand.
+
+## 2026-12-26 — Byggkasino analysed (Phase 14f planned)
+
+- At the owner's request, the rules on unoregler.net (*Byggkasino regler*) were analysed and compared with pagat.com (*Nordic Casino*: Swedish and Finnish Kasino, Mulle) and Wikipedia. PLAN §9j holds the rules in our words (R-BK-…), 14 open questions with proposed defaults (BK-1…14) and the sources; Phase 14f is added. The biggest gaps in the source: whether the high values (ace 14, spader 2 15, ruter 10 16) can be used to take from the hand, whether picture cards can only be paired, the point for the last take, most spades 1 or 2, and how long a game is.
+
+**Waiting for**
+- The owner answers §9j before building (PLAN §11).
+

@@ -3,6 +3,7 @@ import { CARDLIB_ENGINE_API } from "@cards/cardlib";
 import { buildRegistry, type GameModule, type Registry } from "@cards/engine";
 import { hjarter } from "./hjarter";
 import { hollywood } from "./hollywood";
+import { plump } from "./plump";
 import { skitgubbe } from "./skitgubbe";
 import { trettioett } from "./trettioett";
 import { vandatta } from "./vandatta";
@@ -27,6 +28,16 @@ export {
   meldRules as hollywoodMeldRules,
 } from "./hollywood/data/houseRules";
 export { PENALTIES as HOLLYWOOD_PENALTIES } from "./hollywood/data/penalties";
+export {
+  BONUS as PLUMP_BONUS,
+  bidOptions as plumpBidOptions,
+  dealSizes as plumpDealSizes,
+  hand as plumpHand,
+  PLUMP,
+  plump,
+  scoreFor as plumpScore,
+} from "./plump";
+export { HOUSE_RULES as PLUMP_HOUSE_RULES } from "./plump/data/houseRules";
 export {
   down as skitgubbeDown,
   HAND_SIZE as SKITGUBBE_HAND_SIZE,
@@ -63,7 +74,14 @@ export {
 export { HOUSE_RULES as VANDATTA_HOUSE_RULES } from "./vandatta/data/houseRules";
 
 /** All playable game modules. */
-export const GAMES: readonly GameModule[] = [hollywood, skitgubbe, vandatta, hjarter, trettioett];
+export const GAMES: readonly GameModule[] = [
+  hollywood,
+  skitgubbe,
+  vandatta,
+  hjarter,
+  trettioett,
+  plump,
+];
 
 /** IDs of the playable game modules. */
 export const GAME_IDS: readonly string[] = GAMES.map((g) => g.id);

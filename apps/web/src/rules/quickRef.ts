@@ -587,12 +587,125 @@ const TRETTIOETT_EN: readonly RuleSection[] = [
   },
 ];
 
+const PLUMP_SV: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "Målet",
+    points: [
+      "Gissa före varje giv hur många stick du tar, och ta sedan exakt så många. Flest poäng efter sista given vinner.",
+    ],
+  },
+  {
+    id: "deals",
+    title: "Givarna",
+    points: [
+      "Första given har 10 kort var, sedan ett kort färre varje giv ner till 1. Därefter kommer tre givar till med ett kort, och sedan ett kort mer varje giv upp till 10 igen.",
+      "Med fler än fem spelare börjar man på så många kort som leken räcker till.",
+    ],
+  },
+  {
+    id: "bids",
+    title: "Buden",
+    points: [
+      "Den som sitter till vänster om given bjuder först och given sist. Du bjuder från 0 upp till antalet kort.",
+      "Buden får aldrig gå jämnt ut med antalet stick, så den som bjuder sist kan inte alltid välja fritt.",
+    ],
+  },
+  {
+    id: "tricks",
+    title: "Sticken",
+    points: [
+      "Den som bjöd högst spelar ut först. Du måste följa färg om du kan, annars får du lägga vad du vill.",
+      "Högsta kortet i den utspelade färgen tar sticket, och den som tog det spelar ut nästa. Det finns ingen trumf.",
+    ],
+  },
+  {
+    id: "oneCard",
+    title: "Givarna med ett kort",
+    points: [
+      "Med ett kort var håller alla kortet i pannan: du ser de andras kort men inte ditt eget. Lobbyn kan i stället välja att man tittar som vanligt eller spelar blint.",
+    ],
+  },
+  {
+    id: "score",
+    title: "Poäng",
+    points: [
+      "Tar du exakt så många stick som du bjöd får du en etta framför: 10 plus antalet stick. Bjöd du 0 och tog 0 får du 10.",
+      "Missar du blir det en plump: inga poäng den given.",
+    ],
+  },
+  {
+    id: "houseRules",
+    title: "Husregler",
+    points: [
+      "Husregler ändrar en del av detta, till exempel givarnas ordning och budgivningen. I spelets meny ser du vilka som gäller.",
+    ],
+  },
+];
+
+const PLUMP_EN: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "The goal",
+    points: [
+      "Before each deal, guess how many tricks you'll take, then take exactly that many. Most points after the last deal wins.",
+    ],
+  },
+  {
+    id: "deals",
+    title: "The deals",
+    points: [
+      "The first deal has 10 cards each, then one card fewer each deal down to 1. Three more 1-card deals follow, then one card more each deal back up to 10.",
+      "With more than five players, the first deal has as many cards as the pack allows.",
+    ],
+  },
+  {
+    id: "bids",
+    title: "Bids",
+    points: [
+      "The player to the dealer's left bids first and the dealer last. You bid from 0 up to the number of cards.",
+      "The bids may never add up to the number of tricks, so the last bidder can't always choose freely.",
+    ],
+  },
+  {
+    id: "tricks",
+    title: "Tricks",
+    points: [
+      "The highest bidder leads first. You must follow suit if you can; otherwise play anything.",
+      "The highest card of the suit led wins the trick, and its winner leads the next. There are no trumps.",
+    ],
+  },
+  {
+    id: "oneCard",
+    title: "The 1-card deals",
+    points: [
+      "With one card each, everyone holds it to their forehead: you see the others' cards but not your own. The lobby can choose looking as usual or playing blind instead.",
+    ],
+  },
+  {
+    id: "score",
+    title: "Points",
+    points: [
+      "Take exactly the tricks you bid and you get a 1 in front: 10 plus the tricks. A bid of 0 met scores 10.",
+      "Miss, and you get a plump: no points that deal.",
+    ],
+  },
+  {
+    id: "houseRules",
+    title: "House rules",
+    points: [
+      "House rules change some of this, such as the order of the deals and the bidding. The game menu shows which apply.",
+    ],
+  },
+];
+
 const REFS: Readonly<Record<string, Readonly<Record<Language, readonly RuleSection[]>>>> = {
   hollywood: { sv: HOLLYWOOD_SV, en: HOLLYWOOD_EN },
   skitgubbe: { sv: SKITGUBBE_SV, en: SKITGUBBE_EN },
   vandatta: { sv: VANDATTA_SV, en: VANDATTA_EN },
   hjarter: { sv: HJARTER_SV, en: HJARTER_EN },
   trettioett: { sv: TRETTIOETT_SV, en: TRETTIOETT_EN },
+  plump: { sv: PLUMP_SV, en: PLUMP_EN },
 };
 
 /** The rules in brief for `game` in `lang`; empty for a game without one yet. */

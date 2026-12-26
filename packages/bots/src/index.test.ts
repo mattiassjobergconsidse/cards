@@ -3,7 +3,14 @@ import * as bots from "./index";
 
 describe("@cards/bots", () => {
   it("exports the bot, simulation and golden APIs", () => {
-    expect(bots.BOT_GAMES).toEqual(["hollywood", "skitgubbe", "vandatta", "hjarter", "trettioett"]);
+    expect(bots.BOT_GAMES).toEqual([
+      "hollywood",
+      "skitgubbe",
+      "vandatta",
+      "hjarter",
+      "trettioett",
+      "plump",
+    ]);
     expect(bots.KNOWN_GAMES).toContain("hollywood");
     for (const fn of [
       bots.createBot,

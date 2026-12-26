@@ -28,6 +28,7 @@
 9g. Plump: rules analysis and open questions
 9h. Engine needs of the later games (summary)
 9i. 31: rules analysis and open questions
+9j. Byggkasino: rules analysis and open questions
 10. Phases (the work list)
 11. Human-input checklist
 12. Plan change requests (agents append here)
@@ -541,7 +542,7 @@ The owner's text (2026-12-21), summarised in our own words. Compared with pagat.
 
 ## 9f. Hjärter: rules analysis and open questions
 
-The owner's text (2026-12-21), summarised. Compared with pagat.com (Hearts), the Norwegian encyclopedia (Store norske leksikon: Hjerterfri / Spardame) and Wikipedia (Hearts, Black Lady).
+The owner's text (2026-12-21), summarised. **Owner's answers (2026-12-26):** all defaults, with the deal order of the owner's score sheet (10 → 1, four 1-card deals, 1 → 10) and the forehead 1-card deal for all four; the result is in `docs/rules/plump/`. Compared with pagat.com (Hearts), the Norwegian encyclopedia (Store norske leksikon: Hjerterfri / Spardame) and Wikipedia (Hearts, Black Lady).
 
 ### Rules as given
 
@@ -586,7 +587,7 @@ The owner's text (2026-12-21), summarised. Compared with pagat.com (Hearts), the
 
 ## 9g. Plump: rules analysis and open questions
 
-The owner's text (2026-12-21), summarised. Compared with a Swedish pensioners' association's Plump rules (SPF Seniorerna) and the general "Oh Hell!" family.
+The owner's text (2026-12-21), summarised. **Owner's answers (2026-12-26):** all defaults, with the deal order of the owner's score sheet (10 → 1, four 1-card deals, 1 → 10) and the forehead 1-card deal for all four; the result is in `docs/rules/plump/`. Compared with a Swedish pensioners' association's Plump rules (SPF Seniorerna) and the general "Oh Hell!" family.
 
 ### Rules as given
 
@@ -680,6 +681,61 @@ Added at the owner's request (2026-12-26: "analyse and add the new card game 31"
 | TT-4 | pagat: not standard; variants value it 30 or 30½ | proposed 30½ (needs the owner) |
 | TT-5 | Nordic page only | option, off |
 | TT-6 | pagat: "on the county" then out; Nordic: "on the brink" then out | default |
+
+---
+
+## 9j. Byggkasino: rules analysis and open questions
+
+Added at the owner's request (2026-12-26: "analyse the rules for Byggkasino (https://unoregler.net/byggkasino-regler/) carefully and add that as a new phase"). The owner's source is the unoregler.net page; it was compared with pagat.com (*Nordic Casino*: Swedish Kasino, Finnish Kasino, Mulle) and Wikipedia (*Byggkasino*, a stub that names Glimne's *Kortspelshandboken* as a source). Rule IDs `R-BK-…`, open questions `BK-n`. Byggkasino is a **fishing game**: you capture cards from the table, not tricks — new ground for this project.
+
+### Rules as the owner's source gives them
+
+- **R-BK-SETUP** 2–4 players (best with two); four may play as two partnerships, partners opposite. One 52-card pack.
+- **R-BK-DEAL** 4 cards to each player and 4 face up on the table; the rest is the stock. When everyone has played their four cards, 4 more each — but **no new table cards**. Play starts left of the dealer and goes clockwise. (By the arithmetic: 6 deals of hands with 2 players, 4 with 3, 3 with 4 — pagat gives the same numbers.)
+- **R-BK-VALUE** 2–10 count their number. The **ace** is 1 when taking and **14** when building. **Kings, queens and jacks** have no number: they can only be taken by a card of the same rank (pairing), never by adding up or building. **Spader 2** ("lilla kasino") is 2, or **15** in building; **ruter 10** ("stora kasino") is 10, or **16** in building.
+- **R-BK-TURN** Each turn you play **exactly one card** from your hand and either:
+  - **take**: the table cards of the same rank, and/or groups of table cards that **add up** to your card's value, all in one move; your card and the taken cards go face down to your pile;
+  - **build**: put your card on one or more table cards and **say the total**, holding another card of that value to take it later; anyone with a card of that value may take the build first;
+  - **lay out** your card face up on the table (not allowed while a build of yours lies on the table: then you must take or build).
+- **R-BK-BUILD** You may only build to a value you hold in hand, and you may not play away the last card that can take your own build. A build can be added to (a **double build**: a loose card or a pair that also makes the value, the value said again); the value then stays fixed and only a card of that value takes it. You may build on an opponent's build if you hold the right card.
+- **R-BK-SWEEP** Clearing the whole table in one move is a **sweep** ("sopa"; *tabbe* elsewhere): 1 point each.
+- **R-BK-LAST** When all cards are played, the player who **took last** gets the cards left on the table (no point for that on this page; pagat's Swedish Kasino gives 1, "sistan").
+- **R-BK-SCORE** Per deal of the whole pack: most cards 1, most spades 1 (ties: nobody), each ace 1, ruter 10 2, spader 2 1, each sweep 1. Without sweeps a pack is worth 9 points.
+- **R-BK-END** One pack, or packs until someone reaches a target, often **16** or **21**; the first past it wins.
+
+### What is unclear or missing in the source (the open questions)
+
+| OQ | Question | Proposed default | House-rule key |
+|---|---|---|---|
+| BK-1 | **High values:** may an ace, spader 2 or ruter 10 played **from the hand** count as 14/15/16 to take (a build of 14 taken by an ace, as in Finnish Kasino), or only when building? A table ace is always 1? | From the hand: either value (1 or 14, 2 or 15, 10 or 16); on the table: the low value. This is the only way a build of 14–16 can ever be taken | — |
+| BK-2 | **Picture cards:** only pairing, as the page says (and never in a build), or the common Swedish values J 11, Q 12, K 13 (pagat) | The page: pairing only; 11/12/13 as an option | `courtValues` |
+| BK-3 | **Must you take** when you can? The page doesn't say so | No: taking, building and laying out are free choices (except R-BK-BUILD) | — |
+| BK-4 | **Raising a build:** may a build's value be changed (e.g. add a 2 to a 5-build and call it 7)? The page says the value stays fixed once set | No raising; double builds only | `raise` |
+| BK-5 | **A build at the end of your cards:** "a build must be taken before your hand runs out" — your own last card of the round, or the end of the pack? | You must keep a card that takes it while your build lies there (R-BK-BUILD); since you then can't lay out, it is always taken at the latest with that card | — |
+| BK-6 | **Last cards:** a point for the last take ("sistan", pagat) or none (the page) | None (the page); 1 as an option | `lastPoint` |
+| BK-7 | **A sweep with the very last card of the pack** | Counts as a sweep (pagat: sistan + tabbe) | — |
+| BK-8 | **Most spades:** 1 point (the page) or 2 (pagat) | 1 | `spadesPoints` |
+| BK-9 | **Game length:** one pack, or to 16 / 21 | To 16 (pagat's common target); one pack and 21 as options | `target` |
+| BK-10 | **Several reach the target in the same pack** | The highest total wins; a tie: most spades in that pack, then another pack | — |
+| BK-11 | **Partnerships with 4 players** | Offered: partners opposite pool their piles and score together; individual play with 4 as an option | `partners` |
+| BK-12 | **Who deals** each pack | The deal passes left | — |
+| BK-13 | **Multiple builds** on the table by the same player at once | Allowed, each needing its own card in hand | — |
+| BK-14 | **Building with a picture card** | Not allowed (they have no value), unless `courtValues` | — |
+
+### What the sources say (researched 2026-12-26)
+
+| OQ | Source | Effect |
+|---|---|---|
+| BK-1 | unoregler.net: ace 1 when taking, 14 when building; ♠2 15, ♦10 16 in building. pagat (Finnish Kasino): 14/15/16 **from the hand**, 1/2/10 on the table; an ace can't take a single ace | proposed default follows pagat's Finnish reading |
+| BK-2 | unoregler.net: pictures only pair. pagat (Swedish Kasino): J 11, Q 12, K 13 | option |
+| BK-3 | both: taking is optional | default |
+| BK-6, BK-8 | pagat (Swedish Kasino): sistan 1, most spades 2, total 11 per pack; unoregler.net: neither, 9 per pack | options |
+| BK-9, BK-10 | pagat: commonly 16; also 11, 21, 50; ties: highest, then most spades | default 16 |
+| BK-11 | unoregler.net: two pairs possible; pagat: not covered for Swedish Kasino | default partnerships |
+
+### Engine needs
+
+None expected: table cards are a public zone; builds are table zones with data (value, owner) created and removed per deal (`createZone`/`removeZone`, `setZoneData`); captures are `turns` actions listing (card, the table groups it takes); piles per player (or per partnership) are hidden zones whose counts are public. The new parts are game-side: the capture/build move generator (subset sums of table cards — at most 4 + laid-out cards, so small) and a UI that lets a player tap a hand card and the table cards to take or build on.
 
 ---
 
@@ -980,13 +1036,13 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 ---
 
 ### Phase 14d — Plump
-**Status:** ⬜ · **Depends on:** 2b, 3, 10 · **🧑 Needs:** the owner answers §9g (PL-1…PL-11)
+**Status:** ✅ 2026-12-26 · **Depends on:** 2b, 3, 10 · All defaults accepted 2026-12-26, with the deal order of the owner's score sheet (10 → 1, four 1-card deals, 1 → 10) and the forehead 1-card deal
 
-- [ ] `docs/rules/plump/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9g; data and house rules with spec-sync tests
-- [ ] Game module: deal sequence by player count, bidding in turn or simultaneous with the "never even" rule, first lead, tricks without trumps, scoring (10 + tricks, zero bid per house rule), the 1-card deal variants (forehead uses `others` visibility, blind uses `blind`)
-- [ ] Bots (bid by high cards and long suits; play to hit the bid exactly), simulation, golden replays; table UI (bid panel showing the forbidden number, trick area, the score sheet / "protokoll" with plumps)
+- [x] `docs/rules/plump/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9g; data and house rules (`sequence`, `bidding`, `firstLead`, `zeroBidScore`, `oneCardRound`) with spec-sync tests
+- [x] Game module: deal sequence by player count (the score sheet's 22 deals with 10 cards), bidding in turn or simultaneous with the "never even" rule (the dealer changes after simultaneous bids that add up), the highest bidder leads, tricks without trumps, scoring (10 + tricks, zero bid per house rule), plumps, the 1-card deal variants (forehead uses `others` visibility, blind uses `blind`). **No engine change.**
+- [x] Bots (bid by aces, guarded kings and long suits; play to hit the bid exactly; in the forehead deal bid 1 when the cards they see are low), simulation (10,000 games, 3,000 with random house rules, and 300 fuzzed: 0 violations), 12 golden replays; table UI (bid panel showing the forbidden number, trick area, the forehead cards above the seats, the deal summary and the score sheet with the cards per deal and plumps), TV, quick reference, browser tests
 
-**Acceptance:** a full game (all deals) for 2–6 players over the network, including a forehead deal.
+**Acceptance:** a full game (all deals) for 2–6 players over the network, including a forehead deal. ✅ (whole 3-player game in the browser tests; 2–8 players simulated)
 
 ---
 
@@ -998,6 +1054,17 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 - [x] Bots (take the pile's card when it helps, throw the card that leaves the best three, knock earlier as the stock runs down), simulation (10,000 games, 3,000 of them with random house rules, and 300 fuzzed: 0 violations), 12 golden replays; table UI (hand with its value, stock and pile, *Knacka*, points and notes per player, the deal's end with every hand), TV, quick reference, browser tests
 
 **Acceptance:** a full game to the last player over the network, 2–8 players.
+
+---
+
+### Phase 14f — Byggkasino
+**Status:** 🟡 analysed 2026-12-26 · **Depends on:** 2b, 3, 10 · **🧑 Needs:** the owner answers §9j (BK-1…BK-14)
+
+- [ ] `docs/rules/byggkasino/RULES_SPEC.md` + `OPEN_QUESTIONS.md` from §9j; data and house rules with spec-sync tests
+- [ ] Game module: deal (4 + 4 on the table, then 4 each until the stock is out), take by pairing and adding up (several groups in one move, high values from the hand), builds (own value in hand, double builds, building on others' builds, may not lay out or throw away the last card for your own build), laying out, sweeps, the last cards, scoring per pack, game to the target, partnerships
+- [ ] Bots (take the most valuable groups: ruter 10, spader 2, aces, spades, sweeps; build when holding the card; avoid leaving easy sweeps), simulation, golden replays; table UI (table cards and builds with their value and owner, tap a hand card and table cards to take or build, captured-pile counts, sweep marks, the pack's score), TV, quick reference, browser tests
+
+**Acceptance:** a full game to the target over the network, 2–4 players (4 in partnerships).
 
 ---
 
@@ -1029,8 +1096,10 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 | Phase 14b | Optional: review VA-17…VA-20, settled while writing the spec (forgotten call lasts one turn; a deal nobody can finish ends and everyone scores; every deal starts clockwise; no joker after an 8) in `docs/rules/vandatta/OPEN_QUESTIONS.md` | ⬜ |
 | Phase 14c | Answer Hjärter's open questions (§9f) | ✅ 2026-12-26 (all defaults; your rule for 3 and 5 players) |
 | Phase 14c | Optional: review HJ-12 (the extra cards go to the first players left of the dealer) and HJ-13 (the queen of spades doesn't break hearts) in `docs/rules/hjarter/OPEN_QUESTIONS.md` | ⬜ |
+| Phase 14d | Answer Plump's open questions (§9g) | ✅ 2026-12-26 (all defaults; your score sheet's deal order; forehead 1-card deals, all four the lobby's way) |
 | Phase 14e | Answer 31's open questions (§9i) | ✅ 2026-12-26 (your rules text; three of a kind = 30; the knocker risks more; other defaults) |
 | Phase 14e | Optional: review TT-13 (the card taken from the pile can't go straight back) and TT-14 (a deal that would put everyone out is played again) in `docs/rules/trettioett/OPEN_QUESTIONS.md` | ⬜ |
+| Phase 14f | Answer Byggkasino's open questions (§9j, BK-1…14) | ⬜ |
 | Phase 14 | Confirm SG-23, found by simulation: with `goOutRestriction` on, two players could pass the same cards round for ever, so once the restriction has made you take the pile it no longer applies to you (`docs/rules/skitgubbe/OPEN_QUESTIONS.md`) | ⬜ |
 | Phases 14b–14d | Rules given for Vändåtta, Hjärter and Plump (✅ 2026-12-21); answer their open questions in §9e–§9g | 🟡 |
 
@@ -1049,6 +1118,7 @@ Make the cards and the whole UI more lifelike and pleasant to look at, behind th
 - **2026-12-25, Phase 12:** (1) The host-handover notices ("this phone now holds the game", "another phone took over") and a failed save are shown on the game screen too, not only in the lobby — a handover nearly always happens mid-game. (2) **Anslutning** (diagnostics) is in the in-game menu as well. Applied. (3) **Stand-ins (owner: yes, 2026-12-25):** in a turn-based game a player whose phone is gone for good would stall the game on their turn. After a person has been away for 2 minutes mid-game, the host gets *Låt datorn spela för …*; a computer (normal level) then plays that seat until the person is back, when it stops by itself (their seat and hand stay theirs); the host can also stop it. The seat shows *datorn spelar* on every screen and the TV. It is saved with the game and survives a host reload and a handover. (4) **The host now notices a silent player:** a seated device that sends nothing for 12 s (players ping every 3 s) counts as gone, and is back the moment it speaks again; before, the host relied on the connection reporting a leave, which a frozen phone with an open connection never does. Applied.
 
 - **2026-12-26, Phase 14c:** (1) Passing is a hidden `lockstep` step with free-form commits (three of your own cards); the hint, a valid commit, is your three highest cards. (2) A play is the listed set of card IDs: one card, or two in the first trick for a player with an extra card. (3) HJ-12 and HJ-13 settled while writing the spec (see §11). (4) When a trick has just been taken, the table shows it faded with who took it, so everyone sees its last card. (5) `ScoreSheet` takes a `roundLabel` ("Giv" for Hjärter). Applied.
+- **2026-12-26, Phase 14d:** (1) The owner's score sheet sets the default deal order: 10 down to 1, three more 1-card deals, back up to 10 (22 deals; `sequence`), with "down only" and SPF's "down and up" as options; all 1-card deals use the lobby's variant (PL-12). (2) Bids made at once that add up are changed by the dealer in a short `adjust` step. (3) `ScoreSheet` takes `rowLabels` (the cards in each deal, as on the owner's sheet) and `zeroText` ("plump"). Applied.
 - **2026-12-26, Phase 14e:** (1) Where the owner's pasted rules and their explicit answers differ, the answers win (the knocker risks more, "on the brink", 2–8 players); the plain showdown from the text ("the lowest lose one each") is the house rules `knockerPenalty` 1 + `knockerTie` "loses". (2) A player's engine score is their points left, never below 0; the deal's losses go into the results as negative numbers. (3) The stock running out starts a last round with no knocker (TT-9), so every deal ends. (4) TT-13 and TT-14 settled while writing the spec (see §11). (5) Aces in any suit (TT-5) and Schwimmen (TT-1) are not offered. Applied.
 - **2026-12-26, Phase 14b:** (1) The suit chosen for an 8, the ace's follow-up and the *lappen* call are part of the play itself (`{ cards, suit, call }`), not separate prompts: only the player in turn may act in a `turns` step, so "lappen" can't be said after the turn has passed. The *Lappen!* button marks the next play as said; playing without pressing it is forgetting. (2) VA-17…VA-20 settled while writing the spec (see §11). (3) The simulation never seats a table of only random players for Vändåtta (one becomes easy): random players draw whenever drawing is allowed, so such games ran past 20,000 actions and measured nothing about the rules. (4) Pagat's scoring (1 point a card) with "out at 100" makes very long games; both stay selectable, and the house-rule help says what each does. Applied.
 - **2026-12-25, Phase 14:** (1) **SG-23** (awaits the owner): with the off-by-default `goOutRestriction`, the simulation found two players who could never finish (one's last card was a forbidden 2, which sent them to the pile every time). Once the restriction has made a player take the pile, it no longer applies to them. Also, the forbidden cards may always go when the pile can't be taken (it is empty, or the player must play again after a burn or a 2), which the first version missed and left a player with no legal move. (2) A **glass 7** (`sevenSpecial`) goes on anything, as "glass" means in the sources; the first version only let it beat lower cards. (3) The house-rule table in `OPEN_QUESTIONS.md` uses Hollywood's machine-checked form (values, default, question, meaning) instead of bold labels, so a spec-sync test compares it with the code. (4) Choosing cards: tap cards of one rank to play several together; a card of another rank starts a new choice; *Lägg* plays what is chosen. Hidden cards are turned by tapping them. Applied.

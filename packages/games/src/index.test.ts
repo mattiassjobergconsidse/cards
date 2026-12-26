@@ -8,6 +8,8 @@ import {
   HOLLYWOOD,
   hjarter,
   hollywood,
+  PLUMP,
+  plump,
   SKITGUBBE,
   skitgubbe,
   TRETTIOETT,
@@ -18,8 +20,8 @@ import {
 
 describe("@cards/games", () => {
   it("lists the playable games", () => {
-    expect(GAME_IDS).toEqual([HOLLYWOOD, SKITGUBBE, VANDATTA, HJARTER, TRETTIOETT]);
-    expect(GAMES).toEqual([hollywood, skitgubbe, vandatta, hjarter, trettioett]);
+    expect(GAME_IDS).toEqual([HOLLYWOOD, SKITGUBBE, VANDATTA, HJARTER, TRETTIOETT, PLUMP]);
+    expect(GAMES).toEqual([hollywood, skitgubbe, vandatta, hjarter, trettioett, plump]);
   });
 
   it("builds a registry that can start every game", () => {

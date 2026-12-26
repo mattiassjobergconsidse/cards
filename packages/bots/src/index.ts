@@ -31,6 +31,7 @@ export {
   jsonProblem,
   leaks,
 } from "./invariants";
+export { createPlumpBot, estimate as plumpEstimate, type PlumpLevel } from "./plump";
 export { createRandomBot } from "./random";
 export { BUDGET, formatReport, overBudget, percentile } from "./report";
 export {

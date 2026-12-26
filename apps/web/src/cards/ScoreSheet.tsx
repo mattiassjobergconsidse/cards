@@ -12,6 +12,8 @@ export function ScoreSheet({
   points,
   lowWins = true,
   roundLabel,
+  rowLabels,
+  zeroText,
 }: {
   players: readonly { readonly id: string; readonly name: string }[];
   rounds: number;
@@ -20,6 +22,10 @@ export function ScoreSheet({
   lowWins?: boolean;
   /** The first column's heading, for games whose rounds are called something else (a deal). */
   roundLabel?: string;
+  /** Each row's label instead of its number (Plump: the cards in that deal). */
+  rowLabels?: readonly (string | number)[];
+  /** Shown instead of a 0 (Plump: a missed bid is a "plump"). */
+  zeroText?: string;
 }): ReactNode {
   const { t } = useT();
   const total = (id: string) => points.reduce((s, r) => s + (r[id] ?? 0), 0);
@@ -49,7 +55,7 @@ export function ScoreSheet({
             // biome-ignore lint/suspicious/noArrayIndexKey: rounds are positions
             <tr key={r}>
               <th scope="row" className="px-2 py-1 text-left font-normal">
-                {r + 1}
+                {rowLabels?.[r] ?? r + 1}
               </th>
               {players.map((p) => {
                 const v = points[r]?.[p.id];
@@ -58,7 +64,7 @@ export function ScoreSheet({
                     key={p.id}
                     className={`px-2 py-1 text-right tabular-nums ${v === 0 ? "font-bold" : ""}`}
                   >
-                    {v === undefined ? "" : v}
+                    {v === undefined ? "" : v === 0 && zeroText ? zeroText : v}
                   </td>
                 );
               })}

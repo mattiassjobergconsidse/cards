@@ -14,6 +14,7 @@ import type { Session } from "../session/session";
 import { GenericTable } from "./GenericTable";
 import { HjarterTable } from "./hjarter/HjarterTable";
 import { HollywoodTable } from "./hollywood/HollywoodTable";
+import { PlumpTable } from "./plump/PlumpTable";
 import { SkitgubbeTable } from "./skitgubbe/SkitgubbeTable";
 import { TrettioettTable } from "./trettioett/TrettioettTable";
 import { VandattaTable } from "./vandatta/VandattaTable";
@@ -24,6 +25,7 @@ const TABLES = {
   vandatta: VandattaTable,
   hjarter: HjarterTable,
   trettioett: TrettioettTable,
+  plump: PlumpTable,
 } as const;
 
 export function GameScreen({ session }: { session: Session }): ReactNode {

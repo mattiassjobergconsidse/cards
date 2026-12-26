@@ -374,12 +374,48 @@ function trettioett(before: GameState, after: GameState): string[] {
   return out;
 }
 
+/**
+ * Plump (docs/rules/plump/RULES_SPEC.md): during play the hands differ by
+ * at most one card, the trick holds fewer cards than players, nobody has
+ * taken more tricks than the deal has, once everyone has bid in turn the
+ * bids never add up to the tricks, totals never go down, and every deal
+ * scores 0, 5, or 10 plus the tricks.
+ */
+function plump(before: GameState, after: GameState): string[] {
+  const out: string[] = [];
+  const n = after.seatOrder.length;
+  if (after.step?.id === "play") {
+    const sizes = after.seatOrder.map((p) => count(after, `hand:${p}`));
+    if (Math.max(...sizes) - Math.min(...sizes) > 1) out.push(`hand sizes ${sizes.join("/")}`);
+    if (count(after, "trick") >= n) out.push(`${count(after, "trick")} cards in the trick`);
+    const bids = (after.data["bids"] ?? {}) as Record<string, number>;
+    const tricksPlayed = ((after.step.data["trickNo"] as number) ?? 1) - 1;
+    const cards = Math.max(...sizes) + tricksPlayed;
+    const total = Object.values(bids).reduce((a, b) => a + b, 0);
+    if (Object.keys(bids).length === n && total === cards)
+      out.push(`the bids add up to the ${cards} tricks`);
+    const taken = after.seatOrder.reduce(
+      (s, p) => s + ((after.players[p]?.data["tricks"] as number) ?? 0),
+      0,
+    );
+    if (taken > cards) out.push(`${taken} tricks taken in a deal of ${cards}`);
+  }
+  for (const p of after.seatOrder)
+    if ((after.players[p]?.score ?? 0) < (before.players[p]?.score ?? 0))
+      out.push(`${p}'s total went down`);
+  if (after.results.length > before.results.length)
+    for (const [p, pts] of Object.entries(after.results.at(-1)?.points ?? {}))
+      if (pts !== 0 && pts !== 5 && (pts < 10 || pts > 20)) out.push(`${p} scored ${pts}`);
+  return out;
+}
+
 export const GAME_INVARIANTS: Readonly<Record<string, GameInvariant>> = {
   hollywood,
   skitgubbe,
   vandatta,
   hjarter,
   trettioett,
+  plump,
 };
 
 /** Check one transition `before` → `after` caused by an action that emitted `events`. */

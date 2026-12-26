@@ -169,4 +169,20 @@ describe("table pieces", () => {
     expect(html).toMatch(/score-best">35<span class="sr-only"> \(leder\)/);
     expect(html.match(/<tr>/g)?.length).toBe(8);
   });
+
+  it("the score sheet can label rows and name a 0 (Plump's cards and plumps)", () => {
+    const html = renderToStaticMarkup(
+      <ScoreSheet
+        players={[{ id: "a", name: "Ada" }]}
+        rounds={2}
+        points={[{ a: 0 }, { a: 12 }]}
+        lowWins={false}
+        rowLabels={[10, 9]}
+        zeroText="plump"
+      />,
+    );
+    expect(html).toContain(">10</th>");
+    expect(html).toContain(">plump<");
+    expect(html).toContain(">12<");
+  });
 });

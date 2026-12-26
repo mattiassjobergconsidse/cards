@@ -48,6 +48,10 @@ Hjärter, the fourth game, needed no engine change either. Its passing is a `loc
 
 31, the fifth game, needed no engine change. Points that run down ("lives") are the engine score counted down from the start value set in `setup`; knock-outs use `eliminatePlayer`, as in Vändåtta. The last round after a knock is step data (who still has a turn) in a `turns` step, and a 31 in the dealt hand skips the play step through `appliesTo`.
 
+## Amendment (2026-12-26, Phase 14d)
+
+Plump, the sixth game, needed no engine change. It is the first game to use `others` visibility (the forehead deal: everyone but the owner sees the card) and to switch a zone's visibility per deal (`setVisibility` in the deal step). Simultaneous bids are a `lockstep` step with listed commits, followed by a `turns` step that runs only when the dealer must change their bid (`appliesTo`).
+
 ## Consequences
 
 - A new game is a module in `packages/games/src/<game>/` plus RULES_SPEC and OPEN_QUESTIONS, spec-sync tests, a bot, a table and TV view, strings and a quick reference. No engine, protocol or network code changes.

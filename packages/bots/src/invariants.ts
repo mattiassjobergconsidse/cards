@@ -281,7 +281,45 @@ function skitgubbe(before: GameState, after: GameState): string[] {
   return out;
 }
 
-export const GAME_INVARIANTS: Readonly<Record<string, GameInvariant>> = { hollywood, skitgubbe };
+/**
+ * Vändåtta (docs/rules/vandatta/RULES_SPEC.md): at most three draws a turn,
+ * the suit to follow is a suit, nobody in the game sits on an empty hand
+ * during play (going out ends the deal), players out of the game hold nothing
+ * and are never on turn, totals never go down, and nobody is out under 100.
+ */
+function vandatta(before: GameState, after: GameState): string[] {
+  const out: string[] = [];
+  const playing = after.step?.id === "play";
+  if (playing) {
+    const draws = (after.step?.data["draws"] as number) ?? 0;
+    if (draws > 3) out.push(`${draws} draws in one turn`);
+    const suit = after.data["suit"];
+    if (!["S", "H", "D", "C"].includes(suit as string))
+      out.push(`the suit to follow is ${String(suit)}`);
+  }
+  for (const p of after.seatOrder) {
+    const st = after.players[p];
+    const held = count(after, `hand:${p}`);
+    if (st?.eliminated != null) {
+      if (held > 0 && after.round > (st.data["outRound"] as number))
+        out.push(`${p} is out of the game but holds ${held}`);
+      if (after.turn === p) out.push(`${p} is out of the game but on turn`);
+      if (
+        (st.score ?? 0) < 100 &&
+        (after.options.houseRules["gameEnd"] ?? "eliminate100") === "eliminate100"
+      )
+        out.push(`${p} is out under 100`);
+    } else if (playing && held === 0) out.push(`${p} has no cards during play`);
+    if ((st?.score ?? 0) < (before.players[p]?.score ?? 0)) out.push(`${p}'s total went down`);
+  }
+  return out;
+}
+
+export const GAME_INVARIANTS: Readonly<Record<string, GameInvariant>> = {
+  hollywood,
+  skitgubbe,
+  vandatta,
+};
 
 /** Check one transition `before` → `after` caused by an action that emitted `events`. */
 export function checkTransition(

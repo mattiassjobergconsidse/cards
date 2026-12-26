@@ -285,9 +285,114 @@ const SKITGUBBE_EN: readonly RuleSection[] = [
   },
 ];
 
+const VANDATTA_SV: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "Målet",
+    points: [
+      "Bli av med alla kort på handen först. De andra får straffpoäng för korten de har kvar.",
+      "Den som kommer upp i 100 poäng är ute ur spelet. Den som sist är kvar under 100 vinner.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Kort och giv",
+    points: [
+      "2–8 spelare. En kortlek för upp till fem spelare, två för fler.",
+      "Alla får sju kort. Resten blir draghögen, och dess översta kort vänds upp och börjar slänghögen.",
+    ],
+  },
+  {
+    id: "play",
+    title: "Din tur",
+    points: [
+      "Lägg ett kort i samma färg eller av samma valör som det översta kortet. Flera kort av samma valör går att lägga på en gång; det sista bestämmer färgen.",
+      "Passar inget får du dra upp till tre kort, ett i taget. Passar fortfarande inget efter tre, passar du.",
+    ],
+  },
+  {
+    id: "special",
+    title: "Åttor och ess",
+    points: [
+      "En åtta går på vad som helst, och du bestämmer vilken färg som gäller. Nästa spelare ska lägga ett vanligt kort i den färgen.",
+      "När du lägger ett ess drar alla andra ett kort, och du lägger genast ett kort till i essets färg.",
+      "Åtta på åtta, ess på åtta, åtta på ess och ess på ess går inte.",
+    ],
+  },
+  {
+    id: "lappen",
+    title: "Lappen",
+    points: [
+      "När du lägger så att du får ett kort kvar ska du säga lappen: tryck på Lappen! innan du lägger. Glömmer du det får du inte gå ut på din nästa tur.",
+      "Du får inte gå ut på en åtta eller ett ess.",
+    ],
+  },
+  {
+    id: "score",
+    title: "Poäng",
+    points: [
+      "När någon går ut kostar korten på handen: åtta 25, ess 15, tior och klädda kort 10, övriga 5.",
+      "Husregler ändrar en del av detta; i spelets meny ser du vilka som gäller.",
+    ],
+  },
+];
+
+const VANDATTA_EN: readonly RuleSection[] = [
+  {
+    id: "goal",
+    title: "The goal",
+    points: [
+      "Be the first to get rid of every card in your hand. The others score penalty points for what they still hold.",
+      "Whoever reaches 100 points is out of the game. The last player left under 100 wins.",
+    ],
+  },
+  {
+    id: "cards",
+    title: "Cards and deal",
+    points: [
+      "2–8 players. One pack for up to five players, two for more.",
+      "Everyone gets seven cards. The rest is the stock; its top card is turned up and starts the discard pile.",
+    ],
+  },
+  {
+    id: "play",
+    title: "Your turn",
+    points: [
+      "Play a card of the same suit or the same rank as the top card. Several cards of one rank may go together; the last one sets the suit.",
+      "If nothing fits you may draw up to three cards, one at a time. If still nothing fits after three, you pass.",
+    ],
+  },
+  {
+    id: "special",
+    title: "Eights and aces",
+    points: [
+      "An eight goes on anything, and you choose the suit to follow. The next player must play an ordinary card of that suit.",
+      "When you play an ace everyone else draws a card, and you at once play one more card of the ace's suit.",
+      "Eight on eight, ace on eight, eight on ace and ace on ace are not allowed.",
+    ],
+  },
+  {
+    id: "lappen",
+    title: "Lappen",
+    points: [
+      "When a play leaves you with one card, say lappen: press Lappen! before you play. If you forget, you may not go out on your next turn.",
+      "You may not go out on an eight or an ace.",
+    ],
+  },
+  {
+    id: "score",
+    title: "Points",
+    points: [
+      "When someone goes out, cards in hand cost: eight 25, ace 15, tens and court cards 10, others 5.",
+      "House rules change some of this; the game menu shows which apply.",
+    ],
+  },
+];
+
 const REFS: Readonly<Record<string, Readonly<Record<Language, readonly RuleSection[]>>>> = {
   hollywood: { sv: HOLLYWOOD_SV, en: HOLLYWOOD_EN },
   skitgubbe: { sv: SKITGUBBE_SV, en: SKITGUBBE_EN },
+  vandatta: { sv: VANDATTA_SV, en: VANDATTA_EN },
 };
 
 /** The rules in brief for `game` in `lang`; empty for a game without one yet. */

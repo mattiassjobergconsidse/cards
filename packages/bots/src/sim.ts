@@ -26,7 +26,7 @@ import {
   replay,
   viewFor,
 } from "@cards/engine";
-import { createRegistry, HOLLYWOOD, SKITGUBBE } from "@cards/games";
+import { createRegistry, HOLLYWOOD, SKITGUBBE, VANDATTA } from "@cards/games";
 import { isMove } from "./answers";
 import { junkAction } from "./fuzz";
 import { createHollywoodBot } from "./hollywood";
@@ -34,6 +34,7 @@ import { checkTransition, jsonProblem } from "./invariants";
 import { createRandomBot } from "./random";
 import { createSkitgubbeBot } from "./skitgubbe";
 import { type Bot, botRng } from "./types";
+import { createVandattaBot } from "./vandatta";
 
 // ── Bots and game configs ─────────────────────────────────────────────────────
 
@@ -41,6 +42,7 @@ import { type Bot, botRng } from "./types";
 export const BOT_KINDS: Readonly<Record<string, readonly string[]>> = {
   [HOLLYWOOD]: ["normal", "easy", "random"],
   [SKITGUBBE]: ["normal", "easy", "random"],
+  [VANDATTA]: ["normal", "easy", "random"],
 };
 
 export function createBot(game: string, kind: string, seed: string): Bot {
@@ -49,6 +51,8 @@ export function createBot(game: string, kind: string, seed: string): Bot {
     return createHollywoodBot(kind, seed);
   if (game === SKITGUBBE && (kind === "easy" || kind === "normal"))
     return createSkitgubbeBot(kind, seed);
+  if (game === VANDATTA && (kind === "easy" || kind === "normal"))
+    return createVandattaBot(kind, seed);
   throw new RangeError(`no ${kind} bot for ${game}`);
 }
 
@@ -110,12 +114,23 @@ export function gameConfig(
     name,
   }));
   const houseRules = options.houseRules === "random" ? randomHouseRules(rng, game) : {};
+  // Dealer first, then the bots: the order the seeded configs were made in.
+  const dealer = pickOne(rng, players).id;
+  const bots: string[] = players.map(() => pickOne(rng, kinds));
+  // In games where random players may draw instead of playing, a table of
+  // nothing but random players only measures how long random play takes
+  // (tens of thousands of actions); one easy player in the first seat ends it.
+  if (NO_ALL_RANDOM.has(game) && !bots.some((b) => b !== "random") && kinds.includes("easy"))
+    bots[0] = "easy";
   return {
     seed,
-    setup: { game, players, dealer: pickOne(rng, players).id, options: { houseRules } },
-    bots: players.map(() => pickOne(rng, kinds)),
+    setup: { game, players, dealer, options: { houseRules } },
+    bots,
   };
 }
+
+/** Games where a table of random players alone is too slow to simulate (see `gameConfig`). */
+const NO_ALL_RANDOM: ReadonlySet<string> = new Set([VANDATTA]);
 
 // ── One game ──────────────────────────────────────────────────────────────────
 

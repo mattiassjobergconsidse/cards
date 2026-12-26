@@ -54,11 +54,12 @@ test("a TV follows the game without a seat", async ({ context }) => {
     .poll(
       async () => {
         for (const p of pages) await uiMove(p);
-        return tv.getByTestId("tv-status").textContent();
+        // Another player's turn with no buy question open (one can open again at once).
+        const status = (await tv.getByTestId("tv-status").textContent()) ?? "";
+        return status !== before && /spelar$/.test(status) ? "next turn" : status;
       },
       { timeout: 60_000 },
     )
-    .not.toMatch(new RegExp(`^(${before}|.*köpfrågan.*)$`));
-  await expect(tv.getByTestId("tv-status")).toContainText("spelar");
+    .toBe("next turn");
   expect(errors).toEqual([]);
 });

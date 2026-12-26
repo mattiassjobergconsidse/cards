@@ -36,6 +36,10 @@ What made a second game cheap, and should be kept:
 3. **Per-game data in `playerData`, `stepData` and `gameData`.** Skitgubbe keeps its slot layout, the "play again" flag and the SG-23 exemption there.
 4. **Generic tooling.** The simulation runner, invariants, fuzzing and golden replays took a new game by adding one entry each (`BOT_KINDS`, `GAME_INVARIANTS`, `goldenConfigs`). The web app took a table component, a TV component and strings (`TABLES`, `TablePage`, `rules/quickRef.ts`).
 
+## Amendment (2026-12-26, Phase 14b)
+
+Vändåtta, the third game, needed no engine change either: elimination at 100 (`eliminatePlayer`), endless deals (`rounds: null` with `isGameOver`), the jokers' change of direction (`reverseDirection`) and blocking all came from Phase 2b's additions. One pattern is worth noting for later games: because only the player in turn may act in a `turns` step, choices that belong to a move (the suit for an 8, the ace's follow-up, saying "lappen") travel in the move's payload, and the module lists every combination.
+
 ## Consequences
 
 - A new game is a module in `packages/games/src/<game>/` plus RULES_SPEC and OPEN_QUESTIONS, spec-sync tests, a bot, a table and TV view, strings and a quick reference. No engine, protocol or network code changes.

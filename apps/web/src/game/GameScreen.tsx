@@ -14,8 +14,13 @@ import type { Session } from "../session/session";
 import { GenericTable } from "./GenericTable";
 import { HollywoodTable } from "./hollywood/HollywoodTable";
 import { SkitgubbeTable } from "./skitgubbe/SkitgubbeTable";
+import { VandattaTable } from "./vandatta/VandattaTable";
 
-const TABLES = { hollywood: HollywoodTable, skitgubbe: SkitgubbeTable } as const;
+const TABLES = {
+  hollywood: HollywoodTable,
+  skitgubbe: SkitgubbeTable,
+  vandatta: VandattaTable,
+} as const;
 
 export function GameScreen({ session }: { session: Session }): ReactNode {
   const { t } = useT();

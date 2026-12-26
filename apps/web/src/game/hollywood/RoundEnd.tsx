@@ -26,6 +26,8 @@ export function RoundEnd({
   autoClose = true,
   reveal = false,
   cardSize = 34,
+  title,
+  continueLabel,
 }: {
   summary: RoundSummary;
   names: (p: PlayerId) => string;
@@ -38,6 +40,9 @@ export function RoundEnd({
   reveal?: boolean;
   /** Card width (larger on the TV). */
   cardSize?: number;
+  /** The heading and the button, for games that call a round something else (Vändåtta: a deal). */
+  title?: string;
+  continueLabel?: string;
 }): ReactNode {
   const { t } = useT();
   const [left, setLeft] = useState(ROUND_END_SECONDS);
@@ -50,15 +55,14 @@ export function RoundEnd({
     if (left <= 0) onClose?.();
   }, [left, onClose]);
   const players = [...summary.players].sort((a, b) => a.points - b.points);
+  const heading = title ?? t("round.title", { round: summary.round });
   return (
     <section
-      aria-label={t("round.title", { round: summary.round })}
+      aria-label={heading}
       data-testid="round-end"
       className="rail-panel flex flex-col gap-3 p-4 text-cream-100"
     >
-      <h2 className="m-0 font-display text-2xl font-normal text-brass-400">
-        {t("round.title", { round: summary.round })}
-      </h2>
+      <h2 className="m-0 font-display text-2xl font-normal text-brass-400">{heading}</h2>
       <p className="m-0 font-ui text-base font-bold" role="status">
         {summary.wentOut
           ? t("round.wentOut", { name: names(summary.wentOut) })
@@ -115,7 +119,7 @@ export function RoundEnd({
       ) : null}
       {onClose ? (
         <div className="flex items-center gap-3">
-          <Button onClick={onClose}>{t("round.continue")}</Button>
+          <Button onClick={onClose}>{continueLabel ?? t("round.continue")}</Button>
           {autoClose ? (
             <span className="font-ui text-sm text-cream-300" aria-live="off">
               {t("round.autoContinue", { seconds: Math.max(0, left) })}

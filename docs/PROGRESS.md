@@ -365,3 +365,24 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 
 **Waiting for**
 - The owner confirms SG-23 (PLAN §11).
+
+## 2026-12-26 — Phase 14b (Vändåtta)
+
+**Owner decisions:** all defaults VA-1…VA-16 accepted; *lappen* is a button, and forgetting it means no going out on your next turn (pagat's "draw three" as a house rule); with two players a joker gives the same player another turn.
+
+**Done**
+- Rules: `docs/rules/vandatta/RULES_SPEC.md` (R-VA-…, our own words) and `OPEN_QUESTIONS.md` (VA-1…20 and the machine-checked house-rule table). VA-17…20 were settled while writing (how long a forgotten call lasts, a deal nobody can finish, clockwise each deal, no joker after an 8).
+- Module `packages/games/src/vandatta/`: 2–8 players (two packs from 6), matching plays, several of one rank, draws up to 3 with reshuffles, eights naming a suit, aces with their follow-up, the blocks, lappen and varning, jokers reversing play, scoring, out at 100 or 5/10 deals. **No engine change**; ADR 0003 has an amendment.
+- Tests: 54 (one `describe` per rule, every house rule, whole games 2–8 players), spec sync, three mutation checks (8 on 8, the ace's draws, the forgotten-call penalty; all caught).
+- Bots `packages/bots/src/vandatta.ts` (easy, normal), Vändåtta invariants, 12 golden replays (Hollywood's and Skitgubbe's 24 byte for byte unchanged). Simulation: 2,400 games with random house rules and 300 fuzzed, 0 violations, all finished.
+- Web: `game/vandatta/` (model with tests, table, end screen, TV, events), sv/en strings, the quick reference; `OpponentSeat` takes `badges`; `RoundEnd` takes a `title` and `continueLabel`.
+- Browser tests (`e2e/vandatta.spec.ts`, driver `e2e/va.ts`): three tabs play (axe scans), a TV follows, and (`@long`) a whole game to the end.
+
+**Found on the way**
+- A joker stored no suit when the suit had never been stored, so the next player had nothing to follow. It now always stores the suit it leaves.
+- Tables of only random players ran past 20,000 actions (they draw whenever they may): not a rule problem, so the simulation no longer seats them for Vändåtta. A first version of that change drew the bots before the dealer from the seed, which silently changed every simulated table and 21 recorded replays; caught by the checksum comparison and reverted to the original order.
+- Pagat's scoring (1 a card) with "out at 100" makes very long games; noted in OPEN_QUESTIONS.
+- Hollywood's TV browser test failed once in the full run: it stopped waiting as soon as the TV's status changed, and a buy question could open again before its last check. It now waits for another player's turn with no buy question open (3 of 3 runs passed). Also: deal summaries now say *Giv 2 är slut* / *Till nästa giv* instead of Hollywood's *Omgång*.
+
+**Waiting for**
+- Optional: the owner reviews VA-17…VA-20 (PLAN §11).

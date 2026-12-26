@@ -21,6 +21,7 @@ export function OpponentSeat({
   dealer = false,
   connected = true,
   standIn = false,
+  badges = [],
 }: {
   name: string;
   cards: number;
@@ -31,6 +32,8 @@ export function OpponentSeat({
   connected?: boolean;
   /** A computer is playing this seat until the person is back. */
   standIn?: boolean;
+  /** Short game-specific notes under the seat ("lappen!", "out"). */
+  badges?: readonly string[];
 }): ReactNode {
   const { t } = useT();
   const shown = Math.min(cards, 5);
@@ -78,6 +81,11 @@ export function OpponentSeat({
           {t("seat.melded")}
         </span>
       ) : null}
+      {badges.map((b) => (
+        <span key={b} className="melded-badge rounded-full px-2 font-ui text-[11px] font-bold">
+          {b}
+        </span>
+      ))}
     </section>
   );
 }

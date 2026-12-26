@@ -52,3 +52,4 @@ export {
 } from "./sim";
 export { createSkitgubbeBot, type SkitgubbeLevel } from "./skitgubbe";
 export { type Bot, type BotInput, botRng, pick } from "./types";
+export { createVandattaBot, type VandattaLevel } from "./vandatta";

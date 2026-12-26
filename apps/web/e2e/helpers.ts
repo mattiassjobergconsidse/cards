@@ -43,12 +43,12 @@ export async function join(
 export async function fullRoom(
   context: BrowserContext,
   players = 4,
-  game: "Hollywood" | "Skitgubbe" = "Hollywood",
+  game: "Hollywood" | "Skitgubbe" | "Vändåtta" = "Hollywood",
 ): Promise<Page[]> {
   const { host, link } = await createRoom(context, NAMES[0], game);
   const pages = [host];
   for (let i = 1; i < players; i++) pages.push(await join(context, link, NAMES[i] as string));
-  const max = game === "Skitgubbe" ? 4 : 6;
+  const max = { Hollywood: 6, Skitgubbe: 4, Vändåtta: 8 }[game];
   await expect(host.getByRole("heading", { name: `Spelare (${players} av ${max})` })).toBeVisible();
   return pages;
 }
